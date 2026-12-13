@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.1 – 2026-12-13
+
+### Added
+- **Registration e-mails like the 2010 Pulsar ones.** `NS REGISTER` sends "Your AUTH password" and then
+  "Welcome to GalaxyNet!" from `pulsar@galaxynet.org`. The texts are templates in `galaxynet.conf`, with
+  placeholders `%n %p %e %N %S %H %G %B`; start a line with `|` to keep its indentation.
+- `MAIL_MODE=off|file|smtp` (with `MAIL_FROM` and `SMTP_*`) in `secrets/galaxynet.env`. The services image includes
+  `msmtp`, and `file` mode writes the mails to `/opt/anope/data/outbox/`.
+
+### Upgrading from 0.2.0
+Nothing is required. To turn on mail, add `MAIL_MODE`, `MAIL_FROM` and the `SMTP_*` lines (see `setup.sh`) to
+`secrets/galaxynet.env`, then run `docker compose up -d --build`.
+
 ## 0.2.0 – 2026-12-13
 
 Docker stack built and tested end to end. Fixes for problems that showed up only in Docker or under edge cases.

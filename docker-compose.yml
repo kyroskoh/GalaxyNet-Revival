@@ -56,6 +56,7 @@ services:
     image: galaxynet/anope
     build: ./anope
     restart: unless-stopped
+    env_file: ./secrets/galaxynet.env      # MAIL_MODE / SMTP_* settings
     depends_on: [hub]
     networks: [galaxynet]
     volumes:

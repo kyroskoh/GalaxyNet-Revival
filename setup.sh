@@ -50,6 +50,18 @@ CLOAK_KEY_3=$(cloak)
 # used by the smoke test container only
 OPER_NICK=$OPER_NICK
 OPER_NICK_PASS=
+
+# E-mail from NS REGISTER (AUTH password + welcome mail)
+#   off  : no mail, the password is shown on IRC
+#   file : mails are saved in the services container under /opt/anope/data/outbox/
+#   smtp : sent through the SMTP server below
+MAIL_MODE=off
+MAIL_FROM=pulsar@galaxynet.org
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_TLS=on
 CONF
 
 cat > "$S/anope-secrets.conf" <<CONF
