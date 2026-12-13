@@ -9,8 +9,9 @@ import argparse, os, re, socket, ssl, sys, time
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--leaf", default="127.0.0.1:6668")
-ap.add_argument("--hub", default="127.0.0.1:6667")
+ap.add_argument("--hub", default="127.0.0.1:6668", help="a second server for cross-server checks (a leaf: the hub takes no clients)")
 ap.add_argument("--leaf2", default="", help="second leaf (optional)")
+ap.add_argument("--hub-host", default="", help="the hub's address, to check that it refuses clients (optional)")
 ap.add_argument("--hub-tls", default="", help="hub TLS port for /oper, default <hub host>:6697")
 ap.add_argument("--oper-nick", default="kyros")
 ap.add_argument("--oper-pass", required=True, help="/oper admin password (OPER_PASSWORD in secrets/galaxynet.env)")
@@ -124,11 +125,45 @@ def auth(c, pw):
     ask(c, "NS", f"AUTH {c.nick} {pw}", r"password accepted|now identified|identified", target=f"NS@{SERVICES}")
 
 
+def hub_refuses_clients():
+    """The hub has no client port, and its server ports must not register a client."""
+    if not args.hub_host:
+        return
+    try:
+        socket.create_connection((args.hub_host, 6667), timeout=5).close()
+        check("hub has no client port 6667", False, "port 6667 accepted a connection")
+    except OSError:
+        check("hub has no client port 6667", True)
+    for port, tls in ((7000, True), (7001, True)):
+        welcomed = False
+        try:
+            s = socket.create_connection((args.hub_host, port), timeout=5)
+            if tls:
+                ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+                s = ctx.wrap_socket(s)
+            s.sendall(b"NICK sneaky\r\nUSER sneaky 0 * :x\r\n")
+            s.settimeout(5)
+            data = b""
+            try:
+                while True:
+                    d = s.recv(4096)
+                    if not d:
+                        break
+                    data += d
+            except OSError:
+                pass
+            welcomed = b" 001 " in data
+        except OSError:
+            pass
+        check(f"hub server port {port} does not register a client", not welcomed)
+
+
 def oper_login():
     """Services Root logs in (registering the nick if needed), /opers over TLS,
     and lifts the services session limit for the test's IP. Returns the client."""
     print("== Staff: Services Root logs in, lifts the session limit for the test IP")
-    # UnrealIRCd only allows /oper over TLS (except from localhost)
+    # UnrealIRCd only allows /oper over TLS (except from localhost): use the
+    # second server's TLS port
     oper = Client(args.oper_nick, args.hub_tls or hp(args.hub)[0] + ":6697", tls=True)
     # Reuse the password if an earlier test in this container registered the nick
     cache = "/tmp/galaxynet-test-" + args.oper_nick
