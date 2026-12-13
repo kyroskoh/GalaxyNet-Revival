@@ -1,5 +1,67 @@
 # Changelog
 
+## 0.6.0 – 2026-12-13
+
+More than one hub, with automatic linking by region and ping. Oper roles you can grant per person. Network admins
+decide which servers may join. Guides for every kind of user.
+
+### Network and linking
+- **Several hubs** (`HUBS=hub,ushub` in `.env`, priority order): the first hub that is up is the core, the others link
+  to it. Every server is described by an id and `SERVER_<ID>_NAME / _ADDRESS / _REGION / _SID`, and all configs are
+  generated from that, so adding a server no longer means editing `.conf` files.
+- **linkd** runs next to every UnrealIRCd and links it by itself: leaves to the best hub (same region, then the lowest
+  ping, random on a tie), hubs to the core. After a netsplit it relinks, moves leaves to a better hub and hubs back
+  under the core when they return (`LINK_AUTOCONNECT`, `LINK_OPTIMIZE`, `LINK_REQUIRE_LOCAL_OPER`, timers). A link
+  that keeps failing is retried less and less often (`LINK_MAX_BACKOFF`).
+- **Emergency leaf-to-leaf links**: only a network admin, only by hand; linkd moves the leaves back to a hub once one is
+  reachable.
+- **Turn a leaf into a hub** by moving its id from `LEAVES` to `HUBS`.
+- **Services link only to hubs** (`SERVICES_HUBS`, default all hubs, tried in order), never to a leaf.
+- **`scripts/reload.sh`** applies changes to `.env`, `secrets/galaxynet.env` and `secrets/opers.conf` to the running
+  servers and services without restarting them.
+- **External servers** running the same Docker setup on other machines: see `docs/SERVER-OWNERS.md`. A server no longer
+  needs `OPER_PASSWORD` (without it there is no break-glass `/oper admin` on that server) or `SERVICES_LINK_PASSWORD`
+  (only hubs that services link to need it), so another server's owner gets only what their server needs.
+
+### Opers
+- **Oper roles** with `scripts/oper.sh add <name> netadmin | hubadmin <hubs> | serveradmin <servers> | helper`: one
+  login per person, argon2-hashed, applied at once. Each role also gets matching services rights when that nick
+  AUTHs (Services Administrator / Services Operator / Helper).
+- **Hub admins** may link and unlink only their hubs and the servers directly under them. **Server admins** may only
+  link their own server to a hub (UnrealIRCd module `third/galaxynet_linkpolicy`).
+- **Every oper can use WALLOPS**, helpers included.
+
+### Server policy (`/msg OS SERVER`, network admins)
+- **Deny list** with categories (malicious, low security, flooding/botting, other) and **allow list**, both with
+  wildcards, several masks at once and optional expiry. A deny wins over an allow.
+- **MODE OPEN** (everything but denied servers) or **MODE ALLOWLIST** (only allowed servers; switching allows the
+  servers linked at that moment).
+- A refused server is split off and services hold its name. Services and their uplink hub cannot be denied; a hub with
+  servers behind it needs `FORCE`.
+- **REQUIREOPER**: a server may stay linked only while one of its own opers is online.
+- **Flood/bot detection**: too many connections or "Excess Flood" quits from one server in a minute warns the opers,
+  or denies the server (`SERVERPOLICY_*` in `.env`).
+
+### Guides
+- `docs/USERS.md`, `docs/CHANNEL-OWNERS.md`, `docs/SERVER-OWNERS.md`, and a rewritten `OPERS.md`.
+
+### Tests
+- `test/multihub_test.sh` (15 checks) and `test/policy_test.sh` (44 checks), plus the existing smoke (66), edge (175)
+  and link (19) tests on the new layout.
+
+### Upgrading from 0.5.0
+- The server configs are generated now: `unrealircd/conf/hub.conf` and `leaf.conf` are gone, replaced by
+  `server.conf` plus generated parts. Each container needs `SERVER_ID` (`docker-compose.yml` sets it); the old
+  `LEAF_NUMBER` and `SERVER_CONF=hub.conf` still work.
+- `.env`: `HUB_NAME` / `HUB_ADDRESS` and `LEAF<n>_NAME` / `LEAF<n>_ADDRESS` still work, but the new names are
+  `SERVER_<ID>_NAME` / `SERVER_<ID>_ADDRESS`. Add `HUBS`, `LEAVES` and the regions from the new `.env`.
+- `secrets/galaxynet.env`: rename `LEAF<n>_ADMIN_PASSWORD` to `SERVER_SG<n>_ADMIN_PASSWORD` (the old name still works).
+  The leaf admin login is now `/oper serveradmin` (`leafadmin` still works).
+- `secrets/` is mounted into the containers as a folder, and the project folder read-only (for `reload.sh`).
+- The services `uplink` is generated from `SERVICES_HUBS`; an `uplink` block in `secrets/anope-secrets.conf` is ignored.
+- Rebuild both images (`docker compose up -d --build`): UnrealIRCd gets the link-policy module and Python for linkd,
+  Anope the server-policy module.
+
 ## 0.5.0 – 2026-12-13
 
 TLS certificates from your own CA, or from any trusted CA, with SANs. The hub takes no clients. Oper roles for

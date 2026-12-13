@@ -1,138 +1,199 @@
 # Oper guide
 
-Who runs what on the network, what each role can do, and the commands they use.
-Server and network names below are the defaults from `.env`. On your network they may be different.
+Who runs what on the network, what each role can do, and the commands they use. Server and network names below are
+the defaults from `.env`; yours may differ. The other guides are for [users](docs/USERS.md),
+[channel owners](docs/CHANNEL-OWNERS.md) and [server owners](docs/SERVER-OWNERS.md).
 
 ```
-            services.galaxynet.org      Q, NS, MS, NOVA, OS, BS, Global
-                      |  :7001 TLS
-              hub.galaxynet.org         servers only, no client ports
-              /                \        :7000 TLS, certificate-pinned
-   sg1.galaxynet.org      sg2.galaxynet.org      <- users and opers connect here
+                      services.galaxynet.org          Q, NS, MS, NOVA, OS, BS, Global
+                                |  :7001 TLS          (to the first hub in SERVICES_HUBS that is up)
+   hub.galaxynet.org  ───────  ushub.galaxynet.org    hubs: servers only, no clients
+   (core, region sg)  :7000    (region us)            the first hub in HUBS that is up is the core
+      /        \                    |
+   sg1          sg2                us1                leaves: users and opers connect here
 ```
+
+Example with two hubs. The default network has one hub (`hub`) and two leaves (`sg1`, `sg2`).
 
 ## Roles
 
 | Role | Logs in with | Where | Can |
 |---|---|---|---|
-| **Network admin** | `/oper admin <OPER_PASSWORD>` | any leaf, SSL port | everything on the IRC servers: link and unlink **any** server anywhere, network-wide kills and bans, rehash. Also Services Root when opered as the `setup.sh` nick |
-| **Leaf server admin** (the owner of one leaf) | `/oper leafadmin <LEAF<n>_ADMIN_PASSWORD>` | **only on their own leaf**, SSL port | link and unlink **their own leaf** to and from the hub. Local kills and K-lines on their leaf, local rehash |
-| **Services Root** | NS AUTH as the nick given to `setup.sh`, then `/oper` | any leaf | all services commands: NOVA approvals, OS, BS, Global, suspending channels and nicks |
-| **Channel owner** (Q level 500) | NS AUTH | any leaf | their channel through Q. See the README command reference |
+| **Network admin** (`netadmin`) | `/oper <name> <password>` | any server, SSL | everything on every server: link and unlink any server, network-wide kills and G-lines, remote rehash. In services: **Services Administrator** (incl. `OS SERVER` server policy) |
+| **Hub admin** (`hubadmin`) | `/oper <name> <password>` | any server, SSL | link and unlink **their hub(s)** and the servers directly under them; network-wide kills and G-lines. In services: **Services Operator** |
+| **Server admin** (`serveradmin`) | `/oper <name> <password>`, or `/oper serveradmin <SERVER_<ID>_ADMIN_PASSWORD>` | **only on their own server(s)** | link **their server** to a hub (never to another leaf), unlink it; local kills and K-lines; local rehash. In services: **Helper** |
+| **Helper** | `/oper <name> <password>` | any server, SSL | sees oper information and notices, `WALLOPS`, oper-only channels. No routing, kills or bans. In services: **Helper** |
+| **Services Root** | NS AUTH as the nick given to `setup.sh`, then `/oper` | any leaf | every services command |
+| **Break-glass admin** | `/oper admin <OPER_PASSWORD>` | any server, SSL | same as a network admin. For setup and emergencies; give people their own login instead |
 
-Passwords are in `secrets/galaxynet.env`. `setup.sh` prints them once. UnrealIRCd accepts `/oper` **only over SSL**
-(port 6697 or 6698). In mIRC, tick *SSL* when you connect, or use `/server -e host 6697`.
+* A **network admin already has every hub admin right**, so "hub admin and network admin" is simply `netadmin`.
+* Every oper can send **`/WALLOPS message`**, and every oper gets `+w`, so all opers see it.
+* UnrealIRCd accepts `/oper` **only over SSL** (port 6697/6698). In mIRC: `/server -e host 6697`.
+* The hubs take **no clients**: everyone, opers included, connects to `irc.<domain>` or a leaf by name.
 
-The hub takes **no clients**, so nobody (opers included) connects to it directly. Everyone uses `irc.<domain>`,
-which goes to any leaf, or a leaf by name.
+## Granting oper roles
 
-## Network admin
+Network admins manage opers with `scripts/oper.sh` on the machine that runs the network. Each login is one line in
+`secrets/opers.conf` (passwords stored as argon2 hashes), and changes apply **at once** (rehash, nobody is
+disconnected).
 
-### Opering up
+```sh
+./scripts/oper.sh add alice netadmin                    # network admin; prints a password once
+./scripts/oper.sh add bob   hubadmin    ushub           # hub admin of ushub (several: ushub,hub2)
+./scripts/oper.sh add carol serveradmin sg1             # admin of leaf sg1 only
+./scripts/oper.sh add dave  helper
+./scripts/oper.sh add erin  hubadmin hub MyOwnPassw0rd  # with a chosen password
+./scripts/oper.sh list
+./scripts/oper.sh del bob                               # remove (opered users stay opered until they reconnect)
+```
+
+* To **promote** someone (for example hub admin → network admin), `add` them again with the new role: the old line is
+  replaced.
+* `<name>` is the `/oper` login. If the same nick is registered with NS, it also gets the matching **services
+  rights** (table above). These apply when they `AUTH`.
+* Servers on other machines: copy `secrets/opers.conf` there and run `./scripts/reload.sh` there
+  ([server owners guide](docs/SERVER-OWNERS.md)).
+
+## Linking: hubs, leaves and linkd
+
+Every server runs **linkd** next to UnrealIRCd. linkd links the server by itself and keeps the network a tidy tree:
+
+* **Leaves** link to the **best hub**: a hub in the same region (`SERVER_<ID>_REGION`) first, then the lowest ping
+  (TCP connect time to the hub's server port). When hubs measure the same, it picks one at random.
+* **Hubs** link to the **core**: the first hub in `HUBS` that is up. When a higher-priority hub comes back, the hubs
+  move back under it.
+* **After a split**, linkd relinks within `LINK_CHECK_INTERVAL` seconds. When a better hub is back (closer, or in the
+  leaf's region), a leaf moves to it after `LINK_REHOME_ROUNDS` checks in a row: no flapping.
+* A link that keeps failing, or is cut off soon after linking (for example by the server policy below), is retried less
+  and less often, up to `LINK_MAX_BACKOFF` seconds.
+
+Settings in `.env`:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `LINK_AUTOCONNECT` | `yes` | `no` = servers link only when an oper says so |
+| `LINK_OPTIMIZE` | `yes` | move leaves to a better hub, hubs back under the core, and leaves off emergency links |
+| `LINK_REQUIRE_LOCAL_OPER` | `no` | `yes` = a leaf only links by itself while one of its own opers is online on it |
+| `LINK_CHECK_INTERVAL`, `LINK_REHOME_MARGIN_MS`, `LINK_REHOME_ROUNDS`, `LINK_MAX_BACKOFF` | 20, 30, 3, 600 | timing |
+
+### Linking by hand
+
+| Task | Command | Who |
+|---|---|---|
+| See the network | `/LINKS` &nbsp; `/MAP` | everyone |
+| Unlink a server | `/SQUIT sg1.galaxynet.org :reason` | netadmin; hubadmin (their hub or a server under it); serveradmin (their own server, from it) |
+| Link a leaf, leaf side | `/CONNECT hub.galaxynet.org` (on the leaf) | netadmin; hubadmin of that hub; serveradmin of that leaf |
+| Link a leaf, hub side (the hub dials the leaf) | `/CONNECT sg1.galaxynet.org 7000 hub.galaxynet.org` | netadmin; hubadmin of that hub |
+| Reload a server's config | `/REHASH` &nbsp; `/REHASH sg2.galaxynet.org` | own server: every admin role; remote: netadmin, hubadmin |
+
+Server admins may only `/CONNECT` a **hub**, and only from their own server. Hub admins are refused for servers outside
+their hubs ("Hub admins may only ...").
+
+### When every hub is down: emergency leaf-to-leaf links
+
+Leaves normally link only to hubs. If **all hubs are down**, a **network admin** may link leaves to each other by hand
+to keep users together:
 
 ```
-/server -e sg1.galaxynet.org 6697
-/oper admin <OPER_PASSWORD>
+/CONNECT sg1.galaxynet.org          (on sg2, and on every other leaf)
 ```
 
-You join `OPER_CHANNEL` (`#opers`) automatically and get the `netadmin.<domain>` host.
+Hub admins and server admins are refused. As soon as a hub is reachable again, linkd moves each leaf off the emergency
+link and back to its best hub (with `LINK_OPTIMIZE=yes`).
 
-### Linking servers
+### Services link
 
-Servers are linked leaf ↔ hub only. A leaf can never link to another leaf (`leaf *` in `hub.conf`).
-With `LINK_AUTOCONNECT=yes` (the default), each leaf links to the hub by itself and links back after a split.
-With `no`, leaves link only when an oper says so.
+Services link only to **hubs**, never to a leaf: to the first hub in `SERVICES_HUBS` (default: all `HUBS`, in order)
+that is up, and to the next one if it goes down.
 
-| Task | Command (from any leaf) |
-|---|---|
-| See the network | `/LINKS` &nbsp; `/MAP` |
-| Unlink a leaf | `/SQUIT sg1.galaxynet.org :reason` |
-| Link a leaf, **hub side**: the hub dials the leaf | `/CONNECT sg1.galaxynet.org 7000 hub.galaxynet.org` |
-| Link a leaf, **leaf side**: the leaf dials the hub | `/CONNECT hub.galaxynet.org 7000 sg1.galaxynet.org` (or plain `/CONNECT hub.galaxynet.org` on that leaf) |
-| Reload a server's config | `/REHASH` (yours) &nbsp; `/REHASH sg2.galaxynet.org` (remote) |
+| Task | Command | Who |
+|---|---|---|
+| Unlink services (for example to restart them) | `/SQUIT services.galaxynet.org :maintenance` | netadmin |
+| Keep a server off the network for now | `/msg OS JUPE sg2.galaxynet.org reason` (lift: `/SQUIT sg2.galaxynet.org`) | Services Root, Services Administrator |
 
-The hub-side link reaches the leaf on `LEAF<n>_ADDRESS:7000`. Keep port 7000 private (docker network, VPN or
-firewall). Both directions check the certificate fingerprints (`*_SPKIFP`), so a server with the right name but the
-wrong key is refused.
+Services save their data when unlinked, exit, and Docker restarts them; they relink after `SERVICES_RETRYWAIT`.
 
-### Users and bans
+## Server policy: which servers may join
+
+Network admins decide which servers may be part of the network with `/msg OS SERVER` (Services Administrator or
+Services Root; network admins get Services Administrator when they `AUTH`). A server that may not join is **split
+off**, and services **hold its name** so it cannot come back.
 
 | Task | Command |
 |---|---|
-| Disconnect a user | `/KILL nick reason` |
-| Network ban (G-line) | `/GLINE *@host.example 1d reason` &nbsp; remove: `/GLINE -*@host.example` |
-| Server-local ban (K-line) | `/KLINE *@host.example 1d reason` |
-| Who is an oper | `/WHO +o` &nbsp; `/STATS O` |
-| Notices of server events | `/MODE yournick +s +cFjkKnoqsSv` |
+| Keep servers out | `/msg OS SERVER DENY [+expiry] <mask[,mask...]> <category> [FORCE] [reason]` |
+| Categories | `malicious`, `lowsec` (low security), `flood` (flooding/botting), `other` |
+| Allow servers | `/msg OS SERVER ALLOW [+expiry] <mask[,mask...]> [reason]` |
+| Only allowed servers may link | `/msg OS SERVER MODE ALLOWLIST` (back: `MODE OPEN`) |
+| Only while one of its own opers is online | `/msg OS SERVER REQUIREOPER <mask> ON` (`OFF` to stop) |
+| Remove entries | `/msg OS SERVER DEL <mask[,mask...]> [ALLOW\|DENY\|REQUIREOPER]` |
+| Show the lists | `/msg OS SERVER LIST [ALLOW\|DENY\|REQUIREOPER]` |
+| May this server link, and why not? | `/msg OS SERVER CHECK <server>` |
 
-### Services (as Services Root)
+Rules and edge cases:
 
-Register the `setup.sh` nick with NS, `AUTH`, then `/oper admin`. Services treat you as **Services Root**:
+* Masks may use `*` and `?`: `SERVER DENY *.botnet.example malicious`. Several at once, comma separated.
+* **A deny always wins** over an allow.
+* **OPEN** (default): every server may link except denied ones. **ALLOWLIST**: only allowed servers may link.
+  Switching to ALLOWLIST first allows every server that is linked at that moment, so nothing splits.
+* A denied name without wildcards is held **before it ever links**.
+* Services and their **uplink hub cannot be denied** (move services to another hub with `SERVICES_HUBS` first).
+  `DENY *` is refused: use `MODE ALLOWLIST`.
+* Denying a linked **hub with servers behind it** needs `FORCE` after the category, because they split off with it.
+* `DEL` and expiry **release** the name, so the server can link again (linkd retries by itself).
+* **REQUIREOPER**: the server is split off when none of its own opers has been online on it for
+  `SERVERPOLICY_REQUIREOPER_GRACE` (2 minutes). Its name is not held, so it can relink once one of its opers is
+  online. With `LINK_REQUIRE_LOCAL_OPER=yes` on that server, it does not even try until then.
+* **Flood/bot detection**: when one server sends more than `SERVERPOLICY_FLOOD_CONNECTS` client connections, or more
+  than `SERVERPOLICY_FLOOD_QUITS` "Excess Flood" quits, in a minute, services warn the opers in `#opers`. With
+  `SERVERPOLICY_FLOOD_ACTION=deny`, the server is also denied (category `flood`) for `SERVERPOLICY_FLOOD_DENY_TIME`.
+* The lists are kept in the services database and survive restarts.
+
+Examples:
+
+```
+/msg OS SERVER DENY +30d evil.example.net,*.botnet.example malicious spam source
+/msg OS SERVER DENY sg9.galaxynet.org lowsec still on TLS 1.0, fix and ask again
+/msg OS SERVER MODE ALLOWLIST
+/msg OS SERVER ALLOW us2.galaxynet.org new leaf, run by carol
+/msg OS SERVER REQUIREOPER us2.galaxynet.org ON
+```
+
+## Users and bans
+
+| Task | Command | Who |
+|---|---|---|
+| Disconnect a user | `/KILL nick reason` | netadmin, hubadmin (anyone); serveradmin (users on their server) |
+| Network ban (G-line) | `/GLINE *@host.example 1d reason` &nbsp; remove: `/GLINE -*@host.example` | netadmin, hubadmin |
+| Server-local ban (K-line) | `/KLINE *@host.example 1d reason` | netadmin, hubadmin, serveradmin (their server) |
+| Who is an oper | `/WHO +o` &nbsp; `/STATS O` | opers |
+| Talk to all opers | `/WALLOPS message` | every oper |
+| Server event notices | `/MODE yournick +s +cFjkKnoqsSv` | opers |
+
+## Services (Services Root and Services Administrators)
+
+Register your nick with NS, `AUTH`, then `/oper`.
 
 | Task | Command |
 |---|---|
 | Pending channel applications | `/msg NOVA LIST` |
 | Approve / reject one | `/msg NOVA APPROVE #chan` &nbsp; `/msg NOVA REJECT #chan reason` |
 | Suspend / unsuspend a channel | `/msg Q SET #chan SUSPEND reason` &nbsp; `/msg Q SET #chan UNSUSPEND` |
-| Services operator commands | `/msg OS HELP` (AKILL, SESSION, EXCEPTION, NEWS, JUPE, …) |
+| Services operator commands | `/msg OS HELP` (AKILL, SESSION, EXCEPTION, NEWS, JUPE, SERVER, ...) |
 | Announce to everyone | `/msg Global GLOBAL message` |
 | Raise the per-IP connection limit, e.g. for a school's NAT | `/msg OS EXCEPTION ADD +30d 203.0.113.7 20 school lab` |
 
-To give other people services rights, add `oper { name = "<their nick>"; type = "Services Operator"; }` blocks to
-`secrets/anope-secrets.conf`, then restart services. The types are in `anope/conf/services.conf`: Helper, Services
-Operator, Services Administrator, Services Root.
-
-## Leaf server admin (server owner)
-
-The person who runs a leaf. Their login works **only on their own leaf**, and lets them route **only their own
-leaf**:
-
-```
-/server -e sg1.galaxynet.org 6697
-/oper leafadmin <LEAF1_ADMIN_PASSWORD>
-```
-
-| Task | Command (on their own leaf) | Allowed |
-|---|---|---|
-| Ask to link the leaf to the hub | `/CONNECT hub.galaxynet.org` | ✅ |
-| Unlink the leaf, for example before maintenance | `/SQUIT hub.galaxynet.org :maintenance` | ✅ |
-| Link or unlink **another** server | `/CONNECT sg2… 7000 hub…`, `/SQUIT sg2…` | ❌ Permission Denied |
-| Local kill / K-line / Z-line | `/KILL`, `/KLINE`, `/ZLINE` | ✅ (their leaf only) |
-| Reload their own config | `/REHASH` | ✅ |
-| Network-wide bans, other servers' config | `/GLINE`, `/REHASH sg2…` | ❌ |
-
-These rights come from UnrealIRCd's `locop` operclass (`route { local; }`), set in the `oper leafadmin` block of
-`unrealircd/conf/leaf.conf`. To change a leaf admin's password, edit `LEAF<n>_ADMIN_PASSWORD` in
-`secrets/galaxynet.env` and run `docker compose up -d`.
-
-### Running a leaf on your own machine
-
-A network admin gives the leaf owner:
-
-* `.env` and the `unrealircd/` and `scripts/` folders
-* from `secrets/galaxynet.env`: the cloak keys, `HUB_SPKIFP`, their own `LEAF<n>_ADMIN_PASSWORD`, and
-  `SERVICES_LINK_PASSWORD` (all servers load the same config)
-* their own certificate and key `secrets/tls/sg<n>.*`. These can be issued with the network CA:
-  `./scripts/issue-cert.sh sg<n>`
-
-Then the network admin adds the leaf on the hub (README, *Adding a leaf*) and sets `HUB_ADDRESS` in the leaf's `.env`.
-The leaf owner starts their leaf, then runs `/CONNECT hub.<domain>`, or waits for autoconnect.
-
-Note: `common.conf` also defines the network admin login, so whoever runs a server can read `OPER_PASSWORD` from the
-environment and become network admin on that server. Only let people you trust run leaves, or remove the
-`oper admin` block from the leaf owner's copy of `common.conf`.
+Services rights come from the roles above (`scripts/oper.sh`). The services oper types are in
+`anope/conf/services.conf`: Helper, Services Operator, Services Administrator, Services Root.
 
 ## Checking that it works
 
-`test/link_test.py` checks all of the above. Run it with `LINK_AUTOCONNECT=no` in `.env`, then `docker compose up -d`:
+| Test | What it checks | How |
+|---|---|---|
+| `test/smoke_test.py`, `test/edge_test.py` | users, channels, services | `docker compose --profile test run --rm test` |
+| `test/link_test.py` | linking rights on the default network, services unlink, OS JUPE | see the README |
+| `test/multihub_test.sh` | two hubs and three leaves: hub choice by region and ping, failover, return to the core, services failover, emergency leaf links, hub admin / server admin / helper rights, WALLOPS, turning a leaf into a hub | `./test/multihub_test.sh` |
+| `test/policy_test.sh` | `OS SERVER`: deny and allow lists, modes, wildcards, expiry, REQUIREOPER, flood detection, restarts | `./test/policy_test.sh` |
 
-```sh
-set -a; . ./.env; . secrets/galaxynet.env; set +a
-docker compose run --rm --entrypoint python3 test /test/link_test.py \
-  --leaf1 sg1:6697 --leaf2 sg2:6697 --oper-pass "$OPER_PASSWORD" --leaf1-pass "$LEAF1_ADMIN_PASSWORD"
-```
-
-It checks that:
-* the network admin can link from both sides and do a remote SQUIT
-* the leaf admin can link and unlink their own leaf, but not another server
-* a leaf admin password is refused on another leaf
+`multihub_test.sh` and `policy_test.sh` replace the running stack with a test layout (`policy_test.sh` also starts
+services with an **empty database**), so run them on a test machine, not on a live network.

@@ -1,0 +1,39 @@
+# Test network with two hubs (sg core + us) and three leaves, used by
+# test/multihub_test.sh. Also an example of adding servers:
+#   docker compose -f docker-compose.yml -f test/docker-compose.multihub.yml ...
+x-ircd: &ircd
+  image: galaxynet/unrealircd
+  restart: unless-stopped
+  env_file: ["${GALAXYNET_ENV:-./.env}", ./secrets/galaxynet.env]
+  networks: [galaxynet]
+
+services:
+  ushub:
+    <<: *ircd
+    hostname: ushub
+    environment: { SERVER_ID: ushub, GALAXYNET_ENV_PATH: "${GALAXYNET_ENV:-.env}" }
+    volumes:
+      - ./unrealircd/conf:/galaxynet/conf:ro
+      - ./scripts:/galaxynet/scripts:ro
+      - ./secrets:/galaxynet/secrets:ro
+      - .:/galaxynet/project:ro
+      - ushub-data:/opt/unrealircd/data
+
+  us1:
+    <<: *ircd
+    environment: { SERVER_ID: us1, GALAXYNET_ENV_PATH: "${GALAXYNET_ENV:-.env}" }
+    volumes:
+      - ./unrealircd/conf:/galaxynet/conf:ro
+      - ./scripts:/galaxynet/scripts:ro
+      - ./secrets:/galaxynet/secrets:ro
+      - .:/galaxynet/project:ro
+      - us1-data:/opt/unrealircd/data
+
+  # sg2 has no region: it must pick the hub with the lowest ping. All
+  # containers are on one machine, so the ping is faked for this test.
+  sg2:
+    environment: { SERVER_ID: sg2, GALAXYNET_ENV_PATH: "${GALAXYNET_ENV:-.env}", LINKD_FAKE_RTT: "hub=80,ushub=10" }
+
+volumes:
+  ushub-data:
+  us1-data:
