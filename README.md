@@ -79,6 +79,20 @@ When an application is approved, Q joins the channel and the applicant becomes i
 
 Tip for mIRC: under *Options → Connect → Perform*, add `/msg NS@services.galaxynet.org AUTH yournick yourpassword`.
 
+### E-mail (optional)
+
+As on the old network, `NS REGISTER` can e-mail two messages: **"Your AUTH password"** and **"Welcome to GalaxyNet!"**,
+sent from `pulsar@galaxynet.org`. The texts are in `anope/conf/galaxynet.conf` (`auth_message`, `welcome_message`).
+Set `MAIL_MODE` in `secrets/galaxynet.env`, then run `docker compose up -d`:
+
+| `MAIL_MODE` | What happens |
+|---|---|
+| `off` (default) | No mail. NS shows the password on IRC |
+| `file` | Mails are saved in the services container under `/opt/anope/data/outbox/` (handy to check the texts) |
+| `smtp` | Mails are sent through `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` (Gmail, SendGrid, your ISP, ...) |
+
+Set `MAIL_FROM` to an address on a domain you control, or receiving servers will likely mark the mail as spam.
+
 ### Smoke test
 
 ```sh
@@ -91,7 +105,7 @@ This runs two suites against sg1, sg2 and the hub:
 * `edge_test.py` (141 checks): what each Q level may *not* do, bad NOVA applications (duplicate, unregistered or own-nick
   supporters, CHANSUP OFF), CANCEL and REJECT, INVITE, KEY, KICKBAN and UNBAN, every CLEAR command, DEOPNU, AVOICE, the SET
   options, channel notes, NS PASS and UNREGISTER, a refused REGISTER, and chat across leaves.
-Run it **before** you register your own nick: the test registers the `setup.sh` nick itself. If you already registered it, put
+Run the tests with `MAIL_MODE=off`, because they read the password from NS's reply on IRC. Run them **before** you register your own nick: the test registers the `setup.sh` nick itself. If you already registered it, put
 its password in `OPER_NICK_PASS=` in `secrets/galaxynet.env`. The test leaves its test nicks in the services database.
 
 ## What has been tested
@@ -103,14 +117,15 @@ its password in `OPER_NICK_PASS=` in `secrets/galaxynet.env`. The test leaves it
 * A fake `sg2` with a different certificate is refused by the hub (`spkifp mismatch`).
 * The build test used UnrealIRCd 6.2.8 and Anope 2.0.21 source code copied in locally, because the test machine could not
   download from unrealircd.org. Your first `--build` downloads them from the default URLs in the Dockerfiles.
-* Sending e-mail (registration passwords by mail) has not been tested. Mail is off by default.
+* Registration mail was tested in `file` mode and in `smtp` mode against a test SMTP server. It was not tested with a real
+  mail provider.
 
 ## Command reference
 
 ### NS – Nickname Services
 | Command | What it does |
 |---|---|
-| `REGISTER <email>` | Registers your current nick. The password is **generated** and e-mailed to you; it is shown on IRC if mail is off. Free mail (Yahoo, Hotmail, Gmail…) is refused, as GalaxyNet did. |
+| `REGISTER <email>` | Registers your current nick. The password is **generated** and e-mailed to you, followed by a welcome mail. It is shown on IRC if mail is off. Free mail (Yahoo, Hotmail, Gmail…) is refused, as GalaxyNet did. |
 | `AUTH <nick> <password>` | Logs you in. Send it to `NS@services.galaxynet.org` |
 | `INFO <nick>` / `WHOIS <nick>` | Shows registration info |
 | `WHOAMI` | Shows your own record |
@@ -196,7 +211,8 @@ unrealircd/conf/common.conf   shared by all servers: network name, opers, ulines
 unrealircd/conf/hub.conf      the hub
 unrealircd/conf/leaf-sg*.conf the leaves
 anope/modules/galaxynet.cpp   custom module: NS REGISTER, Q ACCESS/OPME/AOP/..., NOVA
-anope/conf/galaxynet.conf     the GalaxyNet command map (Q/NS/MS/NOVA -> Anope)
+anope/conf/galaxynet.conf     the GalaxyNet command map (Q/NS/MS/NOVA -> Anope) and the registration mail texts
+anope/sendmail.sh             delivers Anope's mail (MAIL_MODE file / smtp)
 anope/conf/*.conf             Anope configs, services renamed to Q/NS/MS/BS/OS
 test/smoke_test.py            end-to-end test of the normal flow
 test/edge_test.py             permission checks, bad input, rarely used commands

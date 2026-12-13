@@ -19,11 +19,12 @@ RUN cmake -DINSTDIR=/opt/anope -DCMAKE_BUILD_TYPE=RELEASE .. \
     && make -j"$(nproc)" && make install
 
 FROM ubuntu:24.04
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libssl3t64 \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libssl3t64 msmtp \
     && rm -rf /var/lib/apt/lists/* \
     && useradd -r -m -d /opt/anope anope
 COPY --from=build --chown=anope:anope /opt/anope /opt/anope
 COPY --chmod=755 entrypoint.sh /entrypoint.sh
+COPY --chmod=755 sendmail.sh /usr/local/bin/galaxynet-sendmail
 # Starts as root only to read the mounted secrets; entrypoint.sh drops to 'anope'
 WORKDIR /opt/anope
 ENTRYPOINT ["/entrypoint.sh"]

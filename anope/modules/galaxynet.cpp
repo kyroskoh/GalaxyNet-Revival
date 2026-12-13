@@ -136,6 +136,51 @@ class CommandGalaxyVersion : public Command
 
 class CommandGalaxyRegister : public Command
 {
+	/* Fills in a mail template from galaxynet.conf:
+	 *   %n nick  %p password  %e e-mail  %N network name
+	 *   %S NS's nick  %H services server  %G guidelines_url  %B botflag_url
+	 * Anope strips leading spaces from config lines, so a line may start
+	 * with '|' to keep its indentation: the '|' itself is removed. */
+	static Anope::string Fill(Configuration::Block *conf, const Anope::string &raw, NickCore *nc, BotInfo *svc, const Anope::string &pass)
+	{
+		Anope::string text, out;
+		for (size_t i = 0; i < raw.length(); ++i)
+			if (!(raw[i] == '|' && (i == 0 || raw[i - 1] == '\n')))
+				text += raw[i];
+
+		for (size_t i = 0; i < text.length(); ++i)
+		{
+			if (text[i] != '%' || i + 1 == text.length())
+			{
+				out += text[i];
+				continue;
+			}
+			switch (text[++i])
+			{
+				case 'n': out += nc->display; break;
+				case 'p': out += pass; break;
+				case 'e': out += nc->email; break;
+				case 'N': out += Config->GetBlock("networkinfo")->Get<const Anope::string>("networkname"); break;
+				case 'S': out += svc->nick; break;
+				case 'H': out += Me->GetName(); break;
+				case 'G': out += conf->Get<const Anope::string>("guidelines_url"); break;
+				case 'B': out += conf->Get<const Anope::string>("botflag_url"); break;
+				case '%': out += '%'; break;
+				default: out += '%'; out += text[i];
+			}
+		}
+		return out;
+	}
+
+	static bool SendTemplate(Configuration::Block *conf, const Anope::string &which, NickCore *nc, BotInfo *svc, const Anope::string &pass)
+	{
+		const Anope::string &subject = conf->Get<const Anope::string>(which + "_subject");
+		const Anope::string &message = conf->Get<const Anope::string>(which + "_message");
+		if (subject.empty() || message.empty())
+			return false;
+		return Mail::Send(nc, Fill(conf, subject, nc, svc, pass), Fill(conf, message, nc, svc, pass));
+	}
+
  public:
 	CommandGalaxyRegister(Module *c) : Command(c, "galaxynet/register", 1, 1)
 	{
@@ -184,11 +229,15 @@ class CommandGalaxyRegister : public Command
 		if (existed || !na)
 			return; /* refused - the stock command already said why */
 
+		/* GalaxyNet sent two mails: the AUTH password, then a welcome. Both
+		 * texts are templates in galaxynet.conf (auth_*, welcome_*). */
 		bool mailed = false;
 		if (Config->GetBlock("mail")->Get<bool>("usemail"))
-			mailed = Mail::Send(na->nc, "Your " + Config->GetBlock("networkinfo")->Get<const Anope::string>("networkname") + " nickname",
-				"Your nickname " + nick + " has been registered.\n\nPassword: " + pass +
-				"\n\nTo authenticate:\n  /msg " + source.service->nick + "@" + Me->GetName() + " AUTH " + nick + " " + pass + "\n");
+		{
+			mailed = SendTemplate(conf, "auth", na->nc, source.service, pass);
+			if (mailed)
+				SendTemplate(conf, "welcome", na->nc, source.service, pass);
+		}
 
 		if (mailed)
 			source.Reply(_("Your password has been sent to \002%s\002."), email.c_str());
