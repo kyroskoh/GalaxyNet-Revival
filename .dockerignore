@@ -1,0 +1,8 @@
+# Root build context (the website image): keep secrets and bulk out of it
+secrets/
+.git/
+.test/
+**/node_modules/
+web/dist/
+web/.astro/
+web/.hallmark/

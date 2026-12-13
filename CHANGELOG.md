@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.8.0 – 2026-12-14
+
+The network's website.
+
+### Website (`web/`)
+- Astro and TypeScript, static output: the home page walks a newcomer through connecting, registering a nick,
+  joining a channel and running one, with NS's real replies; a searchable reference of every Q, NS, MS and NOVA
+  command (the search sits in the address, `?q=`); the channel owners guide; the user guidelines; bot flag requests;
+  a 404 page.
+- Built from the network's own `.env`: name, domain, `irc.` address, leaves, channels, contact addresses and the
+  nick expiry all follow it.
+- Hosting: locally (`npm run dev`), GitHub Pages (`.github/workflows/pages.yml`), or the new `web` service in
+  `docker-compose.yml` (profile `web`, nginx).
+- Designed with the Hallmark and UI UX Pro Max skills; `sloplint` reports 0 failures on every page.
+
+### Mail
+- `GUIDELINES_URL` and `BOTFLAG_URL` now default to the website's pages (`https://<WEBSITE_URL>/guidelines/` and
+  `/botflag/`) instead of the old `cservice.<domain>` PHP addresses.
+
+### Upgrading from 0.7.0
+- Set `WEBSITE_URL` in `.env` to where the site lives, so the mails link to it.
+- For GitHub Pages: Settings > Pages > Source: GitHub Actions.
+
 ## 0.7.0 – 2026-12-14
 
 Nicks expire after 90 days without a login; network admins can keep a nick forever, and users can apply for it.

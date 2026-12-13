@@ -1,0 +1,18 @@
+---
+import Base from "../layouts/Base.astro";
+import { net } from "../lib/network";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+<Base title="Page not found" description={`This page is not on ${net.name}'s site.`}>
+  <div class="doc">
+    <div class="container">
+      <header class="doc-head">
+        <h1>No such page.</h1>
+        <p class="lead">It may have moved. Try <a class="link" href={`${base}/services/`}>the services page</a>.</p>
+      </header>
+      <div class="actions">
+        <a class="btn btn--primary" href={`${base}/`}>Back to the start</a>
+      </div>
+    </div>
+  </div>
+</Base>

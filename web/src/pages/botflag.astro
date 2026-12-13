@@ -1,0 +1,46 @@
+---
+import Base from "../layouts/Base.astro";
+import { net } from "../lib/network";
+
+const fields = ["Bot nick:", "Your own registered nick:", "What the bot does:", "Channels it will sit in, with their owners' OK (yes/no):"];
+const mailto = `mailto:${net.cserviceEmail}?subject=${encodeURIComponent("Bot flag request")}&body=${encodeURIComponent(fields.join("\n"))}`;
+const send = [
+  { title: "The bot’s nick", line: "Registered with NS first." },
+  { title: "Your own nick", line: "The person who answers for it." },
+  { title: "What it does", line: "A sentence or two." },
+  { title: "Where it sits", line: "Channels whose owners agree." },
+];
+const rules = [
+  { name: "One bot nick", line: "Per person." },
+  { name: "No channels", line: "A bot nick may not own or support one." },
+  { name: "Behave", line: "A bot that floods or messages people unasked loses its flag." },
+];
+---
+<Base title="Bot flags" description={`How to request a bot flag for your bot nick on ${net.name}.`} page="botflag">
+  <article class="doc">
+    <div class="container">
+      <header class="doc-head">
+        <h1>Request a bot flag</h1>
+        <p class="lead">Register the bot’s nick, then tell Cservice what it does.</p>
+        <div class="actions">
+          <a class="btn btn--primary" href={mailto}>Write to Cservice</a>
+          <a class="btn btn--ghost" href={`ircs://${net.irc}:${net.tlsPort}/${encodeURIComponent(net.helpChannel)}`}>Ask in {net.helpChannel}</a>
+        </div>
+      </header>
+
+      <section class="doc-section" aria-labelledby="send">
+        <h2 id="send">What to send</h2>
+        <ol class="steps-across">
+          {send.map((s) => (<li><h3>{s.title}</h3><p>{s.line}</p></li>))}
+        </ol>
+      </section>
+
+      <section class="doc-section" aria-labelledby="rules">
+        <h2 id="rules">The rules for bots</h2>
+        <ul class="rows">
+          {rules.map((r) => (<li><span class="name name--title">{r.name}</span><span class="line">{r.line}</span></li>))}
+        </ul>
+      </section>
+    </div>
+  </article>
+</Base>

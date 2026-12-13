@@ -1,0 +1,76 @@
+---
+import Base from "../layouts/Base.astro";
+import { net } from "../lib/network";
+import { services } from "../data/commands";
+
+const fill = (s: string) => s.replaceAll("{services}", net.services);
+const count = services.reduce((n, s) => n + s.commands.length, 0);
+---
+<Base title="Services commands" description={`Every command for Q, NS, MS and NOVA on ${net.name}.`} page="services">
+  <div class="doc">
+    <div class="container">
+      <header class="doc-head">
+        <h1>Every services command</h1>
+        <p class="lead">Message a service: <code>/msg Q OPME #yourchannel</code>.</p>
+      </header>
+
+      <form class="finder" role="search" onsubmit="return false" hidden>
+        <label>Find a command
+          <input type="search" id="find" autocomplete="off" spellcheck="false" placeholder="ban, password, memo" />
+        </label>
+        <output id="found" for="find" aria-live="polite">{count} commands</output>
+      </form>
+      <p class="empty" id="none" hidden>No command matches that. Try a shorter word, or ask in {net.helpChannel}.</p>
+
+      {services.map((s) => (
+        <section class="svc-block" data-svc>
+          <header>
+            <h2>{s.nick}, {s.name.toLowerCase()}</h2>
+            <p>{s.intro}</p>
+          </header>
+          <ul class="cmds">
+            {s.commands.map((c) => (
+              <li data-text={`${s.nick} ${c.syntax} ${fill(c.what)}`.toLowerCase()}>
+                <code>/msg {s.nick} {c.syntax}</code>
+                <span class="what">{fill(c.what)}</span>
+                <span class="tag">{c.staff ? "Staff" : c.level !== undefined ? `Level ${c.level}` : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>(".finder");
+  const input = document.querySelector<HTMLInputElement>("#find");
+  const out = document.querySelector<HTMLOutputElement>("#found");
+  const none = document.querySelector<HTMLElement>("#none");
+  const rows = Array.from(document.querySelectorAll<HTMLLIElement>(".cmds li"));
+  const blocks = Array.from(document.querySelectorAll<HTMLElement>("[data-svc]"));
+  if (form && input && out && none) {
+    form.hidden = false;
+    const run = () => {
+      const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const r of rows) {
+        const hit = words.every((w) => (r.dataset.text ?? "").includes(w));
+        r.hidden = !hit;
+        if (hit) shown++;
+      }
+      for (const b of blocks) b.hidden = !b.querySelector(".cmds li:not([hidden])");
+      out.value = words.length ? `${shown} of ${rows.length} commands` : `${rows.length} commands`;
+      none.hidden = shown > 0;
+    };
+    input.addEventListener("input", () => {
+      run();
+      const u = new URL(location.href);
+      if (input.value.trim()) u.searchParams.set("q", input.value.trim()); else u.searchParams.delete("q");
+      history.replaceState(null, "", u);
+    });
+    const q = new URLSearchParams(location.search).get("q");
+    if (q) { input.value = q; run(); }
+  }
+</script>
