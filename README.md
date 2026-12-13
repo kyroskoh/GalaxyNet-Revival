@@ -81,8 +81,13 @@ Tip for mIRC: under *Options → Connect → Perform*, add `/msg NS@services.gal
 
 ### E-mail (optional)
 
-As on the old network, `NS REGISTER` can e-mail two messages: **"Your AUTH password"** and **"Welcome to GalaxyNet!"**,
-sent from `pulsar@galaxynet.org`. The texts are in `anope/conf/galaxynet.conf` (`auth_message`, `welcome_message`).
+As on the old network, services can send these e-mails from `pulsar@galaxynet.org`:
+
+* `NS REGISTER`: **"Your AUTH password"** and **"Welcome to GalaxyNet!"**
+* `NOVA APPROVE`: **"Channel registration for #chan has been completed"**, the letter to the new owner with the
+  *Cservice Quick Start Guide for New Channel Owners* enclosed
+
+The texts are in `anope/conf/galaxynet.conf` (`auth_message`, `welcome_message`, `chanreg_message`).
 Set `MAIL_MODE` in `secrets/galaxynet.env`, then run `docker compose up -d`:
 
 | `MAIL_MODE` | What happens |
@@ -102,9 +107,10 @@ docker compose --profile test run --rm test
 This runs two suites against sg1, sg2 and the hub:
 
 * `smoke_test.py` (63 checks): the normal flow of NS register and AUTH, NOVA apply and approve, Q levels, OPME, AOP, bans, MS and NS REMOVE.
-* `edge_test.py` (141 checks): what each Q level may *not* do, bad NOVA applications (duplicate, unregistered or own-nick
+* `edge_test.py` (175 checks): what each Q level may *not* do, bad NOVA applications (duplicate, unregistered or own-nick
   supporters, CHANSUP OFF), CANCEL and REJECT, INVITE, KEY, KICKBAN and UNBAN, every CLEAR command, DEOPNU, AVOICE, the SET
-  options, channel notes, NS PASS and UNREGISTER, a refused REGISTER, and chat across leaves.
+  settings (CHANINFO, DEFMODE, DEFTOPIC, NOOP, STRICTMODE, STRICTOPS, STRICTTOPIC), STATUS, CHANNOTELVL, HELP SET and
+  HELP COMMANDS, channel notes, NS PASS and UNREGISTER, a refused REGISTER, and chat across leaves.
 Run the tests with `MAIL_MODE=off`, because they read the password from NS's reply on IRC. Run them **before** you register your own nick: the test registers the `setup.sh` nick itself. If you already registered it, put
 its password in `OPER_NICK_PASS=` in `secrets/galaxynet.env`. The test leaves its test nicks in the services database.
 
@@ -117,8 +123,8 @@ its password in `OPER_NICK_PASS=` in `secrets/galaxynet.env`. The test leaves it
 * A fake `sg2` with a different certificate is refused by the hub (`spkifp mismatch`).
 * The build test used UnrealIRCd 6.2.8 and Anope 2.0.21 source code copied in locally, because the test machine could not
   download from unrealircd.org. Your first `--build` downloads them from the default URLs in the Dockerfiles.
-* Registration mail was tested in `file` mode and in `smtp` mode against a test SMTP server. It was not tested with a real
-  mail provider.
+* Registration and channel-registration mail was tested in `file` mode and in `smtp` mode against a test SMTP server.
+  It was not tested with a real mail provider.
 
 ## Command reference
 
@@ -145,12 +151,29 @@ its password in `OPER_NICK_PASS=` in `secrets/galaxynet.env`. The test leaves it
 | 300 | `PBAN` `PBANS` `UNPBAN` (permanent bans) |
 | 350 | `CLEAR` `CLEARBANS` `CLEARMODES` `CLEAROPS` `CLEARVOICE` |
 | 400 | `AOP` / `AVOICE <#chan> <nick> ON/OFF` `DEOPNU` `STATUS` |
-| 450 | `ADD` `CHLV` `REMOVE` `LIST` `CHECK` `SET <#chan> INFO/TOPIC/MODES/STRICTOPS/STRICTTOPIC/STRICTMODE/CHANNOTELVL/NOCHANNOTES` |
-| 499 | `CYCLE` |
+| 450 | `ADD` `CHLV` `REMOVE` `LIST` `CHECK` `SET` (see below) |
+| 499 | `CYCLE` `CHANNOTELVL <#chan> <level>` (at least 100) |
 | 500 | `CLEARLIST` `CLEARPBANS` `FORGET` `RESET` (owner) |
 
 To change which level a command needs, edit the `privilege` blocks in `anope/conf/chanserv.conf`. This changes the
 defaults for new channels.
+
+#### `/msg Q SET <#chan> <setting> [value]` (level 450)
+
+| Setting | What it does |
+|---|---|
+| `CHANINFO <text>` | Channel description, shown by `CHANINFO` |
+| `DEFMODE <+modes>` | Default modes. A new channel starts with `+tn` |
+| `DEFTOPIC <topic>` | Default topic. With `STRICTTOPIC ON` it stays the same all the time |
+| `NOOP ON/OFF` | Nobody may be opped. Q removes every op |
+| `STRICTMODE ON/OFF` | Q enforces DEFMODE (default ON) |
+| `STRICTOPS ON/OFF` | Only users on Q's list can be opped. Anyone else who is opped gets deopped at once |
+| `STRICTTOPIC ON/OFF` | Lock the topic to DEFTOPIC |
+| `CHANNOTELVL <level>` | Who may send channel notes (499 level, at least 100) |
+| `NOCHANNOTES ON/OFF` | Turn channel notes off and on |
+
+`/msg Q STATUS #chan` shows all of these. `/msg Q HELP SET` and `/msg Q HELP SET <setting>` explain each one, and
+`/msg Q HELP COMMANDS` lists every command.
 
 ### MS – Memo Services
 `NOTE <nick|#chan> <text>` · `LIST` · `READ <n>` · `ERASE <n>` · `EMAIL <addr>` · `SET SHOWEMAIL ON/OFF` · `SET EMAILFWD ON/OFF` · `VERSION`
@@ -167,7 +190,7 @@ Supporters must be registered with NS. They get a memo when someone names them, 
 * The original code is gone, so behaviour is rebuilt from the command reference, not from the real Pulsar source.
 * `NS PASS` does not re-check the old password. You are already logged in when you use it.
 * `UNBAN <#chan> <nick>` removes bans matching that user. To remove a mask, use `CLEARBANS`.
-* `SET … STRICTMODE` maps to Anope's KEEPMODES. `SET … NOOP` and `ALLOWCHANSPAM` are not implemented.
+* `SET … ALLOWCHANSPAM` is not implemented.
 * `RESET` resets the channel's level table only.
 * Auto-op by level is given to the owner only (level 500). Everyone else gets auto-op through `AOP … ON`.
 * Users cannot register channels directly. Everything goes through NOVA, as on GalaxyNet. A Services Root can still create
