@@ -7,6 +7,12 @@ cd "$(dirname "$0")"
 
 OPER_NICK="${1:-admin}"
 S=secrets
+
+# Network names from .env (only used for the certificate names here)
+set -a
+[ -f .env ] && . ./.env
+. ./scripts/network-defaults.sh
+set +a
 mkdir -p "$S/tls"
 
 if [ -f "$S/galaxynet.env" ]; then
@@ -28,10 +34,10 @@ DIE_PW=$(rnd "$alnum" 16)
 
 # Self-signed, long-lived server certificates. Servers trust each other by
 # pinning the SPKI fingerprint of these keys (UnrealIRCd "spkifp").
-for n in hub sg1 sg2; do
+for n in hub:$HUB_NAME sg1:$LEAF1_NAME sg2:$LEAF2_NAME; do
 	openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 \
-		-keyout "$S/tls/$n.key.pem" -out "$S/tls/$n.cert.pem" -days 3650 \
-		-subj "/CN=$n.galaxynet.org" >/dev/null 2>&1
+		-keyout "$S/tls/${n%%:*}.key.pem" -out "$S/tls/${n%%:*}.cert.pem" -days 3650 \
+		-subj "/CN=${n#*:}" >/dev/null 2>&1
 done
 spki() { openssl x509 -in "$S/tls/$1.cert.pem" -noout -pubkey | openssl pkey -pubin -outform DER | openssl dgst -sha256 -binary | base64; }
 
@@ -51,12 +57,11 @@ CLOAK_KEY_3=$(cloak)
 OPER_NICK=$OPER_NICK
 OPER_NICK_PASS=
 
-# E-mail from NS REGISTER (AUTH password + welcome mail)
+# E-mail from NS REGISTER and NOVA APPROVE (sender address: MAIL_FROM in .env)
 #   off  : no mail, the password is shown on IRC
 #   file : mails are saved in the services container under /opt/anope/data/outbox/
 #   smtp : sent through the SMTP server below
 MAIL_MODE=off
-MAIL_FROM=pulsar@galaxynet.org
 SMTP_HOST=
 SMTP_PORT=587
 SMTP_USER=

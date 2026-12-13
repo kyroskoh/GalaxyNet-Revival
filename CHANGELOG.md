@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.0 – 2026-12-13
+
+The whole network identity is now set in `.env`: names, domain, servers, channels, and the e-mail addresses and links.
+
+### Added
+- New **`.env`** sets the network name, domain, location, hub, leaf and services server names, IRC hostname, help, abuse
+  and oper channels, admin e-mail, cloak prefix, the services' host, and every address and URL used in the e-mails.
+  Empty values get defaults from `NETWORK_DOMAIN` (`scripts/network-defaults.sh`). Changing it only needs
+  `docker compose up -d`.
+- UnrealIRCd reads the values with `@define … environment()`. The Anope configs use `{{NAME}}` placeholders, which
+  `scripts/render-conf.sh` fills in when the container starts. The e-mail templates use them for channels, links and
+  addresses.
+- One `leaf.conf` replaces `leaf-sg1.conf` and `leaf-sg2.conf`. Each leaf container sets `LEAF_NUMBER`, and its name,
+  SID and certificate follow from it.
+- Tested by turning the network into "StarNet" (`starnet.sg`, leaves `jurong` / `tampines`, services `pulsar`)
+  through `.env` alone. Servers linked under the new names, `/msg NS@pulsar.starnet.sg AUTH` worked, all three e-mails
+  used the new names, links and channels, and both test suites passed.
+
+### Upgrading from 0.3.0
+Delete the `MAIL_FROM=` line from `secrets/galaxynet.env`: it now lives in `.env`, and a value in the secrets file
+would override it. Then run `docker compose up -d --build`.
+
+
 ## 0.3.0 – 2026-12-13
 
 Q's channel settings and the channel registration letter, based on the 2010 Cservice mails.

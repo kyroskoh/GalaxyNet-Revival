@@ -5,7 +5,7 @@ Common options:
   --leaf HOST:PORT  --hub HOST:PORT  [--leaf2 HOST:PORT]  [--hub-tls HOST:PORT]
   --oper-nick NICK  (the nick named in setup.sh)  --oper-pass PASSWORD  [--oper-nick-pass PASSWORD]
 """
-import argparse, re, socket, ssl, sys, time
+import argparse, os, re, socket, ssl, sys, time
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--leaf", default="127.0.0.1:6668")
@@ -18,7 +18,8 @@ ap.add_argument("--oper-nick-pass", default="", help="NS password of --oper-nick
 ap.add_argument("--verbose", "-v", action="store_true")
 args = ap.parse_args()
 
-SERVICES = "services.galaxynet.org"
+# Services server name, from .env (the test container gets .env as its environment)
+SERVICES = os.environ.get("SERVICES_NAME") or "services." + (os.environ.get("NETWORK_DOMAIN") or "galaxynet.org")
 failures = 0
 RUN = str(int(time.time()) % 100000)
 
