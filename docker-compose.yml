@@ -1,0 +1,84 @@
+# GalaxyNet revival: 1 hub + 2 leaves + services
+#
+#   ./setup.sh <your-nick>      (once - makes ./secrets)
+#   docker compose up -d --build
+#   mIRC:  /server localhost 6667   (sg1)  or  6668 (sg2)
+#
+#            services.galaxynet.org
+#                     |
+#              hub.galaxynet.org          (not exposed to users)
+#              /               \
+#   sg1.galaxynet.org      sg2.galaxynet.org
+#     :6667 / :6697 TLS      :6668 / :6698 TLS
+
+name: galaxynet
+
+x-ircd: &ircd
+  build: ./unrealircd
+  restart: unless-stopped
+  env_file: ./secrets/galaxynet.env
+  networks: [galaxynet]
+
+services:
+  hub:
+    <<: *ircd
+    hostname: hub
+    environment: { SERVER_CONF: hub.conf, TLS_NAME: hub }
+    volumes:
+      - ./unrealircd/conf:/galaxynet/conf:ro
+      - ./secrets/tls:/galaxynet/tls:ro
+      - hub-data:/opt/unrealircd/data
+    # Uncomment to let users (or another leaf on a different machine) reach the hub
+    # ports: ["6669:6667", "7000:7000"]
+
+  sg1:
+    <<: *ircd
+    environment: { SERVER_CONF: leaf-sg1.conf, TLS_NAME: sg1 }
+    depends_on: [hub]
+    volumes:
+      - ./unrealircd/conf:/galaxynet/conf:ro
+      - ./secrets/tls:/galaxynet/tls:ro
+      - sg1-data:/opt/unrealircd/data
+    ports: ["6667:6667", "6697:6697"]
+
+  sg2:
+    <<: *ircd
+    environment: { SERVER_CONF: leaf-sg2.conf, TLS_NAME: sg2 }
+    depends_on: [hub]
+    volumes:
+      - ./unrealircd/conf:/galaxynet/conf:ro
+      - ./secrets/tls:/galaxynet/tls:ro
+      - sg2-data:/opt/unrealircd/data
+    ports: ["6668:6667", "6698:6697"]
+
+  services:
+    build: ./anope
+    restart: unless-stopped
+    depends_on: [hub]
+    networks: [galaxynet]
+    volumes:
+      - ./anope/conf:/galaxynet/conf:ro
+      - ./secrets/anope-secrets.conf:/galaxynet/secrets.conf:ro
+      - services-data:/opt/anope/data
+
+  # docker compose --profile test run --rm test
+  test:
+    profiles: [test]
+    image: python:3.12-alpine
+    env_file: ./secrets/galaxynet.env
+    networks: [galaxynet]
+    volumes: ["./test:/test:ro"]
+    command: >
+      sh -c 'python3 /test/smoke_test.py --leaf sg1:6667 --hub hub:6667
+             --oper-nick "$$OPER_NICK" --oper-pass "$$OPER_PASSWORD" --oper-nick-pass "$$OPER_NICK_PASS"'
+
+networks:
+  galaxynet:
+    ipam:
+      config: [{ subnet: 172.28.0.0/16 }]
+
+volumes:
+  hub-data:
+  sg1-data:
+  sg2-data:
+  services-data:
