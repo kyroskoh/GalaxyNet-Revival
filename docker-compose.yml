@@ -14,6 +14,7 @@
 name: galaxynet
 
 x-ircd: &ircd
+  image: galaxynet/unrealircd
   build: ./unrealircd
   restart: unless-stopped
   env_file: ./secrets/galaxynet.env
@@ -52,6 +53,7 @@ services:
     ports: ["6668:6667", "6698:6697"]
 
   services:
+    image: galaxynet/anope
     build: ./anope
     restart: unless-stopped
     depends_on: [hub]
@@ -61,16 +63,19 @@ services:
       - ./secrets/anope-secrets.conf:/galaxynet/secrets.conf:ro
       - services-data:/opt/anope/data
 
-  # docker compose --profile test run --rm test
+  # docker compose --profile test run --rm test     (smoke + edge tests)
   test:
     profiles: [test]
-    image: python:3.12-alpine
+    image: galaxynet/smoketest
+    build: ./test
     env_file: ./secrets/galaxynet.env
     networks: [galaxynet]
-    volumes: ["./test:/test:ro"]
-    command: >
-      sh -c 'python3 /test/smoke_test.py --leaf sg1:6667 --hub hub:6667
-             --oper-nick "$$OPER_NICK" --oper-pass "$$OPER_PASSWORD" --oper-nick-pass "$$OPER_NICK_PASS"'
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        A="--leaf sg1:6667 --leaf2 sg2:6667 --hub hub:6667 --oper-nick $$OPER_NICK
+        --oper-pass $$OPER_PASSWORD $${OPER_NICK_PASS:+--oper-nick-pass $$OPER_NICK_PASS}";
+        python3 /test/smoke_test.py $$A && python3 /test/edge_test.py $$A
 
 networks:
   galaxynet:
