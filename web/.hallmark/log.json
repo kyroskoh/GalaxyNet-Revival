@@ -1,0 +1,31 @@
+[
+ {
+  "shape": "Narrative Workflow",
+  "theme": "kiln",
+  "axes": "dark/high-contrast-serif/warm",
+  "hero": "Banner",
+  "nav": "slab",
+  "footer": "statement",
+  "imagery": "product: real services transcript, built",
+  "photos": [],
+  "entry": "stage 1 server table",
+  "fingerprint": "d2d7bb",
+  "sections": [
+   "Banner hero",
+   "Table: servers",
+   "Transcript",
+   "Rows: channels",
+   "Figures: Q levels",
+   "Statement",
+   "Grid of three: clients"
+  ],
+  "signature": "the NS REGISTER and AUTH exchange in services own words",
+  "waived": [
+   "44c",
+   "59"
+  ],
+  "prompt": "GalaxyNet revival website, modern with 2000s nods",
+  "date": "2026-12-13",
+  "mode": "build"
+ }
+]

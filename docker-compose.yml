@@ -99,6 +99,22 @@ services:
     ports:
       - "${MAILPIT_UI_PORT:-127.0.0.1:8025}:8025"
     networks: [galaxynet]
+
+  # The website (web/): docker compose --profile web up -d --build web
+  # then http://127.0.0.1:8080 (WEB_PORT). Behind your own web server or a
+  # reverse proxy for www.<domain>; GitHub Pages builds it on its own.
+  web:
+    profiles: [web]
+    image: galaxynet/web
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        SITE_URL: ${SITE_URL:-}
+        SITE_BASE: ${SITE_BASE:-/}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-127.0.0.1:8080}:80"
   test:
     profiles: [test]
     image: galaxynet/smoketest

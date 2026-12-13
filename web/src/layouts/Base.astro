@@ -1,0 +1,72 @@
+---
+import "@fontsource/geist/400.css";
+import "@fontsource/geist/500.css";
+import "@fontsource/geist-mono/400.css";
+import "../styles/site.css";
+import { net } from "../lib/network";
+
+interface Props {
+  title: string;
+  description: string;
+  page?: "home" | "services" | "channels" | "guidelines" | "botflag" | "other";
+}
+const { title, description, page = "other" } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const href = (p: string) => `${base}${p}`;
+const links = [
+  { id: "home", label: "Connect", to: "/#connect" },
+  { id: "services", label: "Services", to: "/services/" },
+  { id: "channels", label: "Channels", to: "/channels/" },
+  { id: "guidelines", label: "Guidelines", to: "/guidelines/" },
+];
+const fullTitle = page === "home" ? title : `${title} | ${net.name}`;
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta name="theme-color" content="#140f0d" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" href={href("/favicon.svg")} type="image/svg+xml" />
+    <link rel="preconnect" href="https://api.fontshare.com" />
+    <link href="https://api.fontshare.com/v2/css?f[]=boska@500&display=swap" rel="stylesheet" />
+    <script is:inline>document.documentElement.classList.add("js");</script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="slab">
+      <div class="container">
+        <a class="wordmark" href={href("/")}>{net.name}</a>
+        <nav aria-label="Main">
+          {links.map((l) => (
+            <a href={href(l.to)} aria-current={l.id === page ? "page" : undefined}>{l.label}</a>
+          ))}
+        </nav>
+        <a class="btn btn--primary btn--small" href={`ircs://${net.irc}:${net.tlsPort}`}>Connect</a>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="footer">
+      <div class="container">
+        <p class="closing">Ask for help any night in {net.helpChannel}.</p>
+        <nav aria-label="Footer">
+          <a href={href("/services/")}>Services</a>
+          <a href={href("/channels/")}>Channels</a>
+          <a href={href("/guidelines/")}>Guidelines</a>
+          <a href={href("/botflag/")}>Bot flags</a>
+          <a href={`mailto:${net.adminEmail}`}>{net.adminEmail}</a>
+          <a href="https://github.com/kyroskoh/GalaxyNet-Revival">Source on GitHub</a>
+        </nav>
+        <p class="legal">A community revival of the {net.name} IRC network in {net.location}, built on UnrealIRCd and Anope.</p>
+      </div>
+    </footer>
+  </body>
+</html>

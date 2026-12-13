@@ -1,0 +1,73 @@
+---
+import Base from "../layouts/Base.astro";
+import { net } from "../lib/network";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+const steps = [
+  { title: "Log in", line: "Register your nick with NS and AUTH." },
+  { title: "Open the channel", line: "Join it and stay in it.", code: "/join #yourchannel" },
+  { title: `Name ${net.supporters} supporters`, line: "Each needs a registered nick.", code: `/msg NOVA REGISTER #yourchannel nick1 … nick${net.supporters}` },
+  { title: "Wait for staff", line: "Approved, you own it at 500.", code: "/msg NOVA STATUS" },
+];
+const access = [
+  { name: "Add someone", code: "/msg Q ADD #yourchannel nick 100", line: "100 for an operator, 450 for a manager." },
+  { name: "Auto-op", code: "/msg Q AOP #yourchannel nick ON", line: "Ops them each time they join." },
+  { name: "Change or remove", code: "CHLV, REMOVE", line: "Never someone at your level or above." },
+];
+const settings = [
+  { name: "CHANINFO", line: "Describes the channel to anyone who asks Q." },
+  { name: "DEFTOPIC", line: "With STRICTTOPIC ON, the topic stays put." },
+  { name: "STRICTOPS", line: "Only people on Q’s list may hold ops." },
+  { name: "STATUS", line: "Shows every setting at once." },
+];
+---
+<Base title="Channel owners guide" description={`How to register a channel on ${net.name} through NOVA and run it with Q.`} page="channels">
+  <article class="doc">
+    <div class="container">
+      <header class="doc-head">
+        <h1>Your own channel</h1>
+        <p class="lead">You apply with {net.supporters} supporters, and Cservice staff decide.</p>
+      </header>
+
+      <section class="doc-section" aria-labelledby="apply">
+        <h2 id="apply">Apply through NOVA</h2>
+        <ol class="steps-across">
+          {steps.map((s) => (
+            <li>
+              <h3>{s.title}</h3>
+              <p>{s.line}</p>
+              {s.code && <code>{s.code}</code>}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="doc-section" aria-labelledby="access">
+        <h2 id="access">Give people access</h2>
+        <ul class="rows">
+          {access.map((a) => (
+            <li>
+              <span class="name name--title">{a.name}</span>
+              <span class="line"><code>{a.code}</code> {a.line}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="doc-section" aria-labelledby="settings">
+        <h2 id="settings">Settings worth knowing</h2>
+        <p class="section-line">Each one: <code>/msg Q SET #yourchannel &lt;setting&gt; &lt;value&gt;</code></p>
+        <ul class="rows">
+          {settings.map((s) => (
+            <li><span class="name name--title"><code>{s.name}</code></span><span class="line">{s.line}</span></li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="doc-section" aria-label="Keeping your channel">
+        <p class="statement-line">Mass invites or adverts can cost your channel its Q.</p>
+        <p class="section-line">Keep the registration letter: it settles ownership disputes. Owner changes go through {net.helpChannel}, after 60 days. <a class="link" href={`${base}/services/?q=q`}>Every Q command</a></p>
+      </section>
+    </div>
+  </article>
+</Base>

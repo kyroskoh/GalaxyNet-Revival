@@ -1,0 +1,61 @@
+---
+import Base from "../layouts/Base.astro";
+import { net } from "../lib/network";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const expiry = net.nickExpireDays ? `${net.nickExpireDays} days` : null;
+
+interface Rule { name: string; line: string; code?: string; link?: { to: string; text: string } }
+const groups: { head: string; rules: Rule[] }[] = [
+  {
+    head: "Your nick",
+    rules: [
+      { name: "Your password", line: `Send it only to NS@${net.services}. Staff never ask for it.` },
+      { name: "Your address", line: "Register with your ISP, school or work mail. Free mail is refused." },
+      ...(expiry ? [{ name: "Unused nicks", line: `Released after ${expiry} without a login. To keep yours:`, code: "/msg NS PERM APPLY <reason>" }] : []),
+    ],
+  },
+  {
+    head: "On the network",
+    rules: [
+      { name: "No flooding", line: "No mass invites, mass messages or adverts. Floods get you disconnected." },
+      { name: "Your channel", line: "Owners answer for their channel and for their operators." },
+      { name: "Abuse", line: `Report impersonators, floods and spam in ${net.abuseChannel}, with the nick and the time.` },
+    ],
+  },
+  {
+    head: "Bots",
+    rules: [
+      { name: "One bot nick", line: "One per person. It may not own or support channels." },
+      { name: "A bot flag", line: "Without one, a bot may count as your second nick.", link: { to: "/botflag/", text: "Request a flag" } },
+      { name: "Permission", line: "Run a bot only where the channel owner agrees." },
+    ],
+  },
+];
+---
+<Base title="User guidelines" description={`The rules for using ${net.name}: nicks, passwords, channels, bots and abuse reports.`} page="guidelines">
+  <article class="doc">
+    <div class="container">
+      <header class="doc-head">
+        <h1>User guidelines</h1>
+        <p class="lead">A few rules that keep {net.name} safe and friendly.</p>
+      </header>
+      {groups.map((g) => (
+        <section class="doc-section" aria-label={g.head}>
+          <h2>{g.head}</h2>
+          <ul class="rows">
+            {g.rules.map((r) => (
+              <li>
+                <span class="name name--title">{r.name}</span>
+                <span class="line">
+                  {r.line}
+                  {r.code && <code>{r.code}</code>}
+                  {r.link && <a class="link" href={`${base}${r.link.to}`}>{r.link.text}</a>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </article>
+</Base>

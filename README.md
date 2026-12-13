@@ -261,6 +261,25 @@ docker compose run --rm --entrypoint python3 test /test/link_test.py \
 
 `multihub_test.sh` and `policy_test.sh` replace the running stack with their own layout, so use a test machine.
 
+## Website
+
+`web/` is the network's website, built with [Astro](https://astro.build) and TypeScript: the connect steps, every
+services command (searchable), the channel owners guide, the user guidelines and the bot flag request. It reads the
+network's name, domain, servers and channels from `.env`, so it changes with the network. The mails services send link
+to its guidelines and bot flag pages (`GUIDELINES_URL`, `BOTFLAG_URL`, based on `WEBSITE_URL`).
+
+| Where | How |
+|---|---|
+| On your computer | `cd web && npm install && npm run dev`, then http://localhost:4321 (Node 22.23 or newer) |
+| GitHub Pages | Settings > Pages > Source: **GitHub Actions**. `.github/workflows/pages.yml` builds and publishes it on every push to `main` that changes `web/` or `.env`, at `https://<owner>.github.io/<repo>/`. Set `WEBSITE_URL` to that address without `https://` |
+| Your own web server | `docker compose --profile web up -d --build web` serves it on `WEB_PORT` (127.0.0.1:8080) for a reverse proxy at `www.<domain>`; or `cd web && npm run build` and copy `web/dist/` to any web server |
+| Your own domain on GitHub Pages | Set the repository variables `SITE_URL` (`https://www.galaxynet.org`) and `SITE_BASE` (`/`), and the custom domain under Settings > Pages |
+
+The design was made with the Hallmark and UI UX Pro Max design skills: Hallmark's Kiln theme (near-black, cream,
+one ember accent), its rule checks (`sloplint`, 0 failures on every page) and UI UX Pro Max's accessibility checks
+(contrast, 44px targets, keyboard focus, reduced motion). Its decisions are recorded at the top of
+`web/src/styles/site.css`. Headings use Boska from Fontshare; Geist is bundled with the site.
+
 ## What has been tested
 
 * Both Docker images were built and the full stack (hub, sg1, sg2, services) was run with `docker compose`. All 204 checks
@@ -434,6 +453,8 @@ test/multihub_test.sh         two hubs, three leaves: linkd, failover, roles, WA
 test/policy_test.sh           OS SERVER allow / deny policy
 test/perm_test.sh             nick expiry and NS PERM
 test/mail_test.sh             mail sending and receiving through Mailpit
+web/                          the website (Astro + TypeScript); web/src/lib/network.ts reads .env
+.github/workflows/pages.yml   builds the website and publishes it on GitHub Pages
 OPERS.md                      oper guide
 docs/                         guides for users, channel owners and server owners
 ```

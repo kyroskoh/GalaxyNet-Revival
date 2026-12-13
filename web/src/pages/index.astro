@@ -1,0 +1,187 @@
+---
+import Base from "../layouts/Base.astro";
+import { net } from "../lib/network";
+
+const servers = [
+  { name: net.irc, where: "Any server, picked for you", primary: true },
+  ...net.leaves.map((s) => ({ name: s.name, where: s.region ? `Leaf in ${s.region.toUpperCase()}` : "Leaf", primary: false })),
+];
+const nick = "Mei";
+const mircLine = `/server -e ${net.irc} ${net.tlsPort}`;
+
+/* What services really answer, captured from this network (see the PR). */
+const transcript: { who: string; kind: "you" | "svc"; text: string; gap?: boolean }[] = [
+  { who: "you", kind: "you", text: `/msg NS REGISTER mei@yourisp.com.sg` },
+  { who: "-NS-", kind: "svc", text: `Nickname ${nick} registered.` },
+  { who: "-NS-", kind: "svc", text: `Your password is x87ClMl0 - authenticate with: /msg NS@${net.services} AUTH ${nick} x87ClMl0` },
+  { who: "", kind: "svc", text: "", gap: true },
+  { who: "you", kind: "you", text: `/msg NS@${net.services} AUTH ${nick} x87ClMl0` },
+  { who: "-NS-", kind: "svc", text: "Password accepted - you are now recognized." },
+];
+
+const levels = [
+  { n: 500, what: "The owner" },
+  { n: 450, what: "Managers: add people, change settings" },
+  { n: 200, what: "Kick and ban" },
+  { n: 100, what: "Ops through Q OPME" },
+  { n: 50, what: "Voice and invites" },
+];
+const expiry = net.nickExpireDays ? `${net.nickExpireDays} days` : null;
+---
+<Base title={`${net.name}: ${net.location}’s IRC network`} description={`Connect to ${net.irc} with mIRC or any IRC client. Q, NS, MS and NOVA are back.`} page="home">
+  <section class="hero">
+    <div class="container">
+      <h1>{net.location}’s IRC network, back online.</h1>
+      <p class="lead">Open mIRC, type one line, and Q, NS and NOVA answer.</p>
+      <div class="actions">
+        <a class="btn btn--primary" href={`ircs://${net.irc}:${net.tlsPort}`}>Connect to {net.irc}</a>
+        <a class="btn btn--ghost" href="#nick">Register your nick</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="stages">
+    <section class="stage" id="connect" aria-labelledby="h-connect">
+      <div class="container">
+        <div class="stage-head">
+          <h2 id="h-connect">1. Connect to a server</h2>
+          <p>{net.irc} sends you to a server near you. Port {net.tlsPort} is SSL; {net.plainPort} works for older clients.</p>
+        </div>
+        <div class="stage-body table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Server</th><th scope="col">What it is</th><th scope="col">SSL</th><th scope="col">Plain</th></tr></thead>
+            <tbody>
+              {servers.map((s) => (
+                <tr>
+                  <td>{s.name}</td>
+                  <td class="muted">{s.where}</td>
+                  <td><a href={`ircs://${s.name}:${net.tlsPort}`}>{net.tlsPort}</a></td>
+                  <td><a href={`irc://${s.name}:${net.plainPort}`}>{net.plainPort}</a></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <code>{mircLine}</code>
+          <button class="btn btn--ghost btn--small" type="button" data-copy={mircLine} hidden>Copy the mIRC line</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage" id="nick" aria-labelledby="h-nick">
+      <div class="container">
+        <div class="stage-head">
+          <h2 id="h-nick">2. Register your nick</h2>
+          <p>Use your ISP, school or work address. NS mails you a password.</p>
+        </div>
+        <div class="stage-body">
+          <figure class="transcript" data-reveal aria-label="A nick registration, as services answer it">
+            <ol>
+              {transcript.map((l, i) => (
+                <li class={l.gap ? "gap" : undefined} style={`--i: ${i}`} aria-hidden={l.gap ? "true" : undefined}>
+                  <span class="who">{l.who}</span><span class={l.kind}>{l.text}</span>
+                </li>
+              ))}
+            </ol>
+          </figure>
+          <p class="transcript-note">NS’s own replies; the address and password are samples.{expiry && <> Unused nicks are released after {expiry}.</>}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage" id="channels" aria-labelledby="h-channels">
+      <div class="container">
+        <div class="stage-head">
+          <h2 id="h-channels">3. Join a channel</h2>
+          <p>Type <code>/join</code> and a name. Two channels are always staffed.</p>
+        </div>
+        <ul class="rows stage-body">
+          <li>
+            <span class="name">{net.helpChannel}</span>
+            <span class="line">Help with nicks, channels and services. <code>/join {net.helpChannel}</code></span>
+          </li>
+          <li>
+            <span class="name">{net.abuseChannel}</span>
+            <span class="line">Report floods, spam and bots, with the nick and the time. <code>/join {net.abuseChannel}</code></span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="stage" id="own" aria-labelledby="h-own">
+      <div class="container">
+        <div class="stage-head">
+          <h2 id="h-own">4. Run your own channel</h2>
+          <p>Apply to NOVA with {net.supporters} supporters. Once approved, Q keeps your channel and its levels.</p>
+        </div>
+        <div class="levels stage-body" role="list">
+          {levels.map((l) => (
+            <div role="listitem"><span class="figure">{l.n}</span><p>{l.what}</p></div>
+          ))}
+        </div>
+        <div class="actions apply">
+          <code>/msg NOVA REGISTER #yourchannel nick1 … nick{net.supporters}</code>
+          <a class="btn btn--ghost btn--small" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/channels/`}>The channel owners guide</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="statement" aria-label="About the revival">
+    <div class="container">
+      <p>The commands you typed back then still work: Q, NS, MS and NOVA.</p>
+    </div>
+  </section>
+
+  <section class="close" aria-labelledby="ways-in">
+    <div class="container">
+      <h2 id="ways-in">Pick your client</h2>
+      <ul class="clients">
+        <li>
+          <h3>mIRC</h3>
+          <p>Type this in the status window:</p>
+          <code>{mircLine}</code>
+        </li>
+        <li>
+          <h3>HexChat, WeeChat or irssi</h3>
+          <p>Server {net.irc}, port {net.tlsPort}, SSL on.</p>
+        </li>
+        <li>
+          <h3>An older client</h3>
+          <p>Port {net.plainPort}, without SSL. Opers need SSL to log in.</p>
+        </li>
+      </ul>
+      <div class="actions">
+        <a class="btn btn--primary" href={`ircs://${net.irc}:${net.tlsPort}`}>Connect to {net.irc}</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  /* copy buttons appear only where copying works */
+  document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) => {
+    if (!navigator.clipboard) return;
+    b.hidden = false;
+    const label = b.textContent;
+    b.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy ?? "");
+        b.dataset.copied = "true";
+        b.textContent = "Copied";
+      } catch {
+        b.textContent = "Select the line to copy it";
+      }
+      window.setTimeout(() => { b.textContent = label; delete b.dataset.copied; }, 2000);
+    });
+  });
+  /* the one reveal: transcript lines settle in when it comes into view */
+  const t = document.querySelector(".transcript[data-reveal]");
+  if (t && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) { t.classList.add("is-in"); io.disconnect(); }
+    }, { threshold: 0.3 });
+    io.observe(t);
+  } else t?.classList.add("is-in");
+</script>
