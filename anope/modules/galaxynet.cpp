@@ -17,7 +17,8 @@
  *   galaxynet/avoice      Q AVOICE <#chan> <nick> <ON|OFF>
  *   galaxynet/deopnu      Q DEOPNU <#chan>
  *   galaxynet/cycle       Q CYCLE <#chan>
- *   galaxynet/clear       Q CLEAR <#chan>
+ *   galaxynet/clear*      Q CLEAR / CLEARBANS / CLEAROPS / CLEARVOICE <#chan>
+ *   (hook)                MS NOTE #chan obeys Q's CHANNOTELVL / NOCHANNOTES
  *   galaxynet/chansup     Q CHANSUP <ON|OFF>
  *   galaxynet/nova        NOVA REGISTER / LIST / APPROVE / REJECT / STATUS
  *
@@ -172,6 +173,7 @@ class CommandGalaxyRegister : public Command
 
 		Anope::string nick = source.GetNick();
 		Anope::string pass = Anope::Random(conf->Get<unsigned>("password_length", "8"));
+		bool existed = NickAlias::Find(nick) != NULL;
 
 		std::vector<Anope::string> p;
 		p.push_back(pass);
@@ -179,8 +181,8 @@ class CommandGalaxyRegister : public Command
 		reg->Execute(source, p);
 
 		NickAlias *na = NickAlias::Find(nick);
-		if (!na || na->nc->email != email)
-			return; /* stock command already explained why */
+		if (existed || !na)
+			return; /* refused - the stock command already said why */
 
 		bool mailed = false;
 		if (Config->GetBlock("mail")->Get<bool>("usemail"))
@@ -512,10 +514,40 @@ class CommandGalaxyDeopNU : public Command
 
 class CommandGalaxyClear : public Command
 {
- public:
-	CommandGalaxyClear(Module *c) : Command(c, "galaxynet/clear", 1, 1)
+	Anope::string what; /* all, bans, ops, voices */
+
+	/* Removes a status mode from everyone who has it, except services and
+	 * users with a higher Q level than the requester. Returns the count. */
+	unsigned ClearStatus(CommandSource &source, ChannelInfo *ci, const Anope::string &mode)
 	{
-		this->SetDesc(_("Clears all modes, bans, ops and voices"));
+		Channel *c = ci->c;
+		int mylevel = source.HasPriv("chanserv/administration") ? 10000 : GalaxyLevel(ci, source.nc);
+		std::vector<User *> targets;
+		for (Channel::ChanUserList::iterator it = c->users.begin(); it != c->users.end(); ++it)
+		{
+			User *u = it->first;
+			if (u->server->IsULined() || !c->HasUserStatus(u, mode))
+				continue;
+			if (u->Account() && u->Account() != source.nc && GalaxyLevel(ci, u->Account()) > mylevel)
+				continue;
+			targets.push_back(u);
+		}
+		for (unsigned i = 0; i < targets.size(); ++i)
+			c->RemoveMode(ci->WhoSends(), mode, targets[i]->GetUID());
+		return targets.size();
+	}
+
+ public:
+	CommandGalaxyClear(Module *c, const Anope::string &w) : Command(c, "galaxynet/clear" + (w == "all" ? Anope::string() : w), 1, 1), what(w)
+	{
+		if (w == "all")
+			this->SetDesc(_("Clears all modes, bans, ops and voices"));
+		else if (w == "bans")
+			this->SetDesc(_("Clears all bans"));
+		else if (w == "ops")
+			this->SetDesc(_("Deops everyone"));
+		else
+			this->SetDesc(_("Devoices everyone"));
 		this->SetSyntax(_("\037#channel\037"));
 	}
 
@@ -532,10 +564,27 @@ class CommandGalaxyClear : public Command
 			source.Reply(ACCESS_DENIED);
 			return;
 		}
-		/* Runs the (hidden) MODE command of this service for each part */
-		const char *what[] = { "", " bans", " ops", " voices" };
-		for (unsigned i = 0; i < 4; ++i)
-			Command::Run(source, "MODE " + ci->name + " CLEAR" + what[i]);
+
+		Anope::string done;
+		if (what == "all")
+		{
+			/* plain channel modes, via the (hidden) MODE command */
+			Command::Run(source, "MODE " + ci->name + " CLEAR");
+			done = "modes, ";
+		}
+		if (what == "all" || what == "bans")
+		{
+			std::vector<Anope::string> bans = ci->c->GetModeList("BAN");
+			for (unsigned i = 0; i < bans.size(); ++i)
+				ci->c->RemoveMode(ci->WhoSends(), "BAN", bans[i]);
+			done += stringify(bans.size()) + " ban(s), ";
+		}
+		if (what == "all" || what == "ops")
+			done += stringify(ClearStatus(source, ci, "OP")) + " op(s), ";
+		if (what == "all" || what == "voices")
+			done += stringify(ClearStatus(source, ci, "VOICE")) + " voice(s), ";
+		done = done.substr(0, done.length() - 2);
+		source.Reply(_("Cleared %s on \002%s\002."), done.c_str(), ci->name.c_str());
 	}
 };
 
@@ -870,7 +919,7 @@ class GalaxyNet : public Module
 	CommandGalaxyAutoMode cmd_aop, cmd_avoice;
 	CommandGalaxyDeopNU cmd_deopnu;
 	CommandGalaxyCycle cmd_cycle;
-	CommandGalaxyClear cmd_clear;
+	CommandGalaxyClear cmd_clear, cmd_clearbans, cmd_clearops, cmd_clearvoice;
 	CommandGalaxyChanSup cmd_chansup;
 	CommandGalaxyNova cmd_nova;
 
@@ -878,7 +927,8 @@ class GalaxyNet : public Module
 	GalaxyNet(const Anope::string &modname, const Anope::string &creator) : Module(modname, creator, THIRD),
 		exts(this), cmd_version(this), cmd_register(this), cmd_access(this),
 		cmd_opme(this, false), cmd_deopme(this, true), cmd_removeme(this), cmd_bans(this),
-		cmd_aop(this, false), cmd_avoice(this, true), cmd_deopnu(this), cmd_cycle(this), cmd_clear(this),
+		cmd_aop(this, false), cmd_avoice(this, true), cmd_deopnu(this), cmd_cycle(this), cmd_clear(this, "all"), cmd_clearbans(this, "bans"),
+		cmd_clearops(this, "ops"), cmd_clearvoice(this, "voices"),
 		cmd_chansup(this), cmd_nova(this)
 	{
 		this->SetAuthor("galaxynet-revival");
@@ -901,6 +951,28 @@ class GalaxyNet : public Module
 			chan->SetMode(chan->ci->WhoSends(), "OP", user->GetUID());
 		else if (ext->avoice.HasExt(chan->ci) && InWordList(*ext->avoice.Get(chan->ci), acc))
 			chan->SetMode(chan->ci->WhoSends(), "VOICE", user->GetUID());
+	}
+
+	/* MS NOTE #chan: sending a channel note needs Q's MEMO level
+	 * (SET #chan CHANNOTELVL n); SET #chan NOCHANNOTES ON disables them. */
+	EventReturn OnPreCommand(CommandSource &source, Command *command, std::vector<Anope::string> &params) anope_override
+	{
+		if (command->name != "memoserv/send" || !source.nc || params.empty() || params[0][0] != '#')
+			return EVENT_CONTINUE;
+		ChannelInfo *ci = ChannelInfo::Find(params[0]);
+		if (!ci || source.HasPriv("memoserv/no-limit"))
+			return EVENT_CONTINUE;
+		if (ci->GetLevel("MEMO") == ACCESS_INVALID)
+		{
+			source.Reply(_("Channel notes are disabled on \002%s\002."), ci->name.c_str());
+			return EVENT_STOP;
+		}
+		if (!ci->AccessFor(source.nc).HasPriv("MEMO"))
+		{
+			source.Reply(_("You need level %d on \002%s\002 to send channel notes."), ci->GetLevel("MEMO"), ci->name.c_str());
+			return EVENT_STOP;
+		}
+		return EVENT_CONTINUE;
 	}
 
 	/* Keep AOP/AVOICE lists tidy when an account goes away */

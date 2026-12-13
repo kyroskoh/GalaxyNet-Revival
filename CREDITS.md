@@ -18,5 +18,5 @@ UnrealIRCd and Anope are downloaded at build time. They are not part of this rep
   `*.example.conf`, with the services renamed and Q's access levels changed.
 - `anope/modules/galaxynet.cpp` is an Anope module and links against Anope.
 
-Because of this, these files fall under Anope's licence (GPL-2.0). Pick a GPL-compatible licence for this repository
-(GPL-2.0 is the simplest) before you publish it.
+Because of this, the whole repository is released under the **GNU General Public License v2.0** (see `LICENSE`),
+the same licence as Anope.

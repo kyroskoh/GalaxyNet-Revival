@@ -34,11 +34,14 @@ The command set comes from the old *GalaxyNet HelpDesk* online-help page (Q leve
 ```
 
 * Each leaf is linked with `leaf *;`, so it can never link a second server. The hub is the only place servers join.
-* Services link only to the hub, on a port that is not published.
+* Servers recognise each other by **certificate fingerprint** (UnrealIRCd `spkifp`), not by a shared password. A server
+  with the right name but a different certificate is refused.
+* Services link only to the hub, over TLS, on a port that is not published.
 
 ## Quick start (Docker, on a Linux VM)
 
 You need Docker with the compose plugin, on Ubuntu or Debian. A small Linux VM works best. Docker on Windows Server is awkward for this.
+The images are based on Ubuntu 24.04.
 
 ```sh
 ./setup.sh kyros                 # your nick here: it becomes Services Root
@@ -46,8 +49,9 @@ docker compose up -d --build     # builds UnrealIRCd + Anope; the first build ta
 docker compose logs -f           # watch hub, sg1, sg2 and services link up
 ```
 
-`setup.sh` creates `./secrets/` with link passwords, cloak keys, TLS certificates and your `/oper` password. It prints the
-`/oper` password at the end. Keep that folder private, and copy it to any other machine that runs a leaf.
+`setup.sh` creates `./secrets/` with the services link password, cloak keys, TLS certificates (and their fingerprints)
+and your `/oper` password. It prints the `/oper` password at the end. Keep that folder private, and copy it to any other
+machine that runs a leaf.
 
 ### Connect with mIRC
 
@@ -61,6 +65,8 @@ docker compose logs -f           # watch hub, sg1, sg2 and services link up
 /msg NS@services.galaxynet.org AUTH kyros <password>
 /oper admin <password printed by setup.sh>
 ```
+
+UnrealIRCd only accepts `/oper` on an **SSL connection** (port 6697 or 6698). Plain port 6667 is fine for everything else.
 
 You are now Services Root. Users apply for channels through NOVA, and you handle the applications:
 
@@ -79,9 +85,25 @@ Tip for mIRC: under *Options → Connect → Perform*, add `/msg NS@services.gal
 docker compose --profile test run --rm test
 ```
 
-The test connects about 12 clients to sg1 and the hub and runs 60+ checks covering NS, NOVA, Q levels, OPME, AOP, bans, MS and NS REMOVE.
+This runs two suites against sg1, sg2 and the hub:
+
+* `smoke_test.py` (63 checks): the normal flow of NS register and AUTH, NOVA apply and approve, Q levels, OPME, AOP, bans, MS and NS REMOVE.
+* `edge_test.py` (141 checks): what each Q level may *not* do, bad NOVA applications (duplicate, unregistered or own-nick
+  supporters, CHANSUP OFF), CANCEL and REJECT, INVITE, KEY, KICKBAN and UNBAN, every CLEAR command, DEOPNU, AVOICE, the SET
+  options, channel notes, NS PASS and UNREGISTER, a refused REGISTER, and chat across leaves.
 Run it **before** you register your own nick: the test registers the `setup.sh` nick itself. If you already registered it, put
 its password in `OPER_NICK_PASS=` in `secrets/galaxynet.env`. The test leaves its test nicks in the services database.
+
+## What has been tested
+
+* Both Docker images were built and the full stack (hub, sg1, sg2, services) was run with `docker compose`. All 204 checks
+  in the two test suites passed.
+* Restarting the stack keeps its data (nicks, channels, levels). Tested by restarting a leaf (a netsplit), the hub
+  (leaves and services link back by themselves), services, and a full `docker compose down` and `up`.
+* A fake `sg2` with a different certificate is refused by the hub (`spkifp mismatch`).
+* The build test used UnrealIRCd 6.2.8 and Anope 2.0.21 source code copied in locally, because the test machine could not
+  download from unrealircd.org. Your first `--build` downloads them from the default URLs in the Dockerfiles.
+* Sending e-mail (registration passwords by mail) has not been tested. Mail is off by default.
 
 ## Command reference
 
@@ -118,6 +140,9 @@ defaults for new channels.
 ### MS – Memo Services
 `NOTE <nick|#chan> <text>` · `LIST` · `READ <n>` · `ERASE <n>` · `EMAIL <addr>` · `SET SHOWEMAIL ON/OFF` · `SET EMAILFWD ON/OFF` · `VERSION`
 
+A channel note (`NOTE #chan …`) needs level 100 on that channel by default. The owner changes this with
+`/msg Q SET #chan CHANNOTELVL <level>`, or turns channel notes off with `SET #chan NOCHANNOTES ON`.
+
 ### NOVA – Channel registration
 `REGISTER <#chan> <6 supporter nicks>` · `STATUS` · `CANCEL`. Staff also have `LIST`, `APPROVE <#chan>` and `REJECT <#chan> [reason]`.
 Supporters must be registered with NS. They get a memo when someone names them, and they can opt out with `/msg Q CHANSUP OFF`.
@@ -136,9 +161,17 @@ Supporters must be registered with NS. They get a memo when someone names them, 
 ## Adding a leaf
 
 1. Copy `unrealircd/conf/leaf-sg2.conf` to `leaf-sg3.conf`. Change `me::name` to `sg3.galaxynet.org` and `me::sid` to a new unique value such as `004`.
-2. In `hub.conf`, add `link sg3.galaxynet.org { incoming { mask *; } password $LEAF_LINK_PASSWORD; leaf *; class servers; }`.
-3. Create a certificate: `openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -keyout secrets/tls/sg3.key.pem -out secrets/tls/sg3.cert.pem -days 3650 -subj /CN=sg3.galaxynet.org`
-4. Add an `sg3` service to `docker-compose.yml`, copied from `sg2`, with new ports.
+2. Create its certificate and add its fingerprint to `secrets/galaxynet.env`:
+   ```sh
+   openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -days 3650 -subj /CN=sg3.galaxynet.org \
+     -keyout secrets/tls/sg3.key.pem -out secrets/tls/sg3.cert.pem
+   echo "SG3_SPKIFP=$(openssl x509 -in secrets/tls/sg3.cert.pem -noout -pubkey | openssl pkey -pubin -outform DER \
+     | openssl dgst -sha256 -binary | base64)" >> secrets/galaxynet.env
+   ```
+3. In `hub.conf`, add `@define $SG3_SPKIFP environment("SG3_SPKIFP")` at the top, then add
+   `link sg3.galaxynet.org { incoming { mask *; } password $SG3_SPKIFP { spkifp; }; leaf *; class servers; }`.
+4. Add an `sg3` service to `docker-compose.yml`, copied from `sg2`, with `leaf-sg3.conf`, `TLS_NAME: sg3` and new ports.
+   Then run `docker compose up -d` (this restarts the hub with its new config).
 
 For a leaf on **another machine**, publish the hub's port 7000 (see the comment in the compose file). Set the leaf's
 `link::outgoing::hostname` to the hub's IP, and give the leaf a copy of `secrets/`.
@@ -147,7 +180,8 @@ For a leaf on **another machine**, publish the hub's port 7000 (see the comment 
 
 The same files work on a plain Linux box:
 
-1. Build UnrealIRCd 6 with `./Config` and Anope 2.0 with `./Config`. Before building Anope, copy `anope/modules/galaxynet.cpp` into `anope/modules/third/`.
+1. Build UnrealIRCd 6 with `./Config` and Anope 2.0 with `./Config`. Before building Anope, copy `anope/modules/galaxynet.cpp`
+   into `anope/modules/third/` and run `./extras`, then enable `m_ssl_openssl`. Services need TLS to link to the hub.
 2. For each server, copy `common.conf` plus `hub.conf` or `leaf-sgN.conf` (renamed to `unrealircd.conf`) into UnrealIRCd's `conf/`. Put that server's cert and key into `conf/tls/server.cert.pem` and `server.key.pem`.
 3. Load the variables into the environment before starting: `set -a; . secrets/galaxynet.env; set +a; ./unrealircd start`
 4. Copy `anope/conf/*.conf` into Anope's `conf/`. Copy `secrets/anope-secrets.conf` to `conf/secrets.conf` and set `uplink::host` to the hub's IP.
@@ -164,5 +198,11 @@ unrealircd/conf/leaf-sg*.conf the leaves
 anope/modules/galaxynet.cpp   custom module: NS REGISTER, Q ACCESS/OPME/AOP/..., NOVA
 anope/conf/galaxynet.conf     the GalaxyNet command map (Q/NS/MS/NOVA -> Anope)
 anope/conf/*.conf             Anope configs, services renamed to Q/NS/MS/BS/OS
-test/smoke_test.py            end-to-end test
+test/smoke_test.py            end-to-end test of the normal flow
+test/edge_test.py             permission checks, bad input, rarely used commands
+test/irctest.py               small IRC client shared by both tests
 ```
+
+## Licence
+
+GPL-2.0, see `LICENSE`. Credits for GalaxyNet, UnrealIRCd and Anope are in `CREDITS.md`.

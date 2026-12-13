@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.2.0 – 2026-12-13
+
+Docker stack built and tested end to end. Fixes for problems that showed up only in Docker or under edge cases.
+
+### Fixed
+- **Services could not link in Docker.** UnrealIRCd refuses plaintext server links that do not come from localhost.
+  Anope now links over TLS (`m_ssl_openssl`, `uplink { ssl = yes }`, port 7001 is TLS).
+- **Containers could not read `secrets/`.** `setup.sh` makes it private (mode 600). Containers now start as root, copy
+  the secrets in, then drop to the `ircd` / `anope` user with `setpriv`.
+- **A refused `NS REGISTER` showed a password.** If REGISTER was refused (nick already registered, or "please wait"),
+  it still printed a newly generated password that was never set. It now prints a password only when the nick was
+  really registered.
+- **`MS NOTE #chan` ignored Q's settings.** `SET #chan NOCHANNOTES ON` and `CHANNOTELVL` now control who can send channel
+  notes. The default is level 100.
+- **`CLEAROPS` / `CLEARVOICE` sent one error per user.** They are now done by the GalaxyNet module: one summary line, and
+  users with a higher level than you are left alone. `CLEARBANS` and `CLEAR` work the same way.
+
+### Changed
+- Server links are verified by **certificate fingerprint** (`spkifp`) instead of a shared password. This removes the
+  "server link is not verified" warning, which UnrealIRCd plans to make a fatal error in Q1 2027.
+  `setup.sh` writes `HUB_SPKIFP`, `SG1_SPKIFP` and `SG2_SPKIFP` to `secrets/galaxynet.env`. `LEAF_LINK_PASSWORD` is gone.
+- Images are now based on Ubuntu 24.04. Source code is downloaded as tarballs (`UNREAL_URL`, `ANOPE_URL` build args).
+- All three IRC servers share one image (`galaxynet/unrealircd`).
+- The test container is built locally (`test/Dockerfile`) and runs both test suites.
+- `/oper` from tests now uses TLS. UnrealIRCd allows `/oper` only over TLS.
+
+### Added
+- `test/edge_test.py`: 141 checks for permissions, bad input and rarely used commands.
+- `test/irctest.py`: the IRC client shared by both tests.
+- `LICENSE`: GPL-2.0.
+
+
 ## 0.1.0 – 2026-12-13
 
 First version of the GalaxyNet revival.
