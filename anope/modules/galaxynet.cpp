@@ -168,12 +168,14 @@ struct GalaxyExt
 	SerializableExtensibleItem<bool> loosemode;         /* ChannelInfo: SET STRICTMODE OFF      */
 	SerializableExtensibleItem<Anope::string> defmode;  /* ChannelInfo: SET DEFMODE             */
 	SerializableExtensibleItem<int> notelvl;            /* ChannelInfo: CHANNOTELVL before NOCHANNOTES ON */
+	SerializableExtensibleItem<Anope::string> permapp;  /* NickCore: pending NS PERM application "nick time reason" */
+	SerializableExtensibleItem<Anope::string> permnote; /* NickAlias: why / by whom it never expires */
 
 	GalaxyExt(Module *m)
 		: aop(m, "GALAXY_AOP"), avoice(m, "GALAXY_AVOICE"),
 		  novaapp(m, "GALAXY_NOVA_APP"), nochansup(m, "GALAXY_NOCHANSUP"),
 		  noop(m, "GALAXY_NOOP"), loosemode(m, "GALAXY_LOOSEMODE"), defmode(m, "GALAXY_DEFMODE"),
-		  notelvl(m, "GALAXY_NOTELVL") { }
+		  notelvl(m, "GALAXY_NOTELVL"), permapp(m, "GALAXY_PERM_APP"), permnote(m, "GALAXY_PERM_NOTE") { }
 };
 
 static GalaxyExt *ext = NULL;
@@ -1305,6 +1307,290 @@ class CommandGalaxyStatus : public Command
 };
 
 /* ------------------------------------------------------------------ */
+/* NS PERM: nicks that never expire                                    */
+/*   users:      APPLY <reason> | STATUS | CANCEL                      */
+/*   net admins: LIST | APPROVE <nick> [note] | REJECT <nick> <reason> */
+/*               ADD <nick> [reason] | DEL <nick> [reason]             */
+/* A registered nick expires when nobody has been logged in to it for  */
+/* nickserv:expire (NICK_EXPIRE, default 90d). Net admins = the        */
+/* nickserv/saset/noexpire command (Services Administrator, Root).     */
+/* ------------------------------------------------------------------ */
+
+static void TellAccount(NickCore *nc, const Anope::string &from, const Anope::string &msg)
+{
+	ServiceReference<MemoServService> ms("MemoServService", "MemoServ");
+	if (ms)
+		ms->Send(from, nc->display, msg, true);
+	BotInfo *bi = BotInfo::Find(from, true);
+	if (bi)
+		for (std::list<User *>::const_iterator it = nc->users.begin(); it != nc->users.end(); ++it)
+			(*it)->SendMessage(bi, msg);
+}
+
+class CommandGalaxyPerm : public Command
+{
+	static Anope::string Rest(const std::vector<Anope::string> &params, unsigned from)
+	{
+		Anope::string r;
+		for (unsigned i = from; i < params.size(); ++i)
+			r += (r.empty() ? "" : " ") + params[i];
+		return r;
+	}
+
+	static time_t ExpireTime()
+	{
+		return Config->GetModule("nickserv")->Get<time_t>("expire", "21d");
+	}
+
+	Anope::string ExpiresText(CommandSource &source, NickAlias *na)
+	{
+		if (na->HasExt("NS_NO_EXPIRE"))
+			return "never expires";
+		time_t e = ExpireTime();
+		if (!e)
+			return "never expires (expiry is off on this network)";
+		return "expires on " + Anope::strftime(na->last_seen + e, source.GetAccount(), true) + " unless you AUTH before then";
+	}
+
+	void SetPerm(CommandSource &source, NickAlias *na, bool on, const Anope::string &why)
+	{
+		if (on)
+		{
+			na->Extend<bool>("NS_NO_EXPIRE");
+			ext->permnote.Set(na, "by " + source.GetNick() + " on " + Anope::strftime(Anope::CurTime, NULL, true) + (why.empty() ? "" : ": " + why));
+		}
+		else
+		{
+			na->Shrink<bool>("NS_NO_EXPIRE");
+			ext->permnote.Unset(na);
+			/* a fresh expiry period, so it does not vanish at the next expiry check */
+			na->last_seen = Anope::CurTime;
+		}
+	}
+
+	void Apply(CommandSource &source, const std::vector<Anope::string> &params)
+	{
+		NickCore *nc = source.nc;
+		if (params.size() < 2)
+		{
+			source.Reply(_("Tell the network admins why: \002PERM APPLY \037reason\037\002"));
+			return;
+		}
+		/* the nick in use if it is one of the user's, else the account's main nick */
+		NickAlias *na = source.GetUser() ? NickAlias::Find(source.GetUser()->nick) : NULL;
+		if (!na || na->nc != nc)
+			na = NickAlias::Find(nc->display);
+		if (!na)
+			return;
+		if (na->HasExt("NS_NO_EXPIRE"))
+		{
+			source.Reply(_("\002%s\002 already never expires."), na->nick.c_str());
+			return;
+		}
+		if (ext->permapp.HasExt(nc))
+		{
+			Anope::string n;
+			spacesepstream(*ext->permapp.Get(nc)).GetToken(n);
+			source.Reply(_("You already have an application pending for \002%s\002. Use \002PERM CANCEL\002 to withdraw it."), n.c_str());
+			return;
+		}
+		Anope::string reason = Rest(params, 1);
+		ext->permapp.Set(nc, na->nick + " " + stringify(Anope::CurTime) + " " + reason);
+		Log(LOG_COMMAND, source, this) << "PERM APPLY for " << na->nick << ": " << reason;
+		source.Reply(_("Your application for \002%s\002 to never expire has been sent to the network admins. "
+			"They decide case by case; you will get a memo with the answer. Meanwhile it %s."),
+			na->nick.c_str(), ExpiresText(source, na).c_str());
+	}
+
+	void Status(CommandSource &source)
+	{
+		NickCore *nc = source.nc;
+		Anope::string *app = ext->permapp.Get(nc);
+		if (app)
+		{
+			Anope::string n;
+			spacesepstream(*app).GetToken(n);
+			source.Reply(_("Your application for \002%s\002 is pending review."), n.c_str());
+		}
+		for (unsigned i = 0; i < nc->aliases->size(); ++i)
+		{
+			NickAlias *na = nc->aliases->at(i);
+			source.Reply(_("  %-20s %s"), na->nick.c_str(), ExpiresText(source, na).c_str());
+		}
+	}
+
+	void List(CommandSource &source)
+	{
+		unsigned n = 0;
+		source.Reply(_("Pending applications:"));
+		for (nickcore_map::const_iterator it = NickCoreList->begin(); it != NickCoreList->end(); ++it)
+		{
+			Anope::string *app = ext->permapp.Get(it->second);
+			if (!app)
+				continue;
+			spacesepstream sep(*app);
+			Anope::string nick, ts;
+			sep.GetToken(nick);
+			sep.GetToken(ts);
+			time_t when = 0;
+			try { when = convertTo<time_t>(ts); } catch (const ConvertException &) { }
+			NickAlias *na = NickAlias::Find(nick);
+			source.Reply(" %2u. %-20s on %s, last AUTH %s: %s", ++n, nick.c_str(), Anope::strftime(when, source.GetAccount(), true).c_str(),
+				na ? Anope::strftime(na->last_seen, source.GetAccount(), true).c_str() : "-", sep.GetRemaining().c_str());
+		}
+		if (!n)
+			source.Reply(_("  (none)"));
+		unsigned p = 0;
+		source.Reply(_("Nicks that never expire:"));
+		for (nickalias_map::const_iterator it = NickAliasList->begin(); it != NickAliasList->end(); ++it)
+		{
+			NickAlias *na = it->second;
+			if (!na->HasExt("NS_NO_EXPIRE"))
+				continue;
+			Anope::string *note = ext->permnote.Get(na);
+			source.Reply("  %-20s %s", na->nick.c_str(), note ? note->c_str() : "");
+			++p;
+		}
+		if (!p)
+			source.Reply(_("  (none)"));
+		source.Reply(_("End of list - %u application(s), %u permanent nick(s)."), n, p);
+	}
+
+	NickCore *FindApp(const Anope::string &nick)
+	{
+		for (nickcore_map::const_iterator it = NickCoreList->begin(); it != NickCoreList->end(); ++it)
+		{
+			Anope::string *app = ext->permapp.Get(it->second);
+			if (!app)
+				continue;
+			Anope::string n;
+			spacesepstream(*app).GetToken(n);
+			if (n.equals_ci(nick))
+				return it->second;
+		}
+		return NULL;
+	}
+
+ public:
+	CommandGalaxyPerm(Module *c) : Command(c, "galaxynet/perm", 1, 20)
+	{
+		this->SetDesc(_("Apply for your nick to never expire"));
+		this->SetSyntax(_("APPLY \037reason\037"));
+		this->SetSyntax(_("STATUS"));
+		this->SetSyntax(_("CANCEL"));
+		this->SetSyntax(_("LIST | APPROVE \037nick\037 [\037note\037] | REJECT \037nick\037 \037reason\037  (network admins)"));
+		this->SetSyntax(_("ADD \037nick\037 [\037reason\037] | DEL \037nick\037 [\037reason\037]  (network admins)"));
+	}
+
+	void Execute(CommandSource &source, const std::vector<Anope::string> &params) anope_override
+	{
+		const Anope::string sub = params[0].upper();
+		bool admin = source.HasCommand("nickserv/saset/noexpire");
+
+		if (!source.nc)
+		{
+			source.Reply(NICK_IDENTIFY_REQUIRED);
+			return;
+		}
+		if (sub == "APPLY")
+			Apply(source, params);
+		else if (sub == "STATUS")
+			Status(source);
+		else if (sub == "CANCEL")
+		{
+			if (!ext->permapp.HasExt(source.nc))
+				source.Reply(_("You have no pending application."));
+			else
+			{
+				ext->permapp.Unset(source.nc);
+				source.Reply(_("Your application has been withdrawn."));
+			}
+		}
+		else if ((sub == "LIST" || sub == "APPROVE" || sub == "REJECT" || sub == "ADD" || sub == "DEL") && !admin)
+			source.Reply(ACCESS_DENIED);
+		else if (sub == "LIST")
+			List(source);
+		else if ((sub == "APPROVE" || sub == "REJECT") && params.size() > 1)
+		{
+			NickCore *nc = FindApp(params[1]);
+			NickAlias *na = NickAlias::Find(params[1]);
+			if (!nc || !na)
+			{
+				source.Reply(_("No pending application for \002%s\002."), params[1].c_str());
+				return;
+			}
+			ext->permapp.Unset(nc);
+			Anope::string why = Rest(params, 2);
+			if (sub == "REJECT")
+			{
+				if (why.empty())
+					why = "no reason given";
+				TellAccount(nc, source.service->nick, "Your application for " + na->nick + " to never expire was not accepted: " + why +
+					". Log in (AUTH) at least once every " + Anope::Duration(ExpireTime()) + " to keep it.");
+				Log(LOG_ADMIN, source, this) << "REJECT " << na->nick << " (" << why << ")";
+				source.Reply(_("Application for \002%s\002 rejected."), na->nick.c_str());
+				return;
+			}
+			SetPerm(source, na, true, why.empty() ? "application approved" : why);
+			TellAccount(nc, source.service->nick, "Your application was approved: " + na->nick + " no longer expires.");
+			Log(LOG_ADMIN, source, this) << "APPROVE " << na->nick << (why.empty() ? "" : " (" + why + ")");
+			source.Reply(_("\002%s\002 now never expires."), na->nick.c_str());
+		}
+		else if ((sub == "ADD" || sub == "DEL") && params.size() > 1)
+		{
+			NickAlias *na = NickAlias::Find(params[1]);
+			if (!na)
+			{
+				source.Reply(NICK_X_NOT_REGISTERED, params[1].c_str());
+				return;
+			}
+			bool on = sub == "ADD";
+			if (on == na->HasExt("NS_NO_EXPIRE"))
+			{
+				source.Reply(on ? _("\002%s\002 already never expires.") : _("\002%s\002 already expires normally."), na->nick.c_str());
+				return;
+			}
+			Anope::string why = Rest(params, 2);
+			SetPerm(source, na, on, why);
+			if (on && ext->permapp.HasExt(na->nc))
+				ext->permapp.Unset(na->nc);
+			Log(LOG_ADMIN, source, this) << sub << " " << na->nick << (why.empty() ? "" : " (" + why + ")");
+			if (on)
+			{
+				TellAccount(na->nc, source.service->nick, na->nick + " has been set to never expire" + (why.empty() ? "." : ": " + why));
+				source.Reply(_("\002%s\002 now never expires."), na->nick.c_str());
+			}
+			else
+			{
+				TellAccount(na->nc, source.service->nick, na->nick + " expires again like every nick" + (why.empty() ? "" : " (" + why + ")") +
+					": log in (AUTH) at least once every " + Anope::Duration(ExpireTime()) + " to keep it.");
+				source.Reply(_("\002%s\002 expires normally again: it %s."), na->nick.c_str(), ExpiresText(source, na).c_str());
+			}
+		}
+		else
+			this->OnSyntaxError(source, sub);
+	}
+
+	bool OnHelp(CommandSource &source, const Anope::string &) anope_override
+	{
+		this->SendSyntax(source);
+		source.Reply(" ");
+		source.Reply(_("A registered nick is removed when nobody has logged in to it\n"
+			"(AUTH) for %s. Log in at least once in that time to keep it.\n"
+			" \n"
+			"In special cases a nick may be kept forever: apply with\n"
+			"\002PERM APPLY \037reason\037\002, and the network admins decide case by\n"
+			"case. You get a memo with the answer. \002PERM STATUS\002 shows\n"
+			"when your nicks expire.\n"
+			" \n"
+			"Network admins: \002LIST\002 the applications and permanent nicks,\n"
+			"\002APPROVE\002 or \002REJECT\002 an application, or \002ADD\002 / \002DEL\002 any nick."),
+			Anope::Duration(ExpireTime(), source.GetAccount()).c_str());
+		return true;
+	}
+};
+
+/* ------------------------------------------------------------------ */
 /* Module                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -1326,6 +1612,7 @@ class GalaxyNet : public Module
 	CommandGalaxyChanNoteLvl cmd_channotelvl;
 	CommandGalaxySet cmd_set;
 	CommandGalaxyStatus cmd_status;
+	CommandGalaxyPerm cmd_perm;
 
  public:
 	GalaxyNet(const Anope::string &modname, const Anope::string &creator) : Module(modname, creator, THIRD),
@@ -1333,7 +1620,7 @@ class GalaxyNet : public Module
 		cmd_opme(this, false), cmd_deopme(this, true), cmd_removeme(this), cmd_bans(this),
 		cmd_aop(this, false), cmd_avoice(this, true), cmd_deopnu(this), cmd_cycle(this), cmd_clear(this, "all"), cmd_clearbans(this, "bans"),
 		cmd_clearops(this, "ops"), cmd_clearvoice(this, "voices"),
-		cmd_chansup(this), cmd_nova(this), cmd_channotelvl(this), cmd_set(this), cmd_status(this)
+		cmd_chansup(this), cmd_nova(this), cmd_channotelvl(this), cmd_set(this), cmd_status(this), cmd_perm(this)
 	{
 		this->SetAuthor("galaxynet-revival");
 		this->SetVersion("1.0");

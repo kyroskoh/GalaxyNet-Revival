@@ -1,0 +1,11 @@
+# Used by test/mail_test.sh: services send through the bundled Mailpit inbox,
+# whatever secrets/galaxynet.env says. Your own settings return afterwards.
+services:
+  services:
+    environment:
+      MAIL_MODE: smtp
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_TLS: "off"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""

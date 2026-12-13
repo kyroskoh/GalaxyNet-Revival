@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.7.0 – 2026-12-14
+
+Nicks expire after 90 days without a login; network admins can keep a nick forever, and users can apply for it.
+A bundled Mailpit inbox to test mail.
+
+### Nick expiry
+- A registered nick is removed when nobody has logged in to it (AUTH) for `NICK_EXPIRE` (default **90d**, was 30d).
+  Logging in, or staying connected while logged in, restarts the period. `EXPIRE_CHECK_INTERVAL` sets how often
+  services check (default 30m).
+- **`NS PERM`**: users `APPLY <reason>`, see `STATUS` (pending, or when each nick expires) and `CANCEL`. Network admins
+  (Services Administrator, Services Root) `LIST`, `APPROVE` / `REJECT` with a memo to the user, and `ADD` / `DEL` any
+  nick. Hub admins, server admins, helpers and users are refused. `DEL` gives the nick a fresh period.
+- New applications and decisions are logged to the oper channel.
+
+### Mail
+- Mailpit in `docker-compose.yml` (profile `mail`): a local SMTP server with a web inbox (`MAILPIT_UI_PORT`,
+  default 127.0.0.1:8025). README: how to test with it, and how to send real mail through a relay such as Brevo or
+  SMTP2GO.
+- `test/mail_test.sh`: registers a nick, reads the password from the received mail, logs in with it, checks memo
+  forwarding by mail. It leaves your mail settings as they were.
+
+### Tests
+- `test/perm_test.sh` (54 checks) with a real expiry on a 2-minute test timer. Smoke, edge and link tests pass.
+- The tests that restart services now wait until NS answers, and no longer recreate the hub (`--no-deps`).
+
+### Upgrading from 0.6.0
+- Rebuild the services image (`docker compose up -d --build services`).
+- Nicks now last 90 days instead of 30: set `NICK_EXPIRE` in `.env` to keep another value.
+
 ## 0.6.0 – 2026-12-13
 
 More than one hub, with automatic linking by region and ping. Oper roles you can grant per person. Network admins
