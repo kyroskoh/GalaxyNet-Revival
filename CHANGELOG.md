@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.5.0 – 2026-12-13
+
+TLS certificates from your own CA, or from any trusted CA, with SANs. The hub takes no clients. Oper roles for
+linking. An oper guide.
+
+### Network and linking
+- **The hub takes no clients**: no ports 6667/6697, only 7000 (leaves) and 7001 (services). Users connect to
+  `irc.<domain>` or a leaf. Leaf ports are set in `.env` (`LEAF<n>_PORT`, `LEAF<n>_TLS_PORT`, optionally `IP:port`).
+- **Network admins** (`/oper admin`, on any leaf) can link and unlink any server: from the leaf side, or from the hub
+  side (`/CONNECT <leaf> 7000 <hub>`, where the hub dials the leaf on its private port 7000).
+- **Leaf server admins** (`/oper leafadmin`, password `LEAF<n>_ADMIN_PASSWORD`) work only on their own leaf, and can
+  link or unlink only that leaf to the hub (`locop` rights).
+- `LINK_AUTOCONNECT=yes|no`, plus `HUB_ADDRESS` and `LEAF<n>_ADDRESS`, in `.env`.
+- **Services link**: network admins can `/SQUIT` services, and services come back by themselves. A Services Root can
+  keep a server off the network with `OS JUPE`. `SERVICES_RETRYWAIT` sets the relink delay after a split.
+- **[OPERS.md](OPERS.md)**: the oper guide.
+- `test/link_test.py` tests all of the above.
+
+### Fixed
+- **Services lost data when unlinked.** Anope exits without saving when the hub sends it ERROR (`/SQUIT services`),
+  so every registration since the last periodic save was lost. The GalaxyNet module now saves on every shutdown.
+
+### Added
+- **`CERT_MODE`** in `.env`:
+  - `selfsigned` (default)
+  - `ca`: a network CA in `secrets/ca/` signs every certificate. It is created by `setup.sh`, or you can bring your own
+    trusted, company or intermediate CA, including `chain.pem`
+  - `external`: certificates from a public CA such as Let's Encrypt
+- **SANs** on every certificate: the server's name, `IRC_HOSTNAME` on leaves, `*.<domain>` with `CERT_WILDCARD=yes`, and
+  any names or IPs in `CERT_EXTRA_SANS`.
+- **`scripts/issue-cert.sh`** issues or renews a certificate for a hub, a leaf or any host on the domain. It keeps the
+  key on renewal, so the pinned fingerprint doesn't change, and updates `*_SPKIFP` itself. `--new-key` replaces the key.
+- **`scripts/cert-fingerprints.sh`** shows the certificates and writes their fingerprints, for external certificates.
+- When the CA is an intermediate, servers send it (and `chain.pem`) with their certificate, so clients only need to
+  trust the root.
+- `CERT_KEY_TYPE` (`ec` / `rsa`), `CERT_DAYS` (default 825), `CA_NAME`, `CA_DAYS`.
+
+### Changed
+- `setup.sh` issues the hub and leaf certificates through `issue-cert.sh`. Server certificates now last 825 days by
+  default instead of 3650, so that clients accept them.
+
+### Upgrading from 0.4.0
+Run `docker compose up -d --build`. To use the leaf admin logins, add `LEAF1_ADMIN_PASSWORD=` and
+`LEAF2_ADMIN_PASSWORD=` (with passwords) to `secrets/galaxynet.env`. Without them, `/oper leafadmin` is disabled.
+Existing certificates and fingerprints keep working. To move to a CA, set `CERT_MODE=ca` in
+`.env`, run `./scripts/issue-cert.sh hub`, `sg1` and `sg2`, then `docker compose up -d --force-recreate`.
+
+
 ## 0.4.0 – 2026-12-13
 
 The whole network identity is now set in `.env`: names, domain, servers, channels, and the e-mail addresses and links.

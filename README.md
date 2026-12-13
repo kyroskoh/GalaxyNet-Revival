@@ -33,7 +33,10 @@ The command set comes from the old *GalaxyNet HelpDesk* online-help page (Q leve
        :6667  :6697 TLS        :6668  :6698 TLS
 ```
 
+* **The hub takes no clients.** It has only server ports (7000 for leaves, 7001 for services). Users and opers connect
+  to `irc.<domain>` (DNS round-robin over the leaves) or to a leaf by name.
 * Each leaf is linked with `leaf *;`, so it can never link a second server. The hub is the only place servers join.
+* Leaves never link to services. Only the hub does.
 * Servers recognise each other by **certificate fingerprint** (UnrealIRCd `spkifp`), not by a shared password. A server
   with the right name but a different certificate is refused.
 * Services link only to the hub, over TLS, on a port that is not published.
@@ -76,9 +79,48 @@ How it works: the UnrealIRCd configs read the values with `@define $NAME environ
 `{{NAME}}` placeholders, which `scripts/render-conf.sh` fills in when the container starts. Defaults for empty values
 come from `scripts/network-defaults.sh`. Don't use double quotes inside a value.
 
+### TLS certificates
+
+Every server has a certificate (`secrets/tls/<id>.cert.pem` + `.key.pem`). Each one carries **SANs** (subject
+alternative names): the server's own name, and for leaves also `IRC_HOSTNAME`, so users can connect to
+`irc.<domain>` on any leaf. Choose how certificates are made with `CERT_MODE` in `.env` **before** running `setup.sh`:
+
+| `CERT_MODE` | Who signs | What users see on port 6697 |
+|---|---|---|
+| `selfsigned` (default) | each server itself | a certificate warning |
+| `ca` | **your network CA** in `secrets/ca/`, created by `setup.sh`. Or put your own trusted, company or intermediate CA's `ca.crt` + `ca.key` (+ `chain.pem`) there first | no warning once they trust `secrets/ca/ca.crt` (or none at all if your CA is already trusted) |
+| `external` | a public CA (Let's Encrypt, a commercial CA…). You put its files in `secrets/tls/` | no warning |
+
+More settings: `CERT_WILDCARD=yes` adds `*.<domain>` to every certificate, `CERT_EXTRA_SANS` adds names or IPs,
+`CERT_KEY_TYPE` is `ec` or `rsa`, and `CERT_DAYS` and `CA_DAYS` set how long certificates last.
+
+Issuing more certificates with the same CA, for a new leaf or any host on your domain:
+
+```sh
+./scripts/issue-cert.sh sg3                                   # leaf 3: LEAF3_NAME (sg3.<domain>) + irc.<domain>
+./scripts/issue-cert.sh webchat webchat.galaxynet.org 203.0.113.7   # any host, extra SANs
+./scripts/issue-cert.sh sg1 && docker compose up -d --force-recreate sg1   # renew
+```
+
+Servers recognise each other by their key's fingerprint (`spkifp`), not by who signed the certificate. `issue-cert.sh`
+keeps the existing key when it renews, so the fingerprint stays the same and nothing else needs changing. It writes
+`HUB_SPKIFP` / `SG<n>_SPKIFP` to `secrets/galaxynet.env` for you. Use `--new-key` to replace a key, then restart the hub too.
+
+With `CERT_MODE=external`, put each server's certificate (with its intermediate chain) and key in `secrets/tls/`
+as `hub`, `sg1`, `sg2`… `.cert.pem` / `.key.pem`. Then run `./scripts/cert-fingerprints.sh` and `docker compose up -d`.
+When you renew, keep the same key (certbot: `--reuse-key`), or run `cert-fingerprints.sh` again and restart everything.
+
+`ca.crt` is safe to hand out: it lets mIRC or Windows trust your network. **Never share `ca.key`**: anyone with it can
+issue certificates for your domain.
+
 ### Connect with mIRC
 
-`/server your.vm.address 6667`, or port `6697` with SSL ticked. You land on **sg1**. Port `6668` gives you **sg2**.
+`/server irc.galaxynet.org 6667`, or port `6697` with SSL ticked. On the Docker host itself, port `6667` is leaf 1
+and `6668` is leaf 2. The hub cannot be connected to.
+
+For `irc.<domain>` to spread users over the leaves, give it one DNS A record per leaf (round-robin), plus a name for
+each leaf (`sg1.<domain>`, …). If every leaf has its own public IP, bind each one to its IP with `LEAF<n>_PORT` /
+`LEAF<n>_TLS_PORT` in `.env`, so all of them use the standard ports 6667 and 6697.
 
 ### First steps as the admin
 
@@ -90,6 +132,8 @@ come from `scripts/network-defaults.sh`. Don't use double quotes inside a value.
 ```
 
 UnrealIRCd only accepts `/oper` on an **SSL connection** (port 6697 or 6698). Plain port 6667 is fine for everything else.
+**[OPERS.md](OPERS.md)** is the oper guide: network admins, leaf server owners (`/oper leafadmin`, which works only on
+their own leaf) and Services Root. It covers linking and unlinking servers and services, `OS JUPE`, bans and passwords.
 
 You are now Services Root. Users apply for channels through NOVA, and you handle the applications:
 
@@ -127,9 +171,9 @@ Set `MAIL_FROM` in `.env` to an address on a domain you control, or receiving se
 docker compose --profile test run --rm test
 ```
 
-This runs two suites against sg1, sg2 and the hub:
+This runs two suites against sg1 and sg2:
 
-* `smoke_test.py` (63 checks): the normal flow of NS register and AUTH, NOVA apply and approve, Q levels, OPME, AOP, bans, MS and NS REMOVE.
+* `smoke_test.py` (66 checks), including that the hub refuses clients: the normal flow of NS register and AUTH, NOVA apply and approve, Q levels, OPME, AOP, bans, MS and NS REMOVE.
 * `edge_test.py` (175 checks): what each Q level may *not* do, bad NOVA applications (duplicate, unregistered or own-nick
   supporters, CHANSUP OFF), CANCEL and REJECT, INVITE, KEY, KICKBAN and UNBAN, every CLEAR command, DEOPNU, AVOICE, the SET
   settings (CHANINFO, DEFMODE, DEFTOPIC, NOOP, STRICTMODE, STRICTOPS, STRICTTOPIC), STATUS, CHANNOTELVL, HELP SET and
@@ -144,6 +188,13 @@ its password in `OPER_NICK_PASS=` in `secrets/galaxynet.env`. The test leaves it
 * Restarting the stack keeps its data (nicks, channels, levels). Tested by restarting a leaf (a netsplit), the hub
   (leaves and services link back by themselves), services, and a full `docker compose down` and `up`.
 * A fake `sg2` with a different certificate is refused by the hub (`spkifp mismatch`).
+* All three certificate modes were tested on the full stack:
+  * Self-signed.
+  * A network CA, checked by a client that verifies the full chain and the hostname against `ca.crt` on
+    `irc.<domain>`, a leaf's name and the hub. A wrong hostname was rejected.
+  * An imported intermediate CA, with the chain sent by the server and only the root trusted by the client.
+  * External certificates with a chain.
+  * Renewing a certificate with the same key kept the links up.
 * The build test used UnrealIRCd 6.2.8 and Anope 2.0.21 source code copied in locally, because the test machine could not
   download from unrealircd.org. Your first `--build` downloads them from the default URLs in the Dockerfiles.
 * Registration and channel-registration mail was tested in `file` mode and in `smtp` mode against a test SMTP server.
@@ -225,13 +276,9 @@ Every leaf uses the same `leaf.conf`. A container's `LEAF_NUMBER` decides its na
 `sg<n>.<domain>`), its SID (`n+1`, so `004` for leaf 3) and its certificate (`secrets/tls/sg<n>.*`).
 
 1. Add `LEAF3_NAME=` to `.env` (leave it empty for `sg3.<domain>`).
-2. Create its certificate and add its fingerprint to `secrets/galaxynet.env`:
-   ```sh
-   openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -days 3650 -subj /CN=sg3 \
-     -keyout secrets/tls/sg3.key.pem -out secrets/tls/sg3.cert.pem
-   echo "SG3_SPKIFP=$(openssl x509 -in secrets/tls/sg3.cert.pem -noout -pubkey | openssl pkey -pubin -outform DER \
-     | openssl dgst -sha256 -binary | base64)" >> secrets/galaxynet.env
-   ```
+2. Issue its certificate: `./scripts/issue-cert.sh sg3`. This signs it with your CA in `ca` mode, and writes
+   `SG3_SPKIFP` to `secrets/galaxynet.env`. With `CERT_MODE=external`, put `sg3.cert.pem` / `sg3.key.pem` in
+   `secrets/tls/` and run `./scripts/cert-fingerprints.sh sg3`.
 3. In `hub.conf`, copy the `LEAF2` lines for leaf 3. At the top add `@define $LEAF3_NAME environment("LEAF3_NAME")` and
    `@define $SG3_SPKIFP environment("SG3_SPKIFP")`, then add
    `link $LEAF3_NAME { incoming { mask *; } password $SG3_SPKIFP { spkifp; }; leaf *; class servers; }`.
@@ -266,6 +313,8 @@ setup.sh                      secrets generator (run once)
 docker-compose.yml            hub + sg1 + sg2 + services (+ test profile)
 scripts/network-defaults.sh   defaults for empty .env values
 scripts/render-conf.sh        fills {{NAME}} placeholders in the Anope configs
+scripts/issue-cert.sh         issues / renews certificates (self-signed or from your CA) with SANs
+scripts/cert-fingerprints.sh  shows certificates and updates the *_SPKIFP fingerprints
 unrealircd/conf/common.conf   shared by all servers: opers, ulines, aliases, cloaking
 unrealircd/conf/hub.conf      the hub
 unrealircd/conf/leaf.conf     every leaf (LEAF_NUMBER picks name, SID and certificate)
@@ -276,6 +325,8 @@ anope/conf/*.conf             Anope configs, services renamed to Q/NS/MS/BS/OS
 test/smoke_test.py            end-to-end test of the normal flow
 test/edge_test.py             permission checks, bad input, rarely used commands
 test/irctest.py               small IRC client shared by both tests
+test/link_test.py             who may link / unlink servers and services (see OPERS.md)
+OPERS.md                      oper guide: network admin, leaf server admin, Services Root
 ```
 
 ## Licence

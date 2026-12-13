@@ -10,8 +10,12 @@ if [ -n "${LEAF_NUMBER:-}" ]; then
 	eval "LEAF_NAME=\${LEAF${LEAF_NUMBER}_NAME:-sg${LEAF_NUMBER}.$NETWORK_DOMAIN}"
 	: "${LEAF_SID:=$(printf '%03d' $((LEAF_NUMBER + 1)))}"
 	: "${TLS_NAME:=sg$LEAF_NUMBER}"
-	: "${HUB_ADDRESS:=hub}"
-	export LEAF_NAME LEAF_SID TLS_NAME HUB_ADDRESS LEAF_NUMBER
+	eval "LEAF_ADMIN_PASSWORD=\${LEAF${LEAF_NUMBER}_ADMIN_PASSWORD:-}"
+	if [ -z "$LEAF_ADMIN_PASSWORD" ]; then
+		LEAF_ADMIN_PASSWORD=$(LC_ALL=C tr -dc A-Za-z0-9 </dev/urandom | head -c 24)
+		echo "No LEAF${LEAF_NUMBER}_ADMIN_PASSWORD in secrets/galaxynet.env: /oper leafadmin is disabled on this leaf"
+	fi
+	export LEAF_NAME LEAF_SID TLS_NAME LEAF_NUMBER LEAF_ADMIN_PASSWORD
 fi
 : "${SERVER_CONF:?set SERVER_CONF: hub.conf or leaf.conf}"
 : "${TLS_NAME:?set TLS_NAME (hub) or LEAF_NUMBER (leaves)}"

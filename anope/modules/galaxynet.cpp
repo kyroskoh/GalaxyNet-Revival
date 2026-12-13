@@ -1411,6 +1411,22 @@ class GalaxyNet : public Module
 		return EVENT_CONTINUE;
 	}
 
+	/* Anope quits WITHOUT saving when the hub unlinks it (/SQUIT services:
+	 * "Received ERROR from uplink"), losing everything since the last
+	 * periodic save. Save on every shutdown; docker then restarts services,
+	 * which link back to the hub. */
+	void OnShutdown() anope_override
+	{
+		if (!Anope::ReadOnly)
+			Anope::SaveDatabases();
+	}
+
+	void OnRestart() anope_override
+	{
+		if (!Anope::ReadOnly)
+			Anope::SaveDatabases();
+	}
+
 	/* Keep AOP/AVOICE lists tidy when an account goes away */
 	void OnDelCore(NickCore *nc) anope_override
 	{

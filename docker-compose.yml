@@ -2,17 +2,19 @@
 #
 #   ./setup.sh <your-nick>      (once - makes ./secrets and .env)
 #   docker compose up -d --build
-#   mIRC:  /server localhost 6667   (leaf 1)  or  6668 (leaf 2)
+#   mIRC:  /server localhost 6667   (leaf 1)  or  6668 (leaf 2)   - never the hub
 #
 # Network name, domain, server names, channels and mail addresses are in .env.
 # After editing it: docker compose up -d
 #
 #              SERVICES_NAME   (services.<domain>)
 #                     |
-#                HUB_NAME      (hub.<domain>, not exposed to users)
+#                HUB_NAME      (hub.<domain>: servers only, no client ports)
 #              /               \
 #       LEAF1_NAME          LEAF2_NAME     (sg1 / sg2.<domain>)
-#     :6667 / :6697 TLS    :6668 / :6698 TLS
+#     :6667 / :6697 TLS    :6668 / :6698 TLS   (LEAF*_PORT* in .env)
+#
+# Users connect to irc.<domain> (DNS round-robin over the leaves) or to a leaf by name.
 
 name: galaxynet
 
@@ -33,8 +35,8 @@ services:
       - ./scripts:/galaxynet/scripts:ro
       - ./secrets/tls:/galaxynet/tls:ro
       - hub-data:/opt/unrealircd/data
-    # Uncomment to let users (or another leaf on a different machine) reach the hub
-    # ports: ["6669:6667", "7000:7000"]
+    # The hub has no client ports. Uncomment only to let a leaf on another machine link in:
+    # ports: ["7000:7000"]
 
   sg1:
     <<: *ircd
@@ -45,7 +47,7 @@ services:
       - ./scripts:/galaxynet/scripts:ro
       - ./secrets/tls:/galaxynet/tls:ro
       - sg1-data:/opt/unrealircd/data
-    ports: ["6667:6667", "6697:6697"]
+    ports: ["${LEAF1_PORT:-6667}:6667", "${LEAF1_TLS_PORT:-6697}:6697"]
 
   sg2:
     <<: *ircd
@@ -56,7 +58,7 @@ services:
       - ./scripts:/galaxynet/scripts:ro
       - ./secrets/tls:/galaxynet/tls:ro
       - sg2-data:/opt/unrealircd/data
-    ports: ["6668:6667", "6698:6697"]
+    ports: ["${LEAF2_PORT:-6668}:6667", "${LEAF2_TLS_PORT:-6698}:6697"]
 
   services:
     image: galaxynet/anope
@@ -81,7 +83,7 @@ services:
     entrypoint: ["sh", "-c"]
     command:
       - >-
-        A="--leaf sg1:6667 --leaf2 sg2:6667 --hub hub:6667 --oper-nick $$OPER_NICK
+        A="--leaf sg1:6667 --leaf2 sg2:6667 --hub sg2:6667 --hub-host hub --oper-nick $$OPER_NICK
         --oper-pass $$OPER_PASSWORD $${OPER_NICK_PASS:+--oper-nick-pass $$OPER_NICK_PASS}";
         python3 /test/smoke_test.py $$A && python3 /test/edge_test.py $$A
 

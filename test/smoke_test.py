@@ -2,15 +2,18 @@
 """
 GalaxyNet revival - end-to-end smoke test.
 
-Connects several IRC clients (some on a leaf, some on the hub) and walks
+Connects several IRC clients to both leaves (the hub takes no clients) and walks
 through the classic GalaxyNet commands: NS REGISTER/AUTH, NOVA channel
 registration with 6 supporters, Q levels, OPME, AOP, bans, MS memos ...
 
 Usage:
-  python3 smoke_test.py --leaf HOST:PORT --hub HOST:PORT --oper-pass PASSWORD [--oper-nick NICK]
+  python3 smoke_test.py --leaf HOST:PORT --hub OTHER_LEAF:PORT [--hub-host HUB] --oper-pass PASSWORD [--oper-nick NICK]
 Exit code 0 = all checks passed.
 """
 from irctest import *
+
+print("== The hub takes no clients")
+hub_refuses_clients()
 
 oper = oper_login()
 
@@ -23,7 +26,7 @@ auth(alice, apw)
 ask(alice, "NS", "WHOAMI", r"alice" + RUN)
 ask(alice, "NS", f"WHOIS alice{RUN}", r"registered")
 
-print("== NS on the hub (cross-server)")
+print("== NS from the second leaf (cross-server)")
 sups, suppw = [], {}
 for i in range(1, 7):
     s = Client(f"sup{i}x{RUN}", args.hub)
@@ -57,7 +60,7 @@ ask(alice, "Q", f"CHLV {chan} {bob.nick} 100", r"modified|level")
 ask(alice, "Q", f"CHECK {chan} {bob.nick}", r"\b100\b")
 ask(alice, "Q", f"LIST {chan}", bob.nick)
 
-print("== Q: OPME / OP / DEOPME with bob (level 100, on the hub)")
+print("== Q: OPME / OP / DEOPME with bob (level 100, on the second leaf)")
 bob.send(f"JOIN {chan}")
 bob.wait(r" 366 ")
 bob.drain(1)
