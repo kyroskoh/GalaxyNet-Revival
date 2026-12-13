@@ -9,30 +9,28 @@
 #   external    nothing is issued here: put the files from your CA (for example
 #               Let's Encrypt) in secrets/tls/ and run scripts/cert-fingerprints.sh
 #
-#   <id>      hub, sg1, sg2, ... for the IRC servers, or any name (webchat, ...)
-#   hostname  default: HUB_NAME for hub, LEAF<n>_NAME for sg<n>; needed for other ids
+#   <id>      a server id from HUBS / LEAVES, or any name (webchat, ...)
+#   hostname  default: the server's name (SERVER_<ID>_NAME); needed for other ids
 #   SAN       extra names: www.example.org, DNS:x, IP:203.0.113.7
 #
 # Every certificate gets its hostname as a SAN; leaves also get IRC_HOSTNAME, and
 # CERT_WILDCARD=yes adds *.NETWORK_DOMAIN. CERT_EXTRA_SANS adds names to every one.
 # An existing key is kept, so a renewal keeps the fingerprint the servers pin.
-# For hub / sg<n> the fingerprint (HUB_SPKIFP / SG<n>_SPKIFP) is written to
-# secrets/galaxynet.env.
+# For servers the fingerprint (<ID>_SPKIFP) is written to secrets/galaxynet.env.
 set -eu
 cd "$(dirname "$0")/.."
 set -a
-[ -f .env ] && . ./.env
+ENVFILE="${GALAXYNET_ENV:-./.env}"; [ -f "$ENVFILE" ] && . "$ENVFILE"
 . ./scripts/network-defaults.sh
+. ./scripts/topology.sh
 set +a
 
 NEWKEY=no
 [ "${1:-}" = "--new-key" ] && { NEWKEY=yes; shift; }
 ID="${1:?usage: issue-cert.sh [--new-key] <id> [hostname] [extra SAN ...]}"; shift
-case "$ID" in
-	hub) HOST="${1:-$HUB_NAME}" ;;
-	sg[0-9]*) n=${ID#sg}; eval "HOST=\${1:-\${LEAF${n}_NAME:-sg$n.$NETWORK_DOMAIN}}" ;;
-	*) HOST="${1:?hostname needed for $ID}" ;;
-esac
+ROLE=$(topo_role "$ID")
+if [ "$ROLE" != none ]; then HOST="${1:-$(topo_name "$ID")}"
+else HOST="${1:?hostname needed for $ID (not a server in HUBS / LEAVES)}"; fi
 [ $# -gt 0 ] && shift
 
 case "$CERT_MODE" in
@@ -81,7 +79,7 @@ add_san() {
 	done
 }
 add_san "$HOST"
-case "$ID" in sg[0-9]*) add_san "$IRC_HOSTNAME" ;; esac
+[ "$ROLE" = leaf ] && add_san "$IRC_HOSTNAME"
 [ "$CERT_WILDCARD" = yes ] && add_san "*.$NETWORK_DOMAIN,$NETWORK_DOMAIN"
 [ -n "$CERT_EXTRA_SANS" ] && add_san "$CERT_EXTRA_SANS"
 for extra in "$@"; do add_san "$extra"; done
@@ -118,4 +116,4 @@ mv "$TMP/cert.pem" "$S/tls/$ID.cert.pem"
 echo "Issued secrets/tls/$ID.cert.pem for $HOST, signed by $ISSUER, valid $CERT_DAYS days"
 echo "  SAN: $SANS"
 
-case "$ID" in hub|sg[0-9]*) ./scripts/cert-fingerprints.sh "$ID" ;; esac
+[ "$ROLE" = none ] || ./scripts/cert-fingerprints.sh "$ID"

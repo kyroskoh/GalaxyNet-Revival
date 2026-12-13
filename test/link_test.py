@@ -9,8 +9,8 @@ GalaxyNet revival - who may link servers.
     unlink only their own leaf to the hub, and cannot route other servers
   * a leaf admin password does not work on another leaf
 
-Run it with LINK_AUTOCONNECT=no in .env: with autoconnect on, a leaf that is
-unlinked links back by itself, so the hub-side /CONNECT cannot be told apart.
+Best run with LINK_AUTOCONNECT=no in .env: with autoconnect on, linkd links an
+unlinked leaf back by itself, so the hub-side /CONNECT cannot be told apart.
 
   python3 link_test.py --leaf1 sg1:6697 --leaf2 sg2:6697 \
       --oper-pass OPER_PASSWORD --leaf1-pass LEAF1_ADMIN_PASSWORD
@@ -119,7 +119,8 @@ r = own.cmd(f"SQUIT {SG2} :nope")
 check("leaf admin may NOT unlink another server", re.search(r" 481 |Permission Denied", r, re.I) is not None, r)
 check("... and leaf 2 is still linked", SG2 in net.links())
 r = own.cmd(f"SQUIT {HUB} :maintenance")
-check("leaf admin unlinks their own leaf from the hub", wait_links(net, SG1, False), r)
+check("leaf admin unlinks their own leaf from the hub", re.search(rf"Forced server disconnect of {re.escape(HUB)}", r) is not None, r)
+wait_links(net, SG1, False, 10)
 own.cmd(f"CONNECT {HUB}")
 check("leaf admin links their own leaf to the hub (/CONNECT hub)", wait_links(net, SG1, True))
 

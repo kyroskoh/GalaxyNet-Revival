@@ -11,7 +11,7 @@ ARG ANOPE_URL=https://github.com/anope/anope/archive/refs/tags/2.0.21.tar.gz
 WORKDIR /src
 RUN curl -fsSL "$ANOPE_URL" -o anope.tar.gz \
     && tar xzf anope.tar.gz --strip-components=1 && rm anope.tar.gz
-COPY modules/galaxynet.cpp /src/modules/third/galaxynet.cpp
+COPY modules/*.cpp /src/modules/third/
 # TLS for the link to the hub (UnrealIRCd refuses plaintext server links from other hosts)
 RUN ln -s extra/m_ssl_openssl.cpp /src/modules/m_ssl_openssl.cpp
 WORKDIR /src/build

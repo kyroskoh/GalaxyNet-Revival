@@ -3,10 +3,12 @@
 # .env ({{NAME}} placeholders, see scripts/render-conf.sh) and runs Anope.
 set -e
 . /galaxynet/scripts/network-defaults.sh
+. /galaxynet/scripts/topology.sh
 C=/opt/anope/conf
-[ -f /galaxynet/secrets.conf ] || { echo "Missing secrets - run ./setup.sh first"; exit 1; }
+[ -f /galaxynet/secrets/anope-secrets.conf ] || { echo "Missing secrets - run ./setup.sh first"; exit 1; }
 cp /galaxynet/conf/*.conf "$C/"
-cp /galaxynet/secrets.conf "$C/secrets.conf"
+# secrets.conf from setup.sh: keep its oper block; uplinks now come from SERVICES_HUBS
+awk '/^uplink/{skip=1} skip&&/^}/{skip=0; next} !skip' /galaxynet/secrets/anope-secrets.conf > "$C/secrets.conf"
 [ -f "$C/services.motd" ] || echo "Welcome to $NETWORK_NAME Services." > "$C/services.motd"
 
 # Mail (NS REGISTER and NOVA APPROVE send the galaxynet.conf templates)
@@ -35,8 +37,9 @@ RC
 esac
 export MAIL_ENABLED
 
+/galaxynet/scripts/gen-anope.sh "$C"
 /galaxynet/scripts/render-conf.sh "$C"/*.conf
-echo "$NETWORK_NAME: services as $SERVICES_NAME"
+echo "$NETWORK_NAME: services as $SERVICES_NAME, uplinks: ${SERVICES_HUBS:-$HUBS}"
 
 # secrets on the host are private (mode 600), so copy as root, then hand over
 chown -R anope:anope "$C" /opt/anope/data

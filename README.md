@@ -1,6 +1,6 @@
 # GalaxyNet revival
 
-A working replica of the old Singapore **GalaxyNet** IRC network: a **hub** with **leaf** servers, and services that answer to the
+A working replica of the old Singapore **GalaxyNet** IRC network: **hubs** with **leaf** servers, and services that answer to the
 old names and commands, **Q**, **NS**, **MS** and **NOVA**, the way mIRC users typed them in the 2000s:
 
 ```
@@ -26,20 +26,33 @@ The command set comes from the old *GalaxyNet HelpDesk* online-help page (Q leve
 
 ```
                  services.galaxynet.org   (Anope: Q, NS, MS, NOVA, OS, BS, Global)
-                          |  port 7001 (private)
-                   hub.galaxynet.org      (SID 001, routes only)
-                   /               \      port 7000, TLS
+                          |  port 7001, TLS (to the first hub in SERVICES_HUBS that is up)
+                   hub.galaxynet.org      (the core hub; more hubs, e.g. per region, link to it)
+                   /               \      port 7000, TLS, certificate-pinned
        sg1.galaxynet.org       sg2.galaxynet.org      <- users connect here
        :6667  :6697 TLS        :6668  :6698 TLS
 ```
 
-* **The hub takes no clients.** It has only server ports (7000 for leaves, 7001 for services). Users and opers connect
-  to `irc.<domain>` (DNS round-robin over the leaves) or to a leaf by name.
-* Each leaf is linked with `leaf *;`, so it can never link a second server. The hub is the only place servers join.
-* Leaves never link to services. Only the hub does.
+* **Hubs take no clients.** They have only server ports (7000 for servers, 7001 for services). Users and opers connect
+  to `irc.<domain>` (DNS round-robin, or GeoDNS, over the leaves) or to a leaf by name.
+* **More than one hub**: list them in `HUBS` (priority order: the first one up is the core). Each leaf links to the
+  **best hub**, same region first and then the lowest ping, by itself (**linkd**), and moves back after a netsplit
+  when a better hub returns. A leaf turns into a hub by moving its id from `LEAVES` to `HUBS`.
+* Leaves link only to hubs. Only a network admin may link two leaves, and only while every hub is down; linkd moves
+  them back to a hub when one returns.
+* Services link only to hubs, never to a leaf.
 * Servers recognise each other by **certificate fingerprint** (UnrealIRCd `spkifp`), not by a shared password. A server
   with the right name but a different certificate is refused.
-* Services link only to the hub, over TLS, on a port that is not published.
+* Network admins decide **which servers may join** (deny and allow lists: `/msg OS SERVER`).
+
+### Guides
+
+| Guide | For |
+|---|---|
+| [docs/USERS.md](docs/USERS.md) | users: connecting, NS, MS, channels |
+| [docs/CHANNEL-OWNERS.md](docs/CHANNEL-OWNERS.md) | channel owners: NOVA, Q levels, settings, keeping order |
+| [OPERS.md](OPERS.md) | opers: roles and how to grant them, linking, server policy, WALLOPS, services |
+| [docs/SERVER-OWNERS.md](docs/SERVER-OWNERS.md) | adding servers on this or another machine, hubs, what to share, firewall |
 
 ## Quick start (Docker, on a Linux VM)
 
@@ -65,15 +78,20 @@ Everything that names the network is in **`.env`**, and nothing in the `.conf` f
 | `NETWORK_NAME` | `GalaxyNet` | Network name everywhere: IRC, services, e-mails |
 | `NETWORK_DOMAIN` | `galaxynet.org` | The base for every default below |
 | `NETWORK_LOCATION` | `Singapore` | Server descriptions, /ADMIN |
-| `HUB_NAME`, `LEAF1_NAME`, `LEAF2_NAME` | `hub.`, `sg1.`, `sg2.` + domain | Server names |
+| `HUBS`, `LEAVES` | `hub`, `sg1,sg2` | Server ids: hubs (priority order) and leaves |
+| `SERVER_<ID>_NAME`, `_ADDRESS`, `_REGION` | `<id>.` + domain, `<id>`, none | Per server: name, how to reach it, region ([server owners guide](docs/SERVER-OWNERS.md)) |
+| `SERVICES_HUBS` | all hubs | Hubs services may link to, in order |
+| `LINK_*` | | Automatic linking and optimisation ([OPERS.md](OPERS.md#linking-hubs-leaves-and-linkd)) |
+| `SERVERPOLICY_*` | | Flood/bot detection and server policy timers ([OPERS.md](OPERS.md#server-policy-which-servers-may-join)) |
 | `SERVICES_NAME` | `services.` + domain | Services server: `/msg NS@<this> AUTH …` |
 | `IRC_HOSTNAME` | `irc.` + domain | The address users connect to |
 | `HELP_CHANNEL`, `ABUSE_CHANNEL`, `OPER_CHANNEL` | `#Cservice`, `#Outerlimits`, `#opers` | Help channel, e-mail texts, oper auto-join |
 | `ADMIN_EMAIL`, `CLOAK_PREFIX`, `SERVICE_HOST` | `admin@` + domain, network name, domain | /ADMIN, hidden hosts, `NS!nickserv@<this>` |
 | `MAIL_FROM`, `CSERVICE_EMAIL`, `WEBSITE_URL`, `GUIDELINES_URL`, `BOTFLAG_URL` | `pulsar@`, `cservice@`, `www.`, `http://cservice.` + domain… | The e-mail templates |
 
-Leave a setting empty to use its default. After a change, run `docker compose up -d` to restart the containers with the
-new values. Passwords and keys don't depend on any of these names, so you don't need to run `setup.sh` again.
+Leave a setting empty to use its default. After a change, run `./scripts/reload.sh`: it applies the topology, opers and
+names to the running servers and services without a restart. Ports and `LINK_*` settings need `docker compose up -d`
+(which recreates the containers). Passwords and keys don't depend on any of these names, so you don't need to run `setup.sh` again.
 
 How it works: the UnrealIRCd configs read the values with `@define $NAME environment("NAME")`. The Anope configs contain
 `{{NAME}}` placeholders, which `scripts/render-conf.sh` fills in when the container starts. Defaults for empty values
@@ -132,8 +150,14 @@ each leaf (`sg1.<domain>`, …). If every leaf has its own public IP, bind each 
 ```
 
 UnrealIRCd only accepts `/oper` on an **SSL connection** (port 6697 or 6698). Plain port 6667 is fine for everything else.
-**[OPERS.md](OPERS.md)** is the oper guide: network admins, leaf server owners (`/oper leafadmin`, which works only on
-their own leaf) and Services Root. It covers linking and unlinking servers and services, `OS JUPE`, bans and passwords.
+**[OPERS.md](OPERS.md)** is the oper guide. Give other people their own logins instead of the break-glass
+`/oper admin`:
+
+```sh
+./scripts/oper.sh add alice netadmin          # network admin (prints her password once)
+./scripts/oper.sh add bob hubadmin hub        # hub admin of "hub"
+./scripts/oper.sh add carol serveradmin sg1   # admin of leaf sg1 only
+```
 
 You are now Services Root. Users apply for channels through NOVA, and you handle the applications:
 
@@ -181,6 +205,18 @@ This runs two suites against sg1 and sg2:
 Run the tests with `MAIL_MODE=off`, because they read the password from NS's reply on IRC. Run them **before** you register your own nick: the test registers the `setup.sh` nick itself. If you already registered it, put
 its password in `OPER_NICK_PASS=` in `secrets/galaxynet.env`. The test leaves its test nicks in the services database.
 
+### Linking and policy tests
+
+```sh
+set -a; . ./.env; . secrets/galaxynet.env; set +a
+docker compose run --rm --entrypoint python3 test /test/link_test.py \
+  --oper-pass "$OPER_PASSWORD" --leaf1-pass "$SERVER_SG1_ADMIN_PASSWORD" --services-root "$OPER_NICK:<its NS password>"
+./test/multihub_test.sh     # adds a second hub and a third leaf for the test, needs ./setup.sh first
+./test/policy_test.sh       # OS SERVER; starts services with an EMPTY database
+```
+
+`multihub_test.sh` and `policy_test.sh` replace the running stack with their own layout, so use a test machine.
+
 ## What has been tested
 
 * Both Docker images were built and the full stack (hub, sg1, sg2, services) was run with `docker compose`. All 204 checks
@@ -188,6 +224,14 @@ its password in `OPER_NICK_PASS=` in `secrets/galaxynet.env`. The test leaves it
 * Restarting the stack keeps its data (nicks, channels, levels). Tested by restarting a leaf (a netsplit), the hub
   (leaves and services link back by themselves), services, and a full `docker compose down` and `up`.
 * A fake `sg2` with a different certificate is refused by the hub (`spkifp mismatch`).
+* Linking (`link_test.py`, 19 checks): network admins link and unlink from either side, server admins only their own
+  leaf and only to a hub, services unlink and relink, `OS JUPE`, and accounts surviving a services unlink.
+* Two hubs and three leaves (`multihub_test.sh`, 15 checks): leaves pick a hub by region, then by ping; failover when
+  the core hub goes down, services included; everything moves back when it returns; emergency leaf-to-leaf links by a
+  network admin only (a server admin is refused), undone by linkd once the hubs are back; hub admin scope, helper
+  rights, WALLOPS from a helper; turning a leaf into a hub with `reload.sh`, without restarts.
+* Server policy (`policy_test.sh`, 44 checks): deny and allow lists, OPEN and ALLOWLIST modes, a deny beating an allow,
+  wildcards and lists, expiry, REQUIREOPER, automatic flood denial, and the lists surviving a services restart.
 * All three certificate modes were tested on the full stack:
   * Self-signed.
   * A network CA, checked by a client that verifies the full chain and the hostname against `ca.crt` on
@@ -270,63 +314,77 @@ Supporters must be registered with NS. They get a memo when someone names them, 
 * Users cannot register channels directly. Everything goes through NOVA, as on GalaxyNet. A Services Root can still create
   channels by approving an application.
 
-## Adding a leaf
+## Adding servers
 
-Every leaf uses the same `leaf.conf`. A container's `LEAF_NUMBER` decides its name (`LEAF<n>_NAME` in `.env`, or
-`sg<n>.<domain>`), its SID (`n+1`, so `004` for leaf 3) and its certificate (`secrets/tls/sg<n>.*`).
+See the **[server owners guide](docs/SERVER-OWNERS.md)**: a server on this machine, a server or hub on another machine
+running the same Docker setup, turning a leaf into a hub, what to share with another server's owner, and the
+firewall. In short, for a third leaf here:
 
-1. Add `LEAF3_NAME=` to `.env` (leave it empty for `sg3.<domain>`).
-2. Issue its certificate: `./scripts/issue-cert.sh sg3`. This signs it with your CA in `ca` mode, and writes
-   `SG3_SPKIFP` to `secrets/galaxynet.env`. With `CERT_MODE=external`, put `sg3.cert.pem` / `sg3.key.pem` in
-   `secrets/tls/` and run `./scripts/cert-fingerprints.sh sg3`.
-3. In `hub.conf`, copy the `LEAF2` lines for leaf 3. At the top add `@define $LEAF3_NAME environment("LEAF3_NAME")` and
-   `@define $SG3_SPKIFP environment("SG3_SPKIFP")`, then add
-   `link $LEAF3_NAME { incoming { mask *; } password $SG3_SPKIFP { spkifp; }; leaf *; class servers; }`.
-   Also add a default for `LEAF3_NAME` in `scripts/network-defaults.sh`, the same way as `LEAF2_NAME`.
-4. Add an `sg3` service to `docker-compose.yml`, copied from `sg2`, with `LEAF_NUMBER: 3` and new ports.
-   Then run `docker compose up -d`. This also restarts the hub with its new config.
-
-For a leaf on **another machine**: publish the hub's port 7000 (see the comment in the compose file), and set
-`HUB_ADDRESS` in the leaf's environment to the hub's IP or DNS name. Give the leaf a copy of `secrets/` and `.env`.
+```sh
+# .env: LEAVES=sg1,sg2,sg3 ; then
+./scripts/issue-cert.sh sg3
+# add an sg3 service in docker-compose.override.yml (see the guide), then
+docker compose up -d sg3 && ./scripts/reload.sh
+```
 
 ## Running without Docker
 
-The same files work on a plain Linux box:
+The same scripts work on a plain Linux box, one UnrealIRCd per server:
 
-1. Build UnrealIRCd 6 with `./Config` and Anope 2.0 with `./Config`. Before building Anope, copy `anope/modules/galaxynet.cpp`
-   into `anope/modules/third/` and run `./extras`, then enable `m_ssl_openssl`. Services need TLS to link to the hub.
-2. For each server, copy `common.conf` plus `hub.conf` or `leaf.conf` (renamed to `unrealircd.conf`) into UnrealIRCd's
-   `conf/`. Put that server's cert and key into `conf/tls/server.cert.pem` and `server.key.pem`.
-3. Load the settings into the environment before starting. A leaf also needs `LEAF_NUMBER`, `LEAF_NAME`, `LEAF_SID`
-   and `HUB_ADDRESS`, which `unrealircd/entrypoint.sh` works out in Docker:
-   `set -a; . ./.env; . secrets/galaxynet.env; . scripts/network-defaults.sh; set +a; ./unrealircd start`
-4. Copy `anope/conf/*.conf` into Anope's `conf/`, then fill in the placeholders with the same environment, plus
-   `MAIL_ENABLED=yes` or `no`: `scripts/render-conf.sh conf/*.conf`. Copy `secrets/anope-secrets.conf` to
-   `conf/secrets.conf` and set `uplink::host` to the hub's IP.
-5. Several servers on one machine need different client ports in each `listen` block.
+1. Build UnrealIRCd 6 with `./Config`, copying `unrealircd/modules/*.c` into `src/modules/third/` first. Build Anope 2.0
+   with `./Config`: copy `anope/modules/*.cpp` into `modules/third/` first, run `./extras` and enable `m_ssl_openssl`
+   (services need TLS to link to a hub).
+2. For each server, load the settings and generate its config, as `unrealircd/entrypoint.sh` does in Docker:
+   ```sh
+   set -a; . ./.env; . secrets/galaxynet.env; . scripts/network-defaults.sh; . scripts/topology.sh; set +a
+   export SERVER_ID=sg1
+   cp unrealircd/conf/common.conf $U/conf/; cp unrealircd/conf/server.conf $U/conf/unrealircd.conf
+   cp secrets/tls/sg1.cert.pem $U/conf/tls/server.cert.pem; cp secrets/tls/sg1.key.pem $U/conf/tls/server.key.pem
+   scripts/gen-unreal-topology.sh sg1 > $U/conf/topology.conf
+   scripts/gen-unreal-opers.sh sg1 secrets/opers.conf $U/conf/galaxynet-linkpolicy.txt > $U/conf/opers.conf
+   ```
+   The generated config uses `/opt/unrealircd/data/rpc.socket` for linkd: adjust the path, or install under
+   `/opt/unrealircd`. Start UnrealIRCd, and `python3 scripts/linkd.py` next to it for automatic linking (set
+   `TOPOLOGY_JSON` when generating the topology so linkd finds the server list).
+3. Copy `anope/conf/*.conf` into Anope's `conf/`, run `scripts/gen-anope.sh conf` (uplinks and oper rights), then fill
+   in the placeholders with the same environment plus `MAIL_ENABLED=yes` or `no`: `scripts/render-conf.sh conf/*.conf`.
+   Copy `secrets/anope-secrets.conf` to `conf/secrets.conf`.
+4. Several servers on one machine need different client ports in each `listen` block.
 
 ## Files
 
 ```
-.env                          network name, domain, server names, channels, e-mail addresses
+.env                          network name, domain, servers (HUBS / LEAVES / SERVER_*), linking, policy, e-mail
 setup.sh                      secrets generator (run once)
 docker-compose.yml            hub + sg1 + sg2 + services (+ test profile)
+scripts/topology.sh           the servers from .env (ids, names, addresses, regions, SIDs)
+scripts/gen-unreal-topology.sh  per-server UnrealIRCd config: me, listeners, links, its own admin
+scripts/gen-unreal-opers.sh   oper blocks from secrets/opers.conf, plus the hub admins' link scopes
+scripts/gen-anope.sh          services uplinks (SERVICES_HUBS) and oper rights
+scripts/linkd.py              automatic linking: best hub, failover, back to the core, emergency links
+scripts/oper.sh               grant / remove oper roles (netadmin, hubadmin, serveradmin, helper)
+scripts/reload.sh             apply .env / secrets / opers changes to running servers and services
+scripts/regen.sh, load-env.sh used inside the containers by the scripts above
 scripts/network-defaults.sh   defaults for empty .env values
 scripts/render-conf.sh        fills {{NAME}} placeholders in the Anope configs
 scripts/issue-cert.sh         issues / renews certificates (self-signed or from your CA) with SANs
 scripts/cert-fingerprints.sh  shows certificates and updates the *_SPKIFP fingerprints
-unrealircd/conf/common.conf   shared by all servers: opers, ulines, aliases, cloaking
-unrealircd/conf/hub.conf      the hub
-unrealircd/conf/leaf.conf     every leaf (LEAF_NUMBER picks name, SID and certificate)
+unrealircd/conf/common.conf   shared by all servers: operclasses, ulines, aliases, cloaking
+unrealircd/conf/server.conf   every server's main config (the generated parts are included)
+unrealircd/modules/galaxynet_linkpolicy.c  who may /CONNECT and /SQUIT what (hub admins, server admins)
 anope/modules/galaxynet.cpp   custom module: NS REGISTER, Q ACCESS/OPME/AOP/..., NOVA
+anope/modules/galaxynet_serverpolicy.cpp   OS SERVER: allow / deny lists, flood/bot detection
 anope/conf/galaxynet.conf     the GalaxyNet command map (Q/NS/MS/NOVA -> Anope) and the registration mail texts
 anope/sendmail.sh             delivers Anope's mail (MAIL_MODE file / smtp)
 anope/conf/*.conf             Anope configs, services renamed to Q/NS/MS/BS/OS
 test/smoke_test.py            end-to-end test of the normal flow
 test/edge_test.py             permission checks, bad input, rarely used commands
 test/irctest.py               small IRC client shared by both tests
-test/link_test.py             who may link / unlink servers and services (see OPERS.md)
-OPERS.md                      oper guide: network admin, leaf server admin, Services Root
+test/link_test.py             who may link / unlink servers and services
+test/multihub_test.sh         two hubs, three leaves: linkd, failover, roles, WALLOPS, leaf -> hub
+test/policy_test.sh           OS SERVER allow / deny policy
+OPERS.md                      oper guide
+docs/                         guides for users, channel owners and server owners
 ```
 
 ## Licence

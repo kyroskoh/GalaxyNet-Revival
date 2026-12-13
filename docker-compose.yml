@@ -22,55 +22,63 @@ x-ircd: &ircd
   image: galaxynet/unrealircd
   build: ./unrealircd
   restart: unless-stopped
-  env_file: [./.env, ./secrets/galaxynet.env]
+  env_file: ["${GALAXYNET_ENV:-./.env}", ./secrets/galaxynet.env]
   networks: [galaxynet]
 
 services:
+  # One service per server in HUBS / LEAVES (.env). SERVER_ID = its id.
+  # To add a server: copy a block, change the service name, SERVER_ID, volume and ports.
   hub:
     <<: *ircd
     hostname: hub
-    environment: { SERVER_CONF: hub.conf, TLS_NAME: hub }
+    environment: { SERVER_ID: hub, GALAXYNET_ENV_PATH: "${GALAXYNET_ENV:-.env}" }
     volumes:
       - ./unrealircd/conf:/galaxynet/conf:ro
       - ./scripts:/galaxynet/scripts:ro
-      - ./secrets/tls:/galaxynet/tls:ro
+      - ./secrets:/galaxynet/secrets:ro
+      - .:/galaxynet/project:ro
       - hub-data:/opt/unrealircd/data
-    # The hub has no client ports. Uncomment only to let a leaf on another machine link in:
-    # ports: ["7000:7000"]
+    # Hubs take no clients. Server port 7000 is only for servers on other
+    # machines: set HUB_SERVER_PORT=7000 (or IP:7000) in .env to publish it.
+    ports: ["${HUB_SERVER_PORT:-127.0.0.1:17000}:7000", "${HUB_SERVICES_PORT:-127.0.0.1:17001}:7001"]
 
   sg1:
     <<: *ircd
-    environment: { SERVER_CONF: leaf.conf, LEAF_NUMBER: 1 }
+    environment: { SERVER_ID: sg1, GALAXYNET_ENV_PATH: "${GALAXYNET_ENV:-.env}" }
     depends_on: [hub]
     volumes:
       - ./unrealircd/conf:/galaxynet/conf:ro
       - ./scripts:/galaxynet/scripts:ro
-      - ./secrets/tls:/galaxynet/tls:ro
+      - ./secrets:/galaxynet/secrets:ro
+      - .:/galaxynet/project:ro
       - sg1-data:/opt/unrealircd/data
-    ports: ["${LEAF1_PORT:-6667}:6667", "${LEAF1_TLS_PORT:-6697}:6697"]
+    ports: ["${LEAF1_PORT:-6667}:6667", "${LEAF1_TLS_PORT:-6697}:6697", "${LEAF1_SERVER_PORT:-127.0.0.1:17011}:7000"]
 
   sg2:
     <<: *ircd
-    environment: { SERVER_CONF: leaf.conf, LEAF_NUMBER: 2 }
+    environment: { SERVER_ID: sg2, GALAXYNET_ENV_PATH: "${GALAXYNET_ENV:-.env}" }
     depends_on: [hub]
     volumes:
       - ./unrealircd/conf:/galaxynet/conf:ro
       - ./scripts:/galaxynet/scripts:ro
-      - ./secrets/tls:/galaxynet/tls:ro
+      - ./secrets:/galaxynet/secrets:ro
+      - .:/galaxynet/project:ro
       - sg2-data:/opt/unrealircd/data
-    ports: ["${LEAF2_PORT:-6668}:6667", "${LEAF2_TLS_PORT:-6698}:6697"]
+    ports: ["${LEAF2_PORT:-6668}:6667", "${LEAF2_TLS_PORT:-6698}:6697", "${LEAF2_SERVER_PORT:-127.0.0.1:17012}:7000"]
 
   services:
     image: galaxynet/anope
     build: ./anope
     restart: unless-stopped
-    env_file: [./.env, ./secrets/galaxynet.env]   # network settings, MAIL_MODE / SMTP_*
+    env_file: ["${GALAXYNET_ENV:-./.env}", ./secrets/galaxynet.env]   # network settings, MAIL_MODE / SMTP_*
+    environment: { GALAXYNET_ENV_PATH: "${GALAXYNET_ENV:-.env}" }
     depends_on: [hub]
     networks: [galaxynet]
     volumes:
       - ./anope/conf:/galaxynet/conf:ro
       - ./scripts:/galaxynet/scripts:ro
-      - ./secrets/anope-secrets.conf:/galaxynet/secrets.conf:ro
+      - ./secrets:/galaxynet/secrets:ro
+      - .:/galaxynet/project:ro
       - services-data:/opt/anope/data
 
   # docker compose --profile test run --rm test     (smoke + edge tests)
@@ -78,7 +86,7 @@ services:
     profiles: [test]
     image: galaxynet/smoketest
     build: ./test
-    env_file: [./.env, ./secrets/galaxynet.env]
+    env_file: ["${GALAXYNET_ENV:-./.env}", ./secrets/galaxynet.env]
     networks: [galaxynet]
     entrypoint: ["sh", "-c"]
     command:
