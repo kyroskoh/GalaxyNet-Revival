@@ -1,15 +1,18 @@
 # GalaxyNet revival: 1 hub + 2 leaves + services
 #
-#   ./setup.sh <your-nick>      (once - makes ./secrets)
+#   ./setup.sh <your-nick>      (once - makes ./secrets and .env)
 #   docker compose up -d --build
-#   mIRC:  /server localhost 6667   (sg1)  or  6668 (sg2)
+#   mIRC:  /server localhost 6667   (leaf 1)  or  6668 (leaf 2)
 #
-#            services.galaxynet.org
+# Network name, domain, server names, channels and mail addresses are in .env.
+# After editing it: docker compose up -d
+#
+#              SERVICES_NAME   (services.<domain>)
 #                     |
-#              hub.galaxynet.org          (not exposed to users)
+#                HUB_NAME      (hub.<domain>, not exposed to users)
 #              /               \
-#   sg1.galaxynet.org      sg2.galaxynet.org
-#     :6667 / :6697 TLS      :6668 / :6698 TLS
+#       LEAF1_NAME          LEAF2_NAME     (sg1 / sg2.<domain>)
+#     :6667 / :6697 TLS    :6668 / :6698 TLS
 
 name: galaxynet
 
@@ -17,7 +20,7 @@ x-ircd: &ircd
   image: galaxynet/unrealircd
   build: ./unrealircd
   restart: unless-stopped
-  env_file: ./secrets/galaxynet.env
+  env_file: [./.env, ./secrets/galaxynet.env]
   networks: [galaxynet]
 
 services:
@@ -27,6 +30,7 @@ services:
     environment: { SERVER_CONF: hub.conf, TLS_NAME: hub }
     volumes:
       - ./unrealircd/conf:/galaxynet/conf:ro
+      - ./scripts:/galaxynet/scripts:ro
       - ./secrets/tls:/galaxynet/tls:ro
       - hub-data:/opt/unrealircd/data
     # Uncomment to let users (or another leaf on a different machine) reach the hub
@@ -34,20 +38,22 @@ services:
 
   sg1:
     <<: *ircd
-    environment: { SERVER_CONF: leaf-sg1.conf, TLS_NAME: sg1 }
+    environment: { SERVER_CONF: leaf.conf, LEAF_NUMBER: 1 }
     depends_on: [hub]
     volumes:
       - ./unrealircd/conf:/galaxynet/conf:ro
+      - ./scripts:/galaxynet/scripts:ro
       - ./secrets/tls:/galaxynet/tls:ro
       - sg1-data:/opt/unrealircd/data
     ports: ["6667:6667", "6697:6697"]
 
   sg2:
     <<: *ircd
-    environment: { SERVER_CONF: leaf-sg2.conf, TLS_NAME: sg2 }
+    environment: { SERVER_CONF: leaf.conf, LEAF_NUMBER: 2 }
     depends_on: [hub]
     volumes:
       - ./unrealircd/conf:/galaxynet/conf:ro
+      - ./scripts:/galaxynet/scripts:ro
       - ./secrets/tls:/galaxynet/tls:ro
       - sg2-data:/opt/unrealircd/data
     ports: ["6668:6667", "6698:6697"]
@@ -56,11 +62,12 @@ services:
     image: galaxynet/anope
     build: ./anope
     restart: unless-stopped
-    env_file: ./secrets/galaxynet.env      # MAIL_MODE / SMTP_* settings
+    env_file: [./.env, ./secrets/galaxynet.env]   # network settings, MAIL_MODE / SMTP_*
     depends_on: [hub]
     networks: [galaxynet]
     volumes:
       - ./anope/conf:/galaxynet/conf:ro
+      - ./scripts:/galaxynet/scripts:ro
       - ./secrets/anope-secrets.conf:/galaxynet/secrets.conf:ro
       - services-data:/opt/anope/data
 
@@ -69,7 +76,7 @@ services:
     profiles: [test]
     image: galaxynet/smoketest
     build: ./test
-    env_file: ./secrets/galaxynet.env
+    env_file: [./.env, ./secrets/galaxynet.env]
     networks: [galaxynet]
     entrypoint: ["sh", "-c"]
     command:

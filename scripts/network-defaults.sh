@@ -1,0 +1,24 @@
+# Sourced by the container entrypoints and setup.sh: fills in every network
+# setting from .env that was left empty, and exports them all.
+: "${NETWORK_NAME:=GalaxyNet}"
+: "${NETWORK_DOMAIN:=galaxynet.org}"
+: "${NETWORK_LOCATION:=Singapore}"
+: "${HUB_NAME:=hub.$NETWORK_DOMAIN}"
+: "${LEAF1_NAME:=sg1.$NETWORK_DOMAIN}"
+: "${LEAF2_NAME:=sg2.$NETWORK_DOMAIN}"
+: "${SERVICES_NAME:=services.$NETWORK_DOMAIN}"
+: "${IRC_HOSTNAME:=irc.$NETWORK_DOMAIN}"
+: "${HELP_CHANNEL:=#Cservice}"
+: "${ABUSE_CHANNEL:=#Outerlimits}"
+: "${OPER_CHANNEL:=#opers}"
+: "${ADMIN_EMAIL:=admin@$NETWORK_DOMAIN}"
+: "${CLOAK_PREFIX:=$NETWORK_NAME}"
+: "${SERVICE_HOST:=$NETWORK_DOMAIN}"
+: "${MAIL_FROM:=pulsar@$NETWORK_DOMAIN}"
+: "${CSERVICE_EMAIL:=cservice@$NETWORK_DOMAIN}"
+: "${WEBSITE_URL:=www.$NETWORK_DOMAIN}"
+: "${GUIDELINES_URL:=http://cservice.$NETWORK_DOMAIN/pubguide.php}"
+: "${BOTFLAG_URL:=http://cservice.$NETWORK_DOMAIN/botflagreg.php}"
+export NETWORK_NAME NETWORK_DOMAIN NETWORK_LOCATION HUB_NAME LEAF1_NAME LEAF2_NAME \
+	SERVICES_NAME IRC_HOSTNAME HELP_CHANNEL ABUSE_CHANNEL OPER_CHANNEL ADMIN_EMAIL \
+	CLOAK_PREFIX SERVICE_HOST MAIL_FROM CSERVICE_EMAIL WEBSITE_URL GUIDELINES_URL BOTFLAG_URL

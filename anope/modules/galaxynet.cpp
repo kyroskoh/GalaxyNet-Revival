@@ -836,7 +836,8 @@ class CommandGalaxyNova : public Command
 
 		ext->novaapp.Set(source.nc, chan + " " + stringify(Anope::CurTime) + supporters);
 		Log(LOG_COMMAND, source, this) << "NOVA application for " << chan << " supporters:" << supporters;
-		source.Reply(_("Your application for \002%s\002 has been submitted. A GalaxyNet administrator will review it."), chan.c_str());
+		source.Reply(_("Your application for \002%s\002 has been submitted. A %s administrator will review it."), chan.c_str(),
+			Config->GetBlock("networkinfo")->Get<const Anope::string>("networkname").c_str());
 
 		/* Tell the supporters they were named */
 		spacesepstream sup(supporters);

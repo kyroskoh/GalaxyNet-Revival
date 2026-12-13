@@ -53,6 +53,29 @@ docker compose logs -f           # watch hub, sg1, sg2 and services link up
 and your `/oper` password. It prints the `/oper` password at the end. Keep that folder private, and copy it to any other
 machine that runs a leaf.
 
+### Network settings (`.env`)
+
+Everything that names the network is in **`.env`**, and nothing in the `.conf` files needs editing:
+
+| Setting | Default | Used for |
+|---|---|---|
+| `NETWORK_NAME` | `GalaxyNet` | Network name everywhere: IRC, services, e-mails |
+| `NETWORK_DOMAIN` | `galaxynet.org` | The base for every default below |
+| `NETWORK_LOCATION` | `Singapore` | Server descriptions, /ADMIN |
+| `HUB_NAME`, `LEAF1_NAME`, `LEAF2_NAME` | `hub.`, `sg1.`, `sg2.` + domain | Server names |
+| `SERVICES_NAME` | `services.` + domain | Services server: `/msg NS@<this> AUTH …` |
+| `IRC_HOSTNAME` | `irc.` + domain | The address users connect to |
+| `HELP_CHANNEL`, `ABUSE_CHANNEL`, `OPER_CHANNEL` | `#Cservice`, `#Outerlimits`, `#opers` | Help channel, e-mail texts, oper auto-join |
+| `ADMIN_EMAIL`, `CLOAK_PREFIX`, `SERVICE_HOST` | `admin@` + domain, network name, domain | /ADMIN, hidden hosts, `NS!nickserv@<this>` |
+| `MAIL_FROM`, `CSERVICE_EMAIL`, `WEBSITE_URL`, `GUIDELINES_URL`, `BOTFLAG_URL` | `pulsar@`, `cservice@`, `www.`, `http://cservice.` + domain… | The e-mail templates |
+
+Leave a setting empty to use its default. After a change, run `docker compose up -d` to restart the containers with the
+new values. Passwords and keys don't depend on any of these names, so you don't need to run `setup.sh` again.
+
+How it works: the UnrealIRCd configs read the values with `@define $NAME environment("NAME")`. The Anope configs contain
+`{{NAME}}` placeholders, which `scripts/render-conf.sh` fills in when the container starts. Defaults for empty values
+come from `scripts/network-defaults.sh`. Don't use double quotes inside a value.
+
 ### Connect with mIRC
 
 `/server your.vm.address 6667`, or port `6697` with SSL ticked. You land on **sg1**. Port `6668` gives you **sg2**.
@@ -96,7 +119,7 @@ Set `MAIL_MODE` in `secrets/galaxynet.env`, then run `docker compose up -d`:
 | `file` | Mails are saved in the services container under `/opt/anope/data/outbox/` (handy to check the texts) |
 | `smtp` | Mails are sent through `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` (Gmail, SendGrid, your ISP, ...) |
 
-Set `MAIL_FROM` to an address on a domain you control, or receiving servers will likely mark the mail as spam.
+Set `MAIL_FROM` in `.env` to an address on a domain you control, or receiving servers will likely mark the mail as spam.
 
 ### Smoke test
 
@@ -198,21 +221,26 @@ Supporters must be registered with NS. They get a memo when someone names them, 
 
 ## Adding a leaf
 
-1. Copy `unrealircd/conf/leaf-sg2.conf` to `leaf-sg3.conf`. Change `me::name` to `sg3.galaxynet.org` and `me::sid` to a new unique value such as `004`.
+Every leaf uses the same `leaf.conf`. A container's `LEAF_NUMBER` decides its name (`LEAF<n>_NAME` in `.env`, or
+`sg<n>.<domain>`), its SID (`n+1`, so `004` for leaf 3) and its certificate (`secrets/tls/sg<n>.*`).
+
+1. Add `LEAF3_NAME=` to `.env` (leave it empty for `sg3.<domain>`).
 2. Create its certificate and add its fingerprint to `secrets/galaxynet.env`:
    ```sh
-   openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -days 3650 -subj /CN=sg3.galaxynet.org \
+   openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -days 3650 -subj /CN=sg3 \
      -keyout secrets/tls/sg3.key.pem -out secrets/tls/sg3.cert.pem
    echo "SG3_SPKIFP=$(openssl x509 -in secrets/tls/sg3.cert.pem -noout -pubkey | openssl pkey -pubin -outform DER \
      | openssl dgst -sha256 -binary | base64)" >> secrets/galaxynet.env
    ```
-3. In `hub.conf`, add `@define $SG3_SPKIFP environment("SG3_SPKIFP")` at the top, then add
-   `link sg3.galaxynet.org { incoming { mask *; } password $SG3_SPKIFP { spkifp; }; leaf *; class servers; }`.
-4. Add an `sg3` service to `docker-compose.yml`, copied from `sg2`, with `leaf-sg3.conf`, `TLS_NAME: sg3` and new ports.
-   Then run `docker compose up -d` (this restarts the hub with its new config).
+3. In `hub.conf`, copy the `LEAF2` lines for leaf 3. At the top add `@define $LEAF3_NAME environment("LEAF3_NAME")` and
+   `@define $SG3_SPKIFP environment("SG3_SPKIFP")`, then add
+   `link $LEAF3_NAME { incoming { mask *; } password $SG3_SPKIFP { spkifp; }; leaf *; class servers; }`.
+   Also add a default for `LEAF3_NAME` in `scripts/network-defaults.sh`, the same way as `LEAF2_NAME`.
+4. Add an `sg3` service to `docker-compose.yml`, copied from `sg2`, with `LEAF_NUMBER: 3` and new ports.
+   Then run `docker compose up -d`. This also restarts the hub with its new config.
 
-For a leaf on **another machine**, publish the hub's port 7000 (see the comment in the compose file). Set the leaf's
-`link::outgoing::hostname` to the hub's IP, and give the leaf a copy of `secrets/`.
+For a leaf on **another machine**: publish the hub's port 7000 (see the comment in the compose file), and set
+`HUB_ADDRESS` in the leaf's environment to the hub's IP or DNS name. Give the leaf a copy of `secrets/` and `.env`.
 
 ## Running without Docker
 
@@ -220,19 +248,27 @@ The same files work on a plain Linux box:
 
 1. Build UnrealIRCd 6 with `./Config` and Anope 2.0 with `./Config`. Before building Anope, copy `anope/modules/galaxynet.cpp`
    into `anope/modules/third/` and run `./extras`, then enable `m_ssl_openssl`. Services need TLS to link to the hub.
-2. For each server, copy `common.conf` plus `hub.conf` or `leaf-sgN.conf` (renamed to `unrealircd.conf`) into UnrealIRCd's `conf/`. Put that server's cert and key into `conf/tls/server.cert.pem` and `server.key.pem`.
-3. Load the variables into the environment before starting: `set -a; . secrets/galaxynet.env; set +a; ./unrealircd start`
-4. Copy `anope/conf/*.conf` into Anope's `conf/`. Copy `secrets/anope-secrets.conf` to `conf/secrets.conf` and set `uplink::host` to the hub's IP.
+2. For each server, copy `common.conf` plus `hub.conf` or `leaf.conf` (renamed to `unrealircd.conf`) into UnrealIRCd's
+   `conf/`. Put that server's cert and key into `conf/tls/server.cert.pem` and `server.key.pem`.
+3. Load the settings into the environment before starting. A leaf also needs `LEAF_NUMBER`, `LEAF_NAME`, `LEAF_SID`
+   and `HUB_ADDRESS`, which `unrealircd/entrypoint.sh` works out in Docker:
+   `set -a; . ./.env; . secrets/galaxynet.env; . scripts/network-defaults.sh; set +a; ./unrealircd start`
+4. Copy `anope/conf/*.conf` into Anope's `conf/`, then fill in the placeholders with the same environment, plus
+   `MAIL_ENABLED=yes` or `no`: `scripts/render-conf.sh conf/*.conf`. Copy `secrets/anope-secrets.conf` to
+   `conf/secrets.conf` and set `uplink::host` to the hub's IP.
 5. Several servers on one machine need different client ports in each `listen` block.
 
 ## Files
 
 ```
+.env                          network name, domain, server names, channels, e-mail addresses
 setup.sh                      secrets generator (run once)
 docker-compose.yml            hub + sg1 + sg2 + services (+ test profile)
-unrealircd/conf/common.conf   shared by all servers: network name, opers, ulines, aliases, cloaking
+scripts/network-defaults.sh   defaults for empty .env values
+scripts/render-conf.sh        fills {{NAME}} placeholders in the Anope configs
+unrealircd/conf/common.conf   shared by all servers: opers, ulines, aliases, cloaking
 unrealircd/conf/hub.conf      the hub
-unrealircd/conf/leaf-sg*.conf the leaves
+unrealircd/conf/leaf.conf     every leaf (LEAF_NUMBER picks name, SID and certificate)
 anope/modules/galaxynet.cpp   custom module: NS REGISTER, Q ACCESS/OPME/AOP/..., NOVA
 anope/conf/galaxynet.conf     the GalaxyNet command map (Q/NS/MS/NOVA -> Anope) and the registration mail texts
 anope/sendmail.sh             delivers Anope's mail (MAIL_MODE file / smtp)
