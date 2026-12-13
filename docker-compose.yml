@@ -82,6 +82,23 @@ services:
       - services-data:/opt/anope/data
 
   # docker compose --profile test run --rm test     (smoke + edge tests)
+
+  # Mailpit: a local SMTP server that catches every e-mail services send, with a
+  # web inbox. For testing the mail texts and delivery without a real provider:
+  #   secrets/galaxynet.env: MAIL_MODE=smtp SMTP_HOST=mailpit SMTP_PORT=1025 SMTP_TLS=off
+  #   docker compose --profile mail up -d mailpit && docker compose up -d services
+  #   inbox: http://127.0.0.1:8025 (MAILPIT_UI_PORT)
+  mailpit:
+    image: ${MAILPIT_IMAGE:-axllent/mailpit:latest}
+    profiles: [mail]
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: 5000
+      MP_SMTP_AUTH_ACCEPT_ANY: 1          # accept any SMTP_USER / SMTP_PASSWORD, or none
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports:
+      - "${MAILPIT_UI_PORT:-127.0.0.1:8025}:8025"
+    networks: [galaxynet]
   test:
     profiles: [test]
     image: galaxynet/smoketest

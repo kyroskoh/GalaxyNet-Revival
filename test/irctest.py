@@ -158,6 +158,26 @@ def hub_refuses_clients():
         check(f"hub server port {port} does not register a client", not welcomed)
 
 
+def wait_for_services(secs=180):
+    """waits until NS answers on both test servers (services linked, leaves linked)"""
+    end = time.time() + secs
+    for where in [args.leaf, args.hub]:
+        while True:
+            try:
+                c = Client("wait" + RUN[-3:] + str(int(time.time()) % 1000), where)
+                c.msg("NS", "HELP")
+                ok = any(re.match(r":NS!\S+ NOTICE ", l) for l in c.drain(3))
+                c.send("QUIT")
+                if ok:
+                    break
+            except OSError:
+                pass
+            if time.time() > end:
+                check(f"services answer on {where}", False)
+                return
+            time.sleep(3)
+
+
 def oper_login():
     """Services Root logs in (registering the nick if needed), /opers over TLS,
     and lifts the services session limit for the test's IP. Returns the client."""

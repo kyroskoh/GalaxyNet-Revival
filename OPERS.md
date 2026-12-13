@@ -181,7 +181,15 @@ Register your nick with NS, `AUTH`, then `/oper`.
 | Suspend / unsuspend a channel | `/msg Q SET #chan SUSPEND reason` &nbsp; `/msg Q SET #chan UNSUSPEND` |
 | Services operator commands | `/msg OS HELP` (AKILL, SESSION, EXCEPTION, NEWS, JUPE, SERVER, ...) |
 | Announce to everyone | `/msg Global GLOBAL message` |
+| Nick applications to never expire | `/msg NS PERM LIST` (pending applications and permanent nicks) |
+| Approve / reject one | `/msg NS PERM APPROVE nick [note]` &nbsp; `/msg NS PERM REJECT nick reason` (the user gets a memo) |
+| Make any nick permanent, or normal again | `/msg NS PERM ADD nick [reason]` &nbsp; `/msg NS PERM DEL nick [reason]` |
 | Raise the per-IP connection limit, e.g. for a school's NAT | `/msg OS EXCEPTION ADD +30d 203.0.113.7 20 school lab` |
+
+Registered nicks expire when nobody has logged in to them for `NICK_EXPIRE` (90 days). Only **network admins**
+(Services Administrator) and Services Root may keep a nick forever with `NS PERM`; hub admins, server admins and
+helpers may not. New applications are announced in the oper channel. `PERM DEL` gives the nick a fresh expiry period,
+so it does not vanish at the next check.
 
 Services rights come from the roles above (`scripts/oper.sh`). The services oper types are in
 `anope/conf/services.conf`: Helper, Services Operator, Services Administrator, Services Root.
@@ -193,6 +201,8 @@ Services rights come from the roles above (`scripts/oper.sh`). The services oper
 | `test/smoke_test.py`, `test/edge_test.py` | users, channels, services | `docker compose --profile test run --rm test` |
 | `test/link_test.py` | linking rights on the default network, services unlink, OS JUPE | see the README |
 | `test/multihub_test.sh` | two hubs and three leaves: hub choice by region and ping, failover, return to the core, services failover, emergency leaf links, hub admin / server admin / helper rights, WALLOPS, turning a leaf into a hub | `./test/multihub_test.sh` |
+| `test/perm_test.sh` | nick expiry and `NS PERM`: applications, approve/reject, ADD/DEL, who may decide, nicks really expiring | `./test/perm_test.sh` |
+| `test/mail_test.sh` | mail through the bundled Mailpit inbox | `./test/mail_test.sh` |
 | `test/policy_test.sh` | `OS SERVER`: deny and allow lists, modes, wildcards, expiry, REQUIREOPER, flood detection, restarts | `./test/policy_test.sh` |
 
 `multihub_test.sh` and `policy_test.sh` replace the running stack with a test layout (`policy_test.sh` also starts

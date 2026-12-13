@@ -61,6 +61,8 @@ OPER_NICK_PASS=
 #   off  : no mail, the password is shown on IRC
 #   file : mails are saved in the services container under /opt/anope/data/outbox/
 #   smtp : sent through the SMTP server below
+# To test with the bundled Mailpit inbox (docker compose --profile mail up -d mailpit):
+#   MAIL_MODE=smtp  SMTP_HOST=mailpit  SMTP_PORT=1025  SMTP_TLS=off
 MAIL_MODE=off
 SMTP_HOST=
 SMTP_PORT=587

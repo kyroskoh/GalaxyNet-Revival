@@ -47,6 +47,20 @@ put that line in *Perform* so it runs on every connect.
 
 If you are not logged in within a minute, services change the nick of anyone using your registered nick.
 
+### Keeping your nick
+
+A registered nick is **removed when nobody has logged in to it (AUTH) for 90 days**. Logging in once restarts the 90
+days, and so does staying connected while logged in. `/msg NS PERM STATUS` shows when each of your nicks expires.
+
+In special cases a nick can be kept forever: for example, you run a well-known channel or service, or you will be away
+for a long time. Apply, and say why; the network admins decide case by case, and you get a memo with the answer:
+
+```
+/msg NS PERM APPLY I founded #Singapore in 2003 and will be overseas for a year
+/msg NS PERM STATUS          (pending, or when your nicks expire)
+/msg NS PERM CANCEL          (withdraw it)
+```
+
 ## Memos (MS)
 
 Leave a note for someone who is offline. They see it when they next log in.

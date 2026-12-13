@@ -82,6 +82,7 @@ Everything that names the network is in **`.env`**, and nothing in the `.conf` f
 | `SERVER_<ID>_NAME`, `_ADDRESS`, `_REGION` | `<id>.` + domain, `<id>`, none | Per server: name, how to reach it, region ([server owners guide](docs/SERVER-OWNERS.md)) |
 | `SERVICES_HUBS` | all hubs | Hubs services may link to, in order |
 | `LINK_*` | | Automatic linking and optimisation ([OPERS.md](OPERS.md#linking-hubs-leaves-and-linkd)) |
+| `NICK_EXPIRE`, `EXPIRE_CHECK_INTERVAL` | `90d`, `30m` | A nick is removed when nobody has logged in to it for this long (`NS PERM` keeps one forever) |
 | `SERVERPOLICY_*` | | Flood/bot detection and server policy timers ([OPERS.md](OPERS.md#server-policy-which-servers-may-join)) |
 | `SERVICES_NAME` | `services.` + domain | Services server: `/msg NS@<this> AUTH …` |
 | `IRC_HOSTNAME` | `irc.` + domain | The address users connect to |
@@ -189,6 +190,47 @@ Set `MAIL_MODE` in `secrets/galaxynet.env`, then run `docker compose up -d`:
 
 Set `MAIL_FROM` in `.env` to an address on a domain you control, or receiving servers will likely mark the mail as spam.
 
+#### Testing mail with the bundled Mailpit inbox
+
+[Mailpit](https://mailpit.axllent.org) is a local SMTP server that **catches** every mail services send and shows it
+in a web inbox: nothing reaches real people, and no account is needed. It is in `docker-compose.yml` under the `mail`
+profile.
+
+```sh
+# secrets/galaxynet.env
+MAIL_MODE=smtp
+SMTP_HOST=mailpit
+SMTP_PORT=1025
+SMTP_TLS=off
+SMTP_USER=
+SMTP_PASSWORD=
+```
+
+```sh
+docker compose --profile mail up -d mailpit
+docker compose up -d services
+# register a nick on IRC, then open http://127.0.0.1:8025 (MAILPIT_UI_PORT in .env)
+```
+
+`./test/mail_test.sh` does this for you, without touching your settings: it starts Mailpit, points services at it,
+registers a nick, reads the password out of the received mail, logs in with it, and checks that memos are forwarded
+by mail. Your own mail settings are back when it ends.
+
+#### Sending real mail
+
+For mail that reaches real inboxes, use an SMTP relay with a free plan, for example:
+
+| Provider | Free plan (check their site, it changes) |
+|---|---|
+| Brevo | 300 mails a day, no credit card |
+| SMTP2GO | 1,000 mails a month, at most 200 a day |
+| Your ISP's or Google Workspace's SMTP | depends on the account |
+
+Create an account, verify the domain of `MAIL_FROM` (the provider gives you SPF and DKIM DNS records), create an SMTP
+login, and copy the host, port (usually 587), login and key from the provider's SMTP settings page into
+`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASSWORD`, with `SMTP_TLS=on`. Then `docker compose up -d services`
+and register a test nick with your own address.
+
 ### Smoke test
 
 ```sh
@@ -213,6 +255,8 @@ docker compose run --rm --entrypoint python3 test /test/link_test.py \
   --oper-pass "$OPER_PASSWORD" --leaf1-pass "$SERVER_SG1_ADMIN_PASSWORD" --services-root "$OPER_NICK:<its NS password>"
 ./test/multihub_test.sh     # adds a second hub and a third leaf for the test, needs ./setup.sh first
 ./test/policy_test.sh       # OS SERVER; starts services with an EMPTY database
+./test/perm_test.sh         # nick expiry (2-minute test timer) and NS PERM; EMPTY services database too
+./test/mail_test.sh         # mail through the bundled Mailpit inbox
 ```
 
 `multihub_test.sh` and `policy_test.sh` replace the running stack with their own layout, so use a test machine.
@@ -230,6 +274,9 @@ docker compose run --rm --entrypoint python3 test /test/link_test.py \
   the core hub goes down, services included; everything moves back when it returns; emergency leaf-to-leaf links by a
   network admin only (a server admin is refused), undone by linkd once the hubs are back; hub admin scope, helper
   rights, WALLOPS from a helper; turning a leaf into a hub with `reload.sh`, without restarts.
+* Nick expiry (`perm_test.sh`, 54 checks): with a 2-minute test expiry, a nick nobody logged in to was removed, while
+  an approved nick, a nick added by a network admin and a nick that stayed logged in were kept; applying, cancelling,
+  rejecting with a reason and approving, with memos to the user; hub admins and ordinary users refused.
 * Server policy (`policy_test.sh`, 44 checks): deny and allow lists, OPEN and ALLOWLIST modes, a deny beating an allow,
   wildcards and lists, expiry, REQUIREOPER, automatic flood denial, and the lists surviving a services restart.
 * All three certificate modes were tested on the full stack:
@@ -256,6 +303,8 @@ docker compose run --rm --entrypoint python3 test /test/link_test.py \
 | `PASS <old> <new>` | Changes your password |
 | `REMOVE <nick> <password>` | Takes your nick back from whoever is using it |
 | `UNREGISTER` | Drops your registration |
+| `PERM APPLY <reason>` · `PERM STATUS` · `PERM CANCEL` | A nick is removed after `NICK_EXPIRE` (90 days) without anyone logging in to it. Apply for it to never expire; network admins decide case by case. `STATUS` shows when your nicks expire |
+| `PERM LIST` · `APPROVE <nick> [note]` · `REJECT <nick> <reason>` · `ADD <nick> [reason]` · `DEL <nick> [reason]` | Network admins: applications, and nicks that never expire |
 | `VERSION` | Shows the services version (Pulsar v2.5) |
 
 ### Q – Channel Services (you need at least the listed level)
@@ -383,6 +432,8 @@ test/irctest.py               small IRC client shared by both tests
 test/link_test.py             who may link / unlink servers and services
 test/multihub_test.sh         two hubs, three leaves: linkd, failover, roles, WALLOPS, leaf -> hub
 test/policy_test.sh           OS SERVER allow / deny policy
+test/perm_test.sh             nick expiry and NS PERM
+test/mail_test.sh             mail sending and receiving through Mailpit
 OPERS.md                      oper guide
 docs/                         guides for users, channel owners and server owners
 ```
