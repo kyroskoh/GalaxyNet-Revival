@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.0 – 2026-12-13
+
+Q's channel settings and the channel registration letter, based on the 2010 Cservice mails.
+
+### Added
+- **Channel registration letter.** `NOVA APPROVE` e-mails the owner "Channel registration for #chan has been
+  completed", with *The GalaxyNet Cservice Quick Start Guide for New Channel Owners* enclosed
+  (`chanreg_subject` / `chanreg_message` in `galaxynet.conf`). New placeholders: `%c` channel, `%Q` Q's nick,
+  `%W` `website_url`, `%M` `cservice_email`.
+- **`/msg Q SET <#chan> <setting>`** is now a real command, with the GalaxyNet setting names:
+  `CHANINFO`, `DEFMODE`, `DEFTOPIC`, `NOOP`, `STRICTMODE`, `STRICTOPS`, `STRICTTOPIC`, `CHANNOTELVL`, `NOCHANNOTES`.
+  The old names `INFO`, `MODES` and `TOPIC` still work. `/msg Q HELP SET` shows the settings table from the guide, and
+  `HELP SET <setting>` explains each one.
+- **NOOP**: nobody keeps ops. Existing ops are removed, and OPME, OP, auto-op and ops given by hand are refused or reverted.
+- **STRICTMODE OFF**: stops enforcing DEFMODE. Previously STRICTMODE mapped to KEEPMODES.
+- **`/msg Q STATUS #chan`** (level 400) shows Owner, ChanInfo, DefMode, DefTopic, StrictMode, StrictOps,
+  StrictTopic, NoOp and ChanNoteLvl.
+- **`/msg Q CHANNOTELVL #chan <level>`**: a 499-level command. The level cannot be set under 100.
+- **`/msg Q HELP COMMANDS`** lists every Q command.
+- Edge tests for all of the above (175 checks).
+
+
 ## 0.2.1 – 2026-12-13
 
 ### Added

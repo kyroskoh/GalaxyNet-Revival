@@ -18,7 +18,11 @@
  *   galaxynet/deopnu      Q DEOPNU <#chan>
  *   galaxynet/cycle       Q CYCLE <#chan>
  *   galaxynet/clear*      Q CLEAR / CLEARBANS / CLEAROPS / CLEARVOICE <#chan>
- *   (hook)                MS NOTE #chan obeys Q's CHANNOTELVL / NOCHANNOTES
+ *   galaxynet/set         Q SET <#chan> CHANINFO|DEFMODE|DEFTOPIC|NOOP|STRICTMODE|STRICTOPS|STRICTTOPIC|CHANNOTELVL|NOCHANNOTES
+ *   galaxynet/status      Q STATUS <#chan>
+ *   galaxynet/channotelvl Q CHANNOTELVL <#chan> <level>
+ *   (hooks)               MS NOTE #chan obeys CHANNOTELVL / NOCHANNOTES; NOOP keeps everyone deopped
+ *   (mail)                NS REGISTER and NOVA APPROVE send the galaxynet.conf mail templates
  *   galaxynet/chansup     Q CHANSUP <ON|OFF>
  *   galaxynet/nova        NOVA REGISTER / LIST / APPROVE / REJECT / STATUS
  *
@@ -27,6 +31,7 @@
 
 #include "module.h"
 #include "modules/pseudoclients/memoserv.h"
+#include "modules/cs_mode.h"
 
 static const int Q_OWNER_LEVEL = 500;
 
@@ -91,6 +96,64 @@ static Anope::string WordListSet(const Anope::string &list, const Anope::string 
 	return out;
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Mail templates (galaxynet.conf: auth_*, welcome_*, chanreg_*)       */
+/*   %n nick  %p password  %e e-mail  %c channel  %N network name      */
+/*   %S NS's nick  %Q Q's nick  %H services server                    */
+/*   %G guidelines_url  %B botflag_url  %W website_url  %M cservice_email */
+/* Anope strips leading spaces from config lines, so a line may start */
+/* with '|' to keep its indentation: the '|' itself is removed.       */
+/* ------------------------------------------------------------------ */
+
+static Anope::string Fill(Configuration::Block *conf, const Anope::string &raw, NickCore *nc, const Anope::string &pass, const Anope::string &chan)
+{
+	Anope::string text, out;
+	for (size_t i = 0; i < raw.length(); ++i)
+		if (!(raw[i] == '|' && (i == 0 || raw[i - 1] == '\n')))
+			text += raw[i];
+
+	for (size_t i = 0; i < text.length(); ++i)
+	{
+		if (text[i] != '%' || i + 1 == text.length())
+		{
+			out += text[i];
+			continue;
+		}
+		switch (text[++i])
+		{
+			case 'n': out += nc->display; break;
+			case 'p': out += pass; break;
+			case 'e': out += nc->email; break;
+			case 'c': out += chan; break;
+			case 'N': out += Config->GetBlock("networkinfo")->Get<const Anope::string>("networkname"); break;
+			case 'S': out += Config->GetModule("nickserv")->Get<const Anope::string>("client"); break;
+			case 'Q': out += Config->GetModule("chanserv")->Get<const Anope::string>("client"); break;
+			case 'H': out += Me->GetName(); break;
+			case 'G': out += conf->Get<const Anope::string>("guidelines_url"); break;
+			case 'B': out += conf->Get<const Anope::string>("botflag_url"); break;
+			case 'W': out += conf->Get<const Anope::string>("website_url"); break;
+			case 'M': out += conf->Get<const Anope::string>("cservice_email"); break;
+			case '%': out += '%'; break;
+			default: out += '%'; out += text[i];
+		}
+	}
+	return out;
+}
+
+/* Sends template <which>_subject / <which>_message; false if mail is off or the template is empty */
+static bool SendTemplate(Module *me, const Anope::string &which, NickCore *nc, const Anope::string &pass, const Anope::string &chan = "")
+{
+	if (!Config->GetBlock("mail")->Get<bool>("usemail"))
+		return false;
+	Configuration::Block *conf = Config->GetModule(me);
+	const Anope::string &subject = conf->Get<const Anope::string>(which + "_subject");
+	const Anope::string &message = conf->Get<const Anope::string>(which + "_message");
+	if (subject.empty() || message.empty())
+		return false;
+	return Mail::Send(nc, Fill(conf, subject, nc, pass, chan), Fill(conf, message, nc, pass, chan));
+}
+
 /* ------------------------------------------------------------------ */
 /* Extension items (saved in the services database)                   */
 /* ------------------------------------------------------------------ */
@@ -101,10 +164,16 @@ struct GalaxyExt
 	SerializableExtensibleItem<Anope::string> avoice;   /* ChannelInfo: accounts with auto-voice*/
 	SerializableExtensibleItem<Anope::string> novaapp;  /* NickCore: pending NOVA application   */
 	SerializableExtensibleItem<bool> nochansup;         /* NickCore: CHANSUP OFF                */
+	SerializableExtensibleItem<bool> noop;              /* ChannelInfo: SET NOOP ON             */
+	SerializableExtensibleItem<bool> loosemode;         /* ChannelInfo: SET STRICTMODE OFF      */
+	SerializableExtensibleItem<Anope::string> defmode;  /* ChannelInfo: SET DEFMODE             */
+	SerializableExtensibleItem<int> notelvl;            /* ChannelInfo: CHANNOTELVL before NOCHANNOTES ON */
 
 	GalaxyExt(Module *m)
 		: aop(m, "GALAXY_AOP"), avoice(m, "GALAXY_AVOICE"),
-		  novaapp(m, "GALAXY_NOVA_APP"), nochansup(m, "GALAXY_NOCHANSUP") { }
+		  novaapp(m, "GALAXY_NOVA_APP"), nochansup(m, "GALAXY_NOCHANSUP"),
+		  noop(m, "GALAXY_NOOP"), loosemode(m, "GALAXY_LOOSEMODE"), defmode(m, "GALAXY_DEFMODE"),
+		  notelvl(m, "GALAXY_NOTELVL") { }
 };
 
 static GalaxyExt *ext = NULL;
@@ -136,51 +205,6 @@ class CommandGalaxyVersion : public Command
 
 class CommandGalaxyRegister : public Command
 {
-	/* Fills in a mail template from galaxynet.conf:
-	 *   %n nick  %p password  %e e-mail  %N network name
-	 *   %S NS's nick  %H services server  %G guidelines_url  %B botflag_url
-	 * Anope strips leading spaces from config lines, so a line may start
-	 * with '|' to keep its indentation: the '|' itself is removed. */
-	static Anope::string Fill(Configuration::Block *conf, const Anope::string &raw, NickCore *nc, BotInfo *svc, const Anope::string &pass)
-	{
-		Anope::string text, out;
-		for (size_t i = 0; i < raw.length(); ++i)
-			if (!(raw[i] == '|' && (i == 0 || raw[i - 1] == '\n')))
-				text += raw[i];
-
-		for (size_t i = 0; i < text.length(); ++i)
-		{
-			if (text[i] != '%' || i + 1 == text.length())
-			{
-				out += text[i];
-				continue;
-			}
-			switch (text[++i])
-			{
-				case 'n': out += nc->display; break;
-				case 'p': out += pass; break;
-				case 'e': out += nc->email; break;
-				case 'N': out += Config->GetBlock("networkinfo")->Get<const Anope::string>("networkname"); break;
-				case 'S': out += svc->nick; break;
-				case 'H': out += Me->GetName(); break;
-				case 'G': out += conf->Get<const Anope::string>("guidelines_url"); break;
-				case 'B': out += conf->Get<const Anope::string>("botflag_url"); break;
-				case '%': out += '%'; break;
-				default: out += '%'; out += text[i];
-			}
-		}
-		return out;
-	}
-
-	static bool SendTemplate(Configuration::Block *conf, const Anope::string &which, NickCore *nc, BotInfo *svc, const Anope::string &pass)
-	{
-		const Anope::string &subject = conf->Get<const Anope::string>(which + "_subject");
-		const Anope::string &message = conf->Get<const Anope::string>(which + "_message");
-		if (subject.empty() || message.empty())
-			return false;
-		return Mail::Send(nc, Fill(conf, subject, nc, svc, pass), Fill(conf, message, nc, svc, pass));
-	}
-
  public:
 	CommandGalaxyRegister(Module *c) : Command(c, "galaxynet/register", 1, 1)
 	{
@@ -231,13 +255,9 @@ class CommandGalaxyRegister : public Command
 
 		/* GalaxyNet sent two mails: the AUTH password, then a welcome. Both
 		 * texts are templates in galaxynet.conf (auth_*, welcome_*). */
-		bool mailed = false;
-		if (Config->GetBlock("mail")->Get<bool>("usemail"))
-		{
-			mailed = SendTemplate(conf, "auth", na->nc, source.service, pass);
-			if (mailed)
-				SendTemplate(conf, "welcome", na->nc, source.service, pass);
-		}
+		bool mailed = SendTemplate(this->owner, "auth", na->nc, pass);
+		if (mailed)
+			SendTemplate(this->owner, "welcome", na->nc, pass);
 
 		if (mailed)
 			source.Reply(_("Your password has been sent to \002%s\002."), email.c_str());
@@ -352,6 +372,12 @@ class CommandGalaxyOpme : public Command
 			{
 				if (!params.empty())
 					source.Reply(_("You are not on \002%s\002."), c->name.c_str());
+				continue;
+			}
+			if (!deop && ext->noop.HasExt(c->ci))
+			{
+				if (!params.empty())
+					source.Reply(_("\002%s\002 is set to NOOP: nobody may be opped."), c->name.c_str());
 				continue;
 			}
 			if (!deop && !HasPriv(source, c->ci, "OPME"))
@@ -509,7 +535,7 @@ class CommandGalaxyAutoMode : public Command
 			na->nc->display.c_str(), ci->name.c_str(), on ? "ON" : "OFF");
 
 		/* Apply right away if they are in the channel */
-		if (on && ci->c)
+		if (on && ci->c && !(ext->noop.HasExt(ci) && !voice))
 			for (Channel::ChanUserList::iterator it = ci->c->users.begin(); it != ci->c->users.end(); ++it)
 				if (it->first->Account() == na->nc)
 					ci->c->SetMode(ci->WhoSends(), voice ? "VOICE" : "OP", it->first->GetUID());
@@ -930,6 +956,7 @@ class CommandGalaxyNova : public Command
 				c->CheckModes();
 
 			Log(LOG_ADMIN, source, this) << "APPROVE " << params[1] << " for " << nc->display;
+			SendTemplate(this->owner, "chanreg", nc, "", ci->name);
 			Notify(nc->display, source.service->nick, "Congratulations! Your channel " + params[1] + " has been registered. You are now its owner (level 500) on Q.");
 			source.Reply(_("Channel \002%s\002 registered to \002%s\002."), params[1].c_str(), nc->display.c_str());
 		}
@@ -952,6 +979,330 @@ class CommandGalaxyNova : public Command
 	}
 };
 
+
+/* ------------------------------------------------------------------ */
+/* Q CHANNOTELVL <#chan> <level>  (499; who may MS NOTE the channel)  */
+/* ------------------------------------------------------------------ */
+
+static bool SetNoteLevel(CommandSource &source, ChannelInfo *ci, const Anope::string &value)
+{
+	int lvl = 0;
+	try { lvl = convertTo<int>(value); } catch (const ConvertException &) { }
+	if (lvl < 100 || lvl > Q_OWNER_LEVEL)
+	{
+		source.Reply(_("The channel note level must be between 100 and %d."), Q_OWNER_LEVEL);
+		return false;
+	}
+	ci->SetLevel("MEMO", lvl);
+	ext->notelvl.Unset(ci);
+	source.Reply(_("Channel notes on \002%s\002 can now be sent by level \002%d\002 and up."), ci->name.c_str(), lvl);
+	return true;
+}
+
+class CommandGalaxyChanNoteLvl : public Command
+{
+ public:
+	CommandGalaxyChanNoteLvl(Module *c) : Command(c, "galaxynet/channotelvl", 2, 2)
+	{
+		this->SetDesc(_("Sets who may send channel notes (MS NOTE #chan)"));
+		this->SetSyntax(_("\037#channel\037 \037level\037"));
+	}
+
+	void Execute(CommandSource &source, const std::vector<Anope::string> &params) anope_override
+	{
+		ChannelInfo *ci = ChannelInfo::Find(params[0]);
+		if (!ci)
+			source.Reply(CHAN_X_NOT_REGISTERED, params[0].c_str());
+		else if (!HasPriv(source, ci, "Q_CHANNOTELVL"))
+			source.Reply(ACCESS_DENIED);
+		else
+			SetNoteLevel(source, ci, params[1]);
+	}
+
+	bool OnHelp(CommandSource &source, const Anope::string &) anope_override
+	{
+		this->SendSyntax(source);
+		source.Reply(" ");
+		source.Reply(_("/MSG MS NOTE #channel <message> sends a note to all access\n"
+			"holders of a channel. CHANNOTELVL sets the access level needed\n"
+			"to send one. This is a 499 level command, and the level cannot\n"
+			"be set under 100."));
+		return true;
+	}
+};
+
+/* ------------------------------------------------------------------ */
+/* Q SET <#chan> <setting> [value]                                    */
+/* ------------------------------------------------------------------ */
+
+class CommandGalaxySet : public Command
+{
+	static bool OnOff(CommandSource &source, const Anope::string &v, bool &on)
+	{
+		if (v.equals_ci("ON"))
+			on = true;
+		else if (v.equals_ci("OFF"))
+			on = false;
+		else
+		{
+			source.Reply(_("Please use ON or OFF."));
+			return false;
+		}
+		return true;
+	}
+
+	static Anope::string DefMode(ChannelInfo *ci)
+	{
+		Anope::string *m = ext->defmode.Get(ci);
+		return m ? *m : Config->GetModule("chanserv")->Get<const Anope::string>("mlock", "+nt");
+	}
+
+ public:
+	CommandGalaxySet(Module *c) : Command(c, "galaxynet/set", 2, 3)
+	{
+		this->SetDesc(_("Changes the channel's settings"));
+		this->SetSyntax(_("\037#channel\037 \037setting\037 [\037value\037]"));
+	}
+
+	void Execute(CommandSource &source, const std::vector<Anope::string> &params) anope_override
+	{
+		ChannelInfo *ci = ChannelInfo::Find(params[0]);
+		if (!ci)
+		{
+			source.Reply(CHAN_X_NOT_REGISTERED, params[0].c_str());
+			return;
+		}
+		Anope::string opt = params[1].upper(), val = params.size() > 2 ? params[2] : "";
+		const Anope::string &chan = ci->name;
+
+		/* Staff only, checked by the commands themselves */
+		if (opt == "SUSPEND")
+		{
+			Command::Run(source, "SUSPEND " + chan + (val.empty() ? "" : " " + val));
+			return;
+		}
+		if (opt == "UNSUSPEND")
+		{
+			Command::Run(source, "UNSUSPEND " + chan);
+			return;
+		}
+
+		if (opt == "CHANNOTELVL")
+		{
+			if (!HasPriv(source, ci, "Q_CHANNOTELVL"))
+				source.Reply(ACCESS_DENIED);
+			else
+				SetNoteLevel(source, ci, val);
+			return;
+		}
+
+		if (!HasPriv(source, ci, "SET"))
+		{
+			source.Reply(ACCESS_DENIED);
+			return;
+		}
+
+		bool on = false;
+		if (opt == "CHANINFO" || opt == "INFO")
+			Command::Run(source, "SET DESC " + chan + (val.empty() ? "" : " " + val));
+		else if (opt == "DEFTOPIC" || opt == "TOPIC")
+			Command::Run(source, "TOPIC " + chan + " SET " + val);
+		else if (opt == "DEFMODE" || opt == "MODES")
+		{
+			if (val.empty() || (val[0] != '+' && val[0] != '-'))
+			{
+				source.Reply(_("Syntax: SET %s DEFMODE +modes  (for example +tn)"), chan.c_str());
+				return;
+			}
+			ext->defmode.Set(ci, val);
+			if (ext->loosemode.HasExt(ci))
+				Command::Run(source, "MODE " + chan + " SET " + val);
+			else
+				Command::Run(source, "MODE " + chan + " LOCK SET " + val);
+		}
+		else if (opt == "STRICTMODE")
+		{
+			if (!OnOff(source, val, on))
+				return;
+			if (on)
+			{
+				ext->loosemode.Unset(ci);
+				Command::Run(source, "MODE " + chan + " LOCK SET " + DefMode(ci));
+			}
+			else
+			{
+				ext->loosemode.Set(ci, true);
+				ModeLocks *ml = ci->GetExt<ModeLocks>("modelocks");
+				if (ml)
+					ml->ClearMLock();
+			}
+			source.Reply(_("StrictMode for \002%s\002 is now \002%s\002."), chan.c_str(), on ? "ON" : "OFF");
+		}
+		else if (opt == "STRICTOPS")
+		{
+			if (OnOff(source, val, on))
+				Command::Run(source, "SET SECUREOPS " + chan + (on ? " ON" : " OFF"));
+		}
+		else if (opt == "STRICTTOPIC")
+		{
+			if (OnOff(source, val, on))
+				Command::Run(source, "TOPIC " + chan + (on ? " LOCK" : " UNLOCK"));
+		}
+		else if (opt == "NOOP")
+		{
+			if (!OnOff(source, val, on))
+				return;
+			if (on)
+			{
+				ext->noop.Set(ci, true);
+				if (ci->c)
+				{
+					std::vector<User *> ops;
+					for (Channel::ChanUserList::iterator it = ci->c->users.begin(); it != ci->c->users.end(); ++it)
+						if (!it->first->server->IsULined() && ci->c->HasUserStatus(it->first, "OP"))
+							ops.push_back(it->first);
+					for (unsigned i = 0; i < ops.size(); ++i)
+						ci->c->RemoveMode(ci->WhoSends(), "OP", ops[i]->GetUID());
+				}
+			}
+			else
+				ext->noop.Unset(ci);
+			source.Reply(_("NoOp for \002%s\002 is now \002%s\002."), chan.c_str(), on ? "ON" : "OFF");
+		}
+		else if (opt == "NOCHANNOTES")
+		{
+			if (!OnOff(source, val, on))
+				return;
+			if (on)
+			{
+				if (ci->GetLevel("MEMO") != ACCESS_INVALID)
+					ext->notelvl.Set(ci, ci->GetLevel("MEMO"));
+				ci->SetLevel("MEMO", ACCESS_INVALID);
+				source.Reply(_("Channel notes on \002%s\002 are now \002disabled\002."), chan.c_str());
+			}
+			else
+			{
+				int *old = ext->notelvl.Get(ci);
+				ci->SetLevel("MEMO", old ? *old : 100);
+				ext->notelvl.Unset(ci);
+				source.Reply(_("Channel notes on \002%s\002 can be sent by level \002%d\002 and up."), chan.c_str(), ci->GetLevel("MEMO"));
+			}
+		}
+		else
+			source.Reply(_("Unknown setting \002%s\002. Type /msg %s HELP SET for the list."), opt.c_str(), source.service->nick.c_str());
+	}
+
+	bool OnHelp(CommandSource &source, const Anope::string &sub) anope_override
+	{
+		const Anope::string s = sub.upper();
+		const char *q = source.service->nick.c_str();
+		if (s == "CHANINFO" || s == "INFO")
+			source.Reply(_("Syntax: /MSG %s SET <channel> CHANINFO <text>\n \n"
+				"Sets the description of the channel, shown by CHANINFO."), q);
+		else if (s == "DEFMODE" || s == "MODES")
+			source.Reply(_("Syntax: /MSG %s SET <channel> DEFMODE <+modes>\n \n"
+				"Sets the channel's default modes. A new channel starts with +tn.\n"
+				"With STRICTMODE ON, %s keeps these modes set at all times."), q, q);
+		else if (s == "DEFTOPIC" || s == "TOPIC")
+			source.Reply(_("Syntax: /MSG %s SET <channel> DEFTOPIC <topic>\n \n"
+				"Sets the channel's default topic. Turn STRICTTOPIC ON to make\n"
+				"it stay the same all the time."), q);
+		else if (s == "NOOP")
+			source.Reply(_("Syntax: /MSG %s SET <channel> NOOP ON|OFF\n \n"
+				"With NOOP ON nobody may be opped in the channel: %s removes\n"
+				"every op straight away."), q, q);
+		else if (s == "STRICTMODE")
+			source.Reply(_("Syntax: /MSG %s SET <channel> STRICTMODE ON|OFF\n \n"
+				"With STRICTMODE ON (the default) the DEFMODE modes are enforced;\n"
+				"anyone who changes them is reverted. OFF lets ops change modes freely."), q);
+		else if (s == "STRICTOPS")
+			source.Reply(_("Syntax: /MSG %s SET <channel> STRICTOPS ON|OFF\n \n"
+				"STRICTOPS makes sure only users added to %s can be opped. If a\n"
+				"channel operator ops anyone without access, %s deops them\n"
+				"immediately. This helps a lot against channel takeovers."), q, q, q);
+		else if (s == "STRICTTOPIC")
+			source.Reply(_("Syntax: /MSG %s SET <channel> STRICTTOPIC ON|OFF\n \n"
+				"With STRICTTOPIC ON the topic set with DEFTOPIC stays the same\n"
+				"all the time; other topic changes are reverted."), q);
+		else if (s == "CHANNOTELVL")
+			source.Reply(_("Syntax: /MSG %s SET <channel> CHANNOTELVL <level>\n \n"
+				"Sets the access level needed to send channel notes\n"
+				"(/MSG MS NOTE #channel). 499 level, cannot be set under 100."), q);
+		else if (s == "NOCHANNOTES")
+			source.Reply(_("Syntax: /MSG %s SET <channel> NOCHANNOTES ON|OFF\n \n"
+				"Turns channel notes off (ON) or back on (OFF)."), q);
+		else
+		{
+			source.Reply(_("Syntax: /MSG %s SET <channel> <setting> [value]\n \n"
+				"The set commands allow a way for the owner or a channel's highest\n"
+				"level users (450 and up) to change the channel's default settings.\n \n"
+				"  Set commands   Set HELP command\n"
+				"  ============   =================\n"
+				"  ChanInfo       /MSG %s HELP set chaninfo\n"
+				"  DefMode        /MSG %s HELP set defmode\n"
+				"  DefTopic       /MSG %s HELP set deftopic\n"
+				"  NoOp           /MSG %s HELP set noop\n"
+				"  StrictMode     /MSG %s HELP set strictmode\n"
+				"  StrictOps      /MSG %s HELP set strictops\n"
+				"  StrictTopic    /MSG %s HELP set stricttopic\n"
+				"  ChanNoteLvl    /MSG %s HELP set channotelvl\n"
+				"  NoChanNotes    /MSG %s HELP set nochannotes\n \n"
+				"The channel is set automatically to DEFMODE of +tn\n"
+				"(type /MSG %s STATUS #channel to see this)."), q, q, q, q, q, q, q, q, q, q, q);
+		}
+		return true;
+	}
+};
+
+/* ------------------------------------------------------------------ */
+/* Q STATUS <#chan>                                                   */
+/* ------------------------------------------------------------------ */
+
+class CommandGalaxyStatus : public Command
+{
+ public:
+	CommandGalaxyStatus(Module *c) : Command(c, "galaxynet/status", 1, 1)
+	{
+		this->SetDesc(_("Shows the channel's settings"));
+		this->SetSyntax(_("\037#channel\037"));
+	}
+
+	void Execute(CommandSource &source, const std::vector<Anope::string> &params) anope_override
+	{
+		ChannelInfo *ci = ChannelInfo::Find(params[0]);
+		if (!ci)
+		{
+			source.Reply(CHAN_X_NOT_REGISTERED, params[0].c_str());
+			return;
+		}
+		if (!HasPriv(source, ci, "INFO"))
+		{
+			source.Reply(ACCESS_DENIED);
+			return;
+		}
+		ModeLocks *ml = ci->GetExt<ModeLocks>("modelocks");
+		Anope::string mlock = ml ? ml->GetMLockAsString(true) : "";
+		Anope::string *def = ext->defmode.Get(ci);
+		int memo = ci->GetLevel("MEMO");
+		const char *yes = "ON", *no = "OFF";
+
+		source.Reply(_("Status of \002%s\002:"), ci->name.c_str());
+		source.Reply(_("  Owner       : %s"), ci->GetFounder() ? ci->GetFounder()->display.c_str() : "(none)");
+		source.Reply(_("  ChanInfo    : %s"), ci->desc.c_str());
+		source.Reply(_("  DefMode     : %s"), def ? def->c_str() : (mlock.empty() ? "(none)" : mlock.c_str()));
+		source.Reply(_("  DefTopic    : %s"), ci->last_topic.c_str());
+		source.Reply(_("  StrictMode  : %s"), ext->loosemode.HasExt(ci) ? no : yes);
+		source.Reply(_("  StrictOps   : %s"), ci->HasExt("SECUREOPS") ? yes : no);
+		source.Reply(_("  StrictTopic : %s"), ci->HasExt("TOPICLOCK") ? yes : no);
+		source.Reply(_("  NoOp        : %s"), ext->noop.HasExt(ci) ? yes : no);
+		if (memo == ACCESS_INVALID)
+			source.Reply(_("  ChanNoteLvl : disabled (NOCHANNOTES ON)"));
+		else
+			source.Reply(_("  ChanNoteLvl : %d"), memo);
+		source.Reply(_("  Registered  : %s"), Anope::strftime(ci->time_registered, source.GetAccount()).c_str());
+	}
+};
+
 /* ------------------------------------------------------------------ */
 /* Module                                                             */
 /* ------------------------------------------------------------------ */
@@ -971,6 +1322,9 @@ class GalaxyNet : public Module
 	CommandGalaxyClear cmd_clear, cmd_clearbans, cmd_clearops, cmd_clearvoice;
 	CommandGalaxyChanSup cmd_chansup;
 	CommandGalaxyNova cmd_nova;
+	CommandGalaxyChanNoteLvl cmd_channotelvl;
+	CommandGalaxySet cmd_set;
+	CommandGalaxyStatus cmd_status;
 
  public:
 	GalaxyNet(const Anope::string &modname, const Anope::string &creator) : Module(modname, creator, THIRD),
@@ -978,7 +1332,7 @@ class GalaxyNet : public Module
 		cmd_opme(this, false), cmd_deopme(this, true), cmd_removeme(this), cmd_bans(this),
 		cmd_aop(this, false), cmd_avoice(this, true), cmd_deopnu(this), cmd_cycle(this), cmd_clear(this, "all"), cmd_clearbans(this, "bans"),
 		cmd_clearops(this, "ops"), cmd_clearvoice(this, "voices"),
-		cmd_chansup(this), cmd_nova(this)
+		cmd_chansup(this), cmd_nova(this), cmd_channotelvl(this), cmd_set(this), cmd_status(this)
 	{
 		this->SetAuthor("galaxynet-revival");
 		this->SetVersion("1.0");
@@ -993,6 +1347,11 @@ class GalaxyNet : public Module
 	/* Per-user AOP / AVOICE, applied whenever Anope sets modes on join */
 	void OnSetCorrectModes(User *user, Channel *chan, AccessGroup &access, bool &give_modes, bool &take_modes) anope_override
 	{
+		if (chan->ci && ext->noop.HasExt(chan->ci))
+		{
+			give_modes = false;    /* NOOP: no auto-op / auto-voice */
+			return;
+		}
 		if (!give_modes || !chan->ci || !user->Account())
 			return;
 		const Anope::string &acc = user->Account()->display;
@@ -1002,10 +1361,37 @@ class GalaxyNet : public Module
 			chan->SetMode(chan->ci->WhoSends(), "VOICE", user->GetUID());
 	}
 
+	/* SET NOOP ON: an op given by a user or server is taken away again.
+	 * (Services themselves never give ops there: see OnPreCommand and
+	 * OnSetCorrectModes.) */
+	EventReturn OnChannelModeSet(Channel *c, MessageSource &setter, ChannelMode *mode, const Anope::string &param) anope_override
+	{
+		if (mode->name != "OP" || !c->ci || !ext->noop.HasExt(c->ci))
+			return EVENT_CONTINUE;
+		if (setter.GetBot() || (setter.GetServer() && setter.GetServer()->IsULined()))
+			return EVENT_CONTINUE;
+		User *u = User::Find(param);
+		if (u && !u->server->IsULined())
+			c->RemoveMode(c->ci->WhoSends(), "OP", u->GetUID());
+		return EVENT_CONTINUE;
+	}
+
 	/* MS NOTE #chan: sending a channel note needs Q's MEMO level
 	 * (SET #chan CHANNOTELVL n); SET #chan NOCHANNOTES ON disables them. */
 	EventReturn OnPreCommand(CommandSource &source, Command *command, std::vector<Anope::string> &params) anope_override
 	{
+		/* Q OP #chan [nick] on a NOOP channel */
+		if (command->name == "chanserv/modes" && source.command.equals_ci("OP") && !params.empty())
+		{
+			ChannelInfo *ci = ChannelInfo::Find(params[0]);
+			if (ci && ext->noop.HasExt(ci))
+			{
+				source.Reply(_("\002%s\002 is set to NOOP: nobody may be opped."), ci->name.c_str());
+				return EVENT_STOP;
+			}
+			return EVENT_CONTINUE;
+		}
+
 		if (command->name != "memoserv/send" || !source.nc || params.empty() || params[0][0] != '#')
 			return EVENT_CONTINUE;
 		ChannelInfo *ci = ChannelInfo::Find(params[0]);

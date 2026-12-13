@@ -95,7 +95,7 @@ ask(alice, "Q", f"UNPBAN {chan} *!*@spam.example.com", r"deleted")
 ask(alice, "Q", f"CLEARBANS {chan}", r"-b \*!\*@evil")
 ask(alice, "Q", f"BANS {chan}", r"0 ban")
 ask(alice, "Q", f"CYCLE {chan}", r"Cycled")
-ask(alice, "Q", f"STATUS {chan}", r"Founder")
+ask(alice, "Q", f"STATUS {chan}", rf"Owner +: {alice.nick}.*DefMode +: \+nt")
 
 print("== MS: memos across servers")
 ask(alice, "MS", f"NOTE {bob.nick} Jom makan tonight?", r"sent")
