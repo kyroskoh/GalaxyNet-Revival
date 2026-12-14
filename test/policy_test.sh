@@ -4,8 +4,9 @@
 # services database (test networks only!), then restores the normal stack.
 set -u
 cd "$(dirname "$0")/.."
+. ./test/env.sh
 mkdir -p .test; ENV=$(mktemp .test/policy.XXXXXX.env)
-cat .env > "$ENV"
+cat "$GALAXYNET_ENV" > "$ENV"
 cat >> "$ENV" <<'X'
 LINK_AUTOCONNECT=yes
 LINK_CHECK_INTERVAL=5

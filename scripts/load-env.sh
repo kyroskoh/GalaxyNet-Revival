@@ -8,6 +8,8 @@ if [ -f "$_gn_env" ]; then
 	set -a
 	. "$_gn_env"
 	[ -f /galaxynet/secrets/galaxynet.env ] && . /galaxynet/secrets/galaxynet.env
+	# this machine's choices (scripts/compose-servers.sh)
+	[ -f /galaxynet/project/.env.local ] && . /galaxynet/project/.env.local
 	set +a
 fi
 unset _gn_env

@@ -7,6 +7,13 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Servers from `.env`, on any number of machines:** `scripts/compose-servers.sh` writes the server containers
+  (`docker-compose.override.yml`) for the servers in `HUBS`/`LEAVES` that run on this machine, with any ids
+  (`hub-na`, `toronto`, ...), and says in `.env.local` which of services, services2 and the database run here
+  (`--services services|services2|both|none`, `--db`). `.env` is the same file on every machine: servers on one
+  machine reach each other inside Docker, the others by `SERVER_<ID>_ADDRESS`. Ports: `SERVER_<ID>_PORTS`.
+  `setup.sh` runs it.
+- **`SERVER_<ID>_LOCATION`**: where a server is (Toronto, Salt Lake City), shown in `/LINKS` and on the website.
 - **Mail guide:** `docs/DEPLOYMENT.md` sets up sending through Resend's SMTP relay (DKIM and DMARC for the
   domain) and receiving through Porkbun's free forwarding, with the DNS records, checks, common failures, and what
   Brevo and SMTP2GO need before they send.
@@ -80,6 +87,12 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `SERVICES_LEASE_TTL` to 20 seconds, or 30 with a cluster.
 
 ### Changed
+- **The network is now Toronto and Salt Lake City** (`.env`): hubs `hub-na` (core) and `hub-na2`, leaves `toronto`
+  and `utah`, services and PostgreSQL in Toronto, services2 in Salt Lake City. The one-machine example (hub, sg1,
+  sg2) lives in `.env.example`, which the tests use (`test/env.sh`).
+- `docker-compose.yml` has no fixed `hub`, `sg1` and `sg2` containers any more: `compose-servers.sh` writes them.
+- A server's description is now "<network> <location> (<role>, <region>)", e.g. `GalaxyNet Toronto (hub, na)`,
+  instead of "<network> <region> <network location> (<role>)"; the website lists leaves by their location.
 - The network's domain is now **galaxynet.cc** (`NETWORK_DOMAIN`), and the website's address
   `https://www.galaxynet.cc` (`SITE_URL`). The guides' examples use it; the history keeps galaxynet.org, the
   original network's domain.
@@ -93,10 +106,16 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (which still works).
 
 ### Upgrading
+- Run `./scripts/compose-servers.sh` once (with `--services` and `--db` as this machine needs), then
+  `docker compose up -d --remove-orphans`. The containers keep their names and data volumes (`hub-data`, ...); the
+  former `HUB_SERVER_PORT` and `LEAF<n>_*` port settings still apply to `hub` and `sg<n>`.
 - Rebuild the images (`docker compose build`) and recreate the hubs and leaves (`docker compose up -d`): they learn
   the services2 name. Nothing else changes until you set `SERVICES_DB`.
 
 ### Fixed
+- A leaf on another machine could not link to a hub there: linkd's latency probes counted against the hub's limit of
+  3 unknown connections per IP. Hubs, which take servers only, now allow 20.
+- linkd named the wrong hub in "link to ... failed"; scripts accept `GALAXYNET_ENV` without a leading `./`.
 - The website workflow builds a custom domain's links with `https://` and no longer warns that `http://www.<domain>`
   differs from `SITE_URL`: Pages reports `http://` until HTTPS is enforced.
 - A renewed certificate is applied by `scripts/reload.sh`: `regen.sh` now copies it into the server, only when it

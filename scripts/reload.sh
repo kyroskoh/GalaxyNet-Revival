@@ -24,7 +24,7 @@ if command -v systemctl >/dev/null 2>&1; then
 	fi
 fi
 command -v docker >/dev/null || { echo "docker not found: restart the servers to apply"; exit 1; }
-set -a; ENVFILE="${GALAXYNET_ENV:-./.env}"; [ -f "$ENVFILE" ] && . "$ENVFILE"; . ./scripts/network-defaults.sh; . ./scripts/topology.sh; set +a
+set -a; ENVFILE="${GALAXYNET_ENV:-./.env}"; case "$ENVFILE" in /*|./*) ;; *) ENVFILE="./$ENVFILE" ;; esac; [ -f "$ENVFILE" ] && . "$ENVFILE"; [ -f ./.env.local ] && . ./.env.local; . ./scripts/network-defaults.sh; . ./scripts/topology.sh; set +a
 topo_check
 running=$(docker compose ps --services --status running 2>/dev/null || true)
 for id in $(topo_all); do

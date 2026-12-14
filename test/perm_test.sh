@@ -4,8 +4,9 @@
 # database (test networks only!), adds two test opers, then puts things back.
 set -u
 cd "$(dirname "$0")/.."
+. ./test/env.sh
 mkdir -p .test; ENV=$(mktemp .test/perm.XXXXXX.env)
-cat .env > "$ENV"
+cat "$GALAXYNET_ENV" > "$ENV"
 cat >> "$ENV" <<'X'
 NICK_EXPIRE=2m
 EXPIRE_CHECK_INTERVAL=20s

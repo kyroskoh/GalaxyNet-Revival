@@ -5,7 +5,8 @@
 # Uses throwaway nicks and channels; it drops the channels it registers.
 set -u
 cd "$(dirname "$0")/.."
-set -a; . ./.env; . secrets/galaxynet.env; set +a
+. ./test/env.sh
+set -a; . "$GALAXYNET_ENV"; . secrets/galaxynet.env; set +a
 mkdir -p .test/out
 # a network admin for the staff commands; services know it by its nick
 STAFF=cstaff$$; STAFFPW=TestStaff$$x

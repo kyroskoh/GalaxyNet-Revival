@@ -13,8 +13,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 ENVF=${GALAXYNET_ENV:-./.env}
+case "$ENVF" in /*|./*) ;; *) ENVF="./$ENVF" ;; esac
 SEC=secrets/galaxynet.env
-load() { set -a; . "$ENVF"; [ -f "$SEC" ] && . "$SEC"; . ./scripts/network-defaults.sh; set +a; }
+load() { set -a; . "$ENVF"; [ -f "$SEC" ] && . "$SEC"; [ -f ./.env.local ] && . ./.env.local; . ./scripts/network-defaults.sh; set +a; }
 load
 ENGINE=${SERVICES_DB:-flatfile}
 rnd() { LC_ALL=C tr -dc A-Za-z0-9 </dev/urandom | head -c "$1"; }

@@ -8,6 +8,8 @@
 #   SERVER_<ID>_NAME       server name         default <id>.<NETWORK_DOMAIN>
 #   SERVER_<ID>_ADDRESS    how others reach it default <id> (docker service name)
 #   SERVER_<ID>_REGION     region tag (sg, us, eu, ...)   default none
+#   SERVER_<ID>_LOCATION   where it is, for /LINKS and the website (Toronto)
+#                          default NETWORK_LOCATION
 #   SERVER_<ID>_SID        UnrealIRCd server id           default from the id
 # In secrets/galaxynet.env:
 #   <ID>_SPKIFP                    its certificate fingerprint (issue-cert.sh)
@@ -51,6 +53,8 @@ topo_name() {
 	printf '%s' "$v"
 }
 topo_address() {
+	# a server on this machine (LOCAL_SERVERS, from .env.local) is reached inside Docker
+	case " $(echo "${LOCAL_SERVERS:-}" | tr ',' ' ') " in *" $1 "*) printf '%s' "$1"; return ;; esac
 	v=$(topo_get "SERVER_$(topo_upper "$1")_ADDRESS")
 	[ -n "$v" ] || v=$(topo_legacy "$1" ADDRESS)
 	[ -n "$v" ] || v="$1"
@@ -63,6 +67,7 @@ topo_admin_password() {
 	[ -n "$v" ] || v=$(topo_legacy "$1" ADMIN_PASSWORD)
 	printf '%s' "$v"
 }
+topo_location() { v=$(topo_get "SERVER_$(topo_upper "$1")_LOCATION"); printf '%s' "${v:-$NETWORK_LOCATION}"; }
 topo_sid() { # a stable SID ([0-9][0-9A-Z][0-9A-Z]) from the id, unless set
 	v=$(topo_get "SERVER_$(topo_upper "$1")_SID")
 	if [ -z "$v" ]; then

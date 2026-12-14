@@ -137,6 +137,7 @@ def main():
         now = time.time()
         if planned:                 # a move we decided on, not a retry
             backoff["last"] = now
+            backoff["to"] = target["name"]
             notify(f"linking {me['name']} to {target['name']}: {why}")
             try:
                 rpc.call("server.connect", {"link": target["name"]})
@@ -150,10 +151,11 @@ def main():
             backoff["wait"] = min(MAX_BACKOFF, max(INTERVAL * 2, backoff["wait"] * 2))
             backoff["until"] = now + backoff["wait"]
             backoff["last"] = 0
-            notify(f"link to {target['name']} failed or was cut off soon after linking; "
+            notify(f"link to {backoff.get('to') or target['name']} failed or was cut off soon after linking; "
                    f"next try in {backoff['wait']}s")
             return
         backoff["last"] = now
+        backoff["to"] = target["name"]
         notify(f"linking {me['name']} to {target['name']}: {why}")
         try:
             rpc.call("server.connect", {"link": target["name"]})

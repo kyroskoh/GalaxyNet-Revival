@@ -4,7 +4,7 @@
 # Runs on the Docker host, in the project folder.
 set -u
 cd "$(dirname "$0")/.."
-set -a; . "${GALAXYNET_ENV:-./.env}"; [ -f secrets/galaxynet.env ] && . secrets/galaxynet.env; . ./scripts/network-defaults.sh; set +a
+set -a; _e=${GALAXYNET_ENV:-./.env}; case "$_e" in /*|./*) ;; *) _e="./$_e" ;; esac; . "$_e"; [ -f secrets/galaxynet.env ] && . secrets/galaxynet.env; [ -f ./.env.local ] && . ./.env.local; . ./scripts/network-defaults.sh; set +a
 DB=${SERVICES_DB:-flatfile}
 echo "database: $DB"
 for c in services services2; do

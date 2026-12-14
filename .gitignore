@@ -7,3 +7,7 @@ __pycache__/
 
 # ./scripts/backup.sh
 backups/
+
+# This machine's containers and choices (scripts/compose-servers.sh)
+docker-compose.override.yml
+.env.local
