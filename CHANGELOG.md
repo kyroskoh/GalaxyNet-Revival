@@ -7,6 +7,29 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **services2:** as on the old network, two services servers are shown: `services.<domain>` with NS, Q, OS and Global,
+  and `services2.<domain>` with MS and NOVA (`SERVICES2_NAME`, `SERVICES2_BOTS`). `/msg MS@services2.<domain>` works
+  like `/msg NS@services.<domain>`. One services process shows both; empty `SERVICES2_BOTS` keeps a single server.
+- **Services failover:** with `SERVICES_DB=mysql` or `pgsql`, a second services process (the `services2` container)
+  shares the data and takes over within about 30 seconds when the first one stops, and hands back when it returns
+  (`SERVICES_PREFERRED`, `SERVICES_FAILBACK`, `SERVICES_LEASE_TTL`). Only one runs at a time, through a lease in the
+  database. The existing data file is imported the first time.
+- **MySQL, MariaDB and PostgreSQL:** a bundled database image (`db/`, profile `db`) for either, or your own server
+  (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`). `anope/modules/m_pgsql.cpp` adds PostgreSQL to Anope
+  2.0, which has MySQL and SQLite only. `setup.sh` now writes a `DB_PASSWORD`.
+- **Tests:** `test/failover_test.sh mysql|pgsql`; `commands_test.sh` checks which server each bot sits on.
+
+### Changed
+- NS's reminder on a registered nick says `/msg NS AUTH nick password`, as GalaxyNet did, instead of `IDENTIFY`
+  (which still works).
+
+### Upgrading
+- Rebuild the images (`docker compose build`) and recreate the hubs and leaves (`docker compose up -d`): they learn
+  the services2 name. Nothing else changes until you set `SERVICES_DB`.
+
+## [0.9.0] - 2026-12-14
+
+### Added
 - **Website sections:** the original sites' sections, in the revival's own words and one dark design, each with one
   nod to its original:
   - **Network:** history, servers by region (numbered .01, .02), policy, committees, operators and support.

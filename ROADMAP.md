@@ -10,6 +10,7 @@ HelpDesk* reference, and the website's sections from archived copies of the orig
 | 3. Linking and roles | Several hubs, linkd (region, ping, failover), oper roles, server allow and block lists, services failover | ✅ Done |
 | 4. Nicks and mail | Nick expiry after 90 days, permanent nicks on request, Mailpit test inbox | ✅ Done |
 | 5. Website | Connect, register, channels, the command reference, guidelines, bot flags; GitHub Pages or your own server | ✅ Done |
-| 6. Website sections | History, servers, policy, committees, operators, support, Cservice, Spam-Com, helpers, School, Gazette; every command checked and shown with services' real replies | 🚧 In review |
-| 7. Cservice by services | Lost passwords by mail, channel transfers (60 days, new owner at 499), email changes (no free mail), nick changes keeping access, rejected channels (14-day wait), bot flags with a `[BOT]` marker, Spam-Com NOOP and suspensions, helper training, trial links for new servers, `AUTH` in NS's login reminder | 🗓️ Planned |
-| 8. Later | GeoDNS for `irc.<domain>`, a web form for Cservice requests, the Gazette's archive of old issues | 💡 Future |
+| 6. Website sections | History, servers, policy, committees, operators, support, Cservice, Spam-Com, helpers, School, Gazette; every command checked and shown with services' real replies | ✅ Done |
+| 7. services2 and failover | MS and NOVA on services2 as on the old network; a standby services process on a shared MySQL, MariaDB or PostgreSQL database that takes over and hands back; `AUTH` in NS's login reminder | 🚧 In review |
+| 8. Cservice by services | Lost passwords by mail, channel transfers (60 days, new owner at 499), email changes (no free mail), nick changes keeping access, rejected channels (14-day wait), bot flags with a `[BOT]` marker, Spam-Com NOOP and suspensions, helper training, trial links for new servers | 🗓️ Planned |
+| 9. Later | GeoDNS for `irc.<domain>`, a web form for Cservice requests, the Gazette's archive of old issues | 💡 Future |

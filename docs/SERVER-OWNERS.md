@@ -152,6 +152,21 @@ after editing).
 
 Where a hub sits in the priority order matters: the first hub in `HUBS` that is up is the core.
 
+## services2 on another machine
+
+With a shared database (`SERVICES_DB=mysql` or `pgsql`, see the README's
+[Services failover](../README.md#services-failover)), the standby services process can run on its own machine, so
+services survive that machine going down.
+
+1. **Give it the network's settings:** the same `.env`, and a `secrets/galaxynet.env` with `SERVICES_LINK_PASSWORD`
+   and `DB_PASSWORD`. Copy `secrets/anope-secrets.conf` too: it holds the services secrets.
+2. **Point it at the database:** set `DB_HOST` to the database's address. The database must accept connections from
+   both services machines (3306 for MySQL and MariaDB, 5432 for PostgreSQL), and nothing else.
+3. **Start only services2:** `docker compose up -d --no-deps services2`, with `COMPOSE_PROFILES=failover`.
+
+It links to the same hubs (`SERVICES_HUBS`), so open port 7001 on those hubs to this machine as well. The hubs already
+accept both names, `services.<domain>` and `services2.<domain>`.
+
 ## Firewall
 
 | Port | Open to | Why |
@@ -159,7 +174,8 @@ Where a hub sits in the priority order matters: the first hub in `HUBS` that is 
 | 6667, 6697 on leaves | everyone | users |
 | 7000 on hubs | the other servers' IPs only | server links |
 | 7000 on leaves | the hubs' IPs only, and only if hub-side `/CONNECT` is wanted | |
-| 7001 on hubs in `SERVICES_HUBS` | the services machine only | services link |
+| 7001 on hubs in `SERVICES_HUBS` | the services machines only (services and services2) | services link |
+| 3306 or 5432 on the database | the services machines only | the shared services database (failover) |
 
 Example with `ufw` on a hub: `ufw allow from 203.0.113.21 to any port 7000 proto tcp`. The links are TLS and pinned by
 fingerprint either way, but a closed port cannot be probed or flooded.

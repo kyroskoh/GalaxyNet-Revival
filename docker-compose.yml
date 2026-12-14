@@ -80,6 +80,42 @@ services:
       - ./secrets:/galaxynet/secrets:ro
       - .:/galaxynet/project:ro
       - services-data:/opt/anope/data
+    stop_grace_period: 30s
+
+  # services2: the second services process (SERVICES_DB=mysql or pgsql, profile failover).
+  # Only one of services and services2 runs at a time; each shows both servers
+  # (services and services2) and takes over when the other one stops.
+  services2:
+    image: galaxynet/anope
+    build: ./anope
+    restart: unless-stopped
+    profiles: [failover]
+    env_file: ["${GALAXYNET_ENV:-./.env}", ./secrets/galaxynet.env]
+    environment: { GALAXYNET_ENV_PATH: "${GALAXYNET_ENV:-.env}", SERVICES_INSTANCE: services2 }
+    depends_on: [hub]
+    networks: [galaxynet]
+    volumes:
+      - ./anope/conf:/galaxynet/conf:ro
+      - ./scripts:/galaxynet/scripts:ro
+      - ./secrets:/galaxynet/secrets:ro
+      - .:/galaxynet/project:ro
+      - services2-data:/opt/anope/data
+    stop_grace_period: 30s
+
+  # the services' shared database, MariaDB (SERVICES_DB=mysql) or PostgreSQL
+  # (pgsql), profile db. Leave the profile out to use your own database server
+  # instead (DB_HOST in .env).
+  db:
+    image: galaxynet/db-${SERVICES_DB:-mysql}
+    build:
+      context: ./db
+      args: { DB_ENGINE: "${SERVICES_DB:-mysql}" }
+    restart: unless-stopped
+    profiles: [db]
+    env_file: ["${GALAXYNET_ENV:-./.env}", ./secrets/galaxynet.env]
+    networks: [galaxynet]
+    volumes:
+      - services-db:/var/lib/galaxynet-db
 
   # docker compose --profile test run --rm test     (smoke + edge tests)
 
@@ -138,3 +174,5 @@ volumes:
   sg1-data:
   sg2-data:
   services-data:
+  services2-data:
+  services-db:

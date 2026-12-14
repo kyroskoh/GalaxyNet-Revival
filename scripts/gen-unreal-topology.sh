@@ -96,14 +96,27 @@ EOF
 	elif topo_in "$ME" "$SERVICES_HUBS"; then
 		cat <<EOF
 
-/* Services link to hubs only (SERVICES_HUBS), never to a leaf */
+/* Services link to hubs only (SERVICES_HUBS), never to a leaf. Either
+ * services process may be the one running: it links as its own name and
+ * brings the other name (services2) behind it. */
 listen { ip *; port 7001; options { tls; serversonly; } }
 link $(q "$SERVICES_NAME") {
 	incoming { mask *; }
 	password $(q "$SERVICES_LINK_PASSWORD");
+	hub *;
 	class servers;
 }
 EOF
+		if [ -n "${SERVICES2_NAME:-}" ]; then
+			cat <<EOF
+link $(q "$SERVICES2_NAME") {
+	incoming { mask *; }
+	password $(q "$SERVICES_LINK_PASSWORD");
+	hub *;
+	class servers;
+}
+EOF
+		fi
 	fi
 else
 	# ---- emergency leaf <-> leaf links: only network admins may use them

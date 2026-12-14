@@ -98,6 +98,23 @@ def staff_login():
 
 oper = staff_login()
 
+# ---------------------------------------------------------------- services2
+print("== services and services2: each bot on its own server")
+SERVICES2 = os.environ.get("SERVICES2_NAME") or "services2." + (os.environ.get("NETWORK_DOMAIN") or "galaxynet.org")
+ON2 = (os.environ.get("SERVICES2_BOTS", "MS NOVA") or "").split()
+# (users don't see which server a service is on; opers do)
+oper.drain(0.5)
+for bot in ("NS", "Q", "MS", "NOVA"):
+    oper.send(f"WHOIS {bot}")
+    line = oper.wait(rf" 312 \S+ {bot} ", 5) or ""
+    home = SERVICES2 if (ON2 and bot in ON2) else SERVICES
+    check(f"{bot} sits on {home}", f" {home} " in line + " ", line)
+oper.send("LINKS")
+links = " ".join(oper.drain(2))
+check(f"{SERVICES2} is linked", (not ON2) or SERVICES2 in links, links[-300:])
+if "MS" in ON2:   # MS@services2 reaches MS, as NS@services reaches NS
+    ask(oper, "MS", "LIST", r"memo", target=f"MS@{SERVICES2}")
+
 # ---------------------------------------------------------------- NS
 print("== NS")
 mei = Client("mei" + RUN, args.leaf)

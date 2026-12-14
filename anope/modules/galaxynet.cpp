@@ -1683,6 +1683,14 @@ class CommandGalaxyPerm : public Command
 /* Module                                                             */
 /* ------------------------------------------------------------------ */
 
+/* A bot's UID must start with the SID of the server it sits on; User keeps
+ * the UID protected, so reach it through a derived class. */
+struct UidAccess : User
+{
+	static Anope::string &Of(User *u) { return u->*(&UidAccess::uid); }
+};
+static Anope::string &UidOf(User *u) { return UidAccess::Of(u); }
+
 class GalaxyNet : public Module
 {
 	GalaxyExt exts;
@@ -1720,6 +1728,102 @@ class GalaxyNet : public Module
 	~GalaxyNet()
 	{
 		ext = NULL;
+	}
+
+
+	/* ---- services2: some bots live on a second services server ----------
+	 * services.<domain> and services2.<domain> are both shown on the network,
+	 * as on the old GalaxyNet. The services process that is running links as
+	 * its own name (services or services2) and introduces the other name as
+	 * a server behind itself; each bot sits on its home server (services2_bots
+	 * on services2, the rest on services), whichever process is running. */
+	Server *Services2Child(bool create)
+	{
+		Configuration::Block *conf = Config->GetModule(this);
+		const Anope::string s1 = conf->Get<const Anope::string>("services_name"),
+			s2 = conf->Get<const Anope::string>("services2_name");
+		if (!Me || s1.empty() || s2.empty() || conf->Get<const Anope::string>("services2_bots").empty())
+			return NULL;
+		const Anope::string &child = Me->GetName().equals_ci(s1) ? s2 : s1;
+		if (child.equals_ci(Me->GetName()))
+			return NULL;
+		Server *cs = Server::Find(child);
+		if (!cs && create)
+		{
+			cs = new Server(Me, child, 1, Config->GetBlock("serverinfo")->Get<const Anope::string>("description"), IRCD->SID_Retrieve(), true);
+			if (Servers::GetUplink())
+				IRCD->SendServer(cs);
+		}
+		return cs;
+	}
+
+	/* moves a bot to another of our servers, with a new UID from that server */
+	void MoveBot(BotInfo *bi, Server *to, bool announce)
+	{
+		if (bi->server == to)
+			return;
+		announce = announce && bi->introduced;
+		if (announce)
+			IRCD->SendQuit(bi, "Moving to %s", to->GetName().c_str());
+		BotListByUID->erase(bi->GetUID());
+		UserListByUID.erase(bi->GetUID());
+		if (bi->server && bi->server->users)
+			--bi->server->users;
+		bi->server = to;
+		++to->users;
+		Anope::string uid = IRCD->UID_Retrieve();
+		if (!uid.empty())
+			UidOf(bi) = to->GetSID() + uid.substr(Me->GetSID().length());
+		(*BotListByUID)[bi->GetUID()] = bi;
+		UserListByUID[bi->GetUID()] = bi;
+		if (announce)
+		{
+			IRCD->SendClientIntroduction(bi);
+			for (User::ChanUserList::const_iterator it = bi->chans.begin(); it != bi->chans.end(); ++it)
+				IRCD->SendJoin(bi, it->second->chan, &it->second->status);
+		}
+	}
+
+	void PlaceBots(bool announce)
+	{
+		Server *child = Services2Child(true);
+		Configuration::Block *conf = Config->GetModule(this);
+		const Anope::string s1 = conf->Get<const Anope::string>("services_name"),
+			bots = conf->Get<const Anope::string>("services2_bots");
+		for (botinfo_map::const_iterator it = BotListByNick->begin(); it != BotListByNick->end(); ++it)
+		{
+			BotInfo *bi = it->second;
+			bool on2 = child && InWordList(bots, bi->nick);
+			/* home: services2_bots on services2, the rest on services */
+			bool home_is_me = !child || (on2 != Me->GetName().equals_ci(s1));
+			MoveBot(bi, home_is_me ? Me : child, announce);
+		}
+	}
+
+	void OnServerConnect() anope_override
+	{
+		PlaceBots(false);   /* before the burst: the child and its bots are sent with it */
+	}
+
+	void OnReload(Configuration::Conf *) anope_override
+	{
+		if (Me && Servers::GetUplink() && Servers::GetUplink()->IsSynced())
+			PlaceBots(true);
+	}
+
+	void OnServerQuit(Server *s) anope_override
+	{
+		/* someone SQUIT the child: keep its bots, on our own server for now */
+		if (s->IsJuped() && s->GetUplink() == Me && s == Services2Child(false))
+			for (botinfo_map::const_iterator it = BotListByNick->begin(); it != BotListByNick->end(); ++it)
+				if (it->second->server == s)
+					MoveBot(it->second, Me, true);
+	}
+
+	void OnBotCreate(BotInfo *bi) anope_override
+	{
+		if (Me && Servers::GetUplink() && Servers::GetUplink()->IsSynced())
+			PlaceBots(true);
 	}
 
 	/* Per-user AOP / AVOICE, applied whenever Anope sets modes on join */
