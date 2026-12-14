@@ -1,0 +1,23 @@
+---
+/*
+ * A speckled band of stars, drawn at build time from a fixed seed: our own
+ * nod to the old GalaxySchool banner, not a copy of it. Decorative only.
+ */
+interface Props { seed?: number; count?: number }
+const { seed = 1996, count = 420 } = Astro.props;
+let s = seed >>> 0;
+const rand = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+const W = 1200, H = 160;
+const dots = Array.from({ length: count }, () => {
+  const x = rand() * W;
+  /* denser along a wavy band through the middle */
+  const band = H / 2 + Math.sin(x / 140) * 26;
+  const y = band + (rand() + rand() + rand() - 1.5) * 46;
+  const r = rand() < 0.08 ? 2.4 + rand() * 1.6 : 0.6 + rand() * 1.2;
+  const o = 0.25 + rand() * 0.75;
+  return { x: x.toFixed(1), y: y.toFixed(1), r: r.toFixed(2), o: o.toFixed(2), hot: rand() < 0.18 };
+});
+---
+<svg class="starcloud" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  {dots.map((d) => <circle cx={d.x} cy={d.y} r={d.r} opacity={d.o} class={d.hot ? "hot" : undefined} />)}
+</svg>

@@ -1,0 +1,21 @@
+---
+import Doc from "../layouts/Doc.astro";
+import { net } from "../lib/network";
+import { about } from "../lib/sections";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+const ways = [
+  { name: net.helpChannel, line: "Live help from Cservice and its helpers.", to: `ircs://${net.irc}:${net.tlsPort}/${net.helpChannel.slice(1)}`, label: "Join" },
+  { name: net.schoolChannel, line: "Weekly classes on services and IRC.", to: `${base}/school/`, label: "Classes" },
+  { name: net.spamChannel, line: "Report spam to Spam-Com.", to: `${base}/spamcom/`, label: "How to report" },
+  { name: net.abuseChannel, line: "Floods, impersonators and other abuse.", to: `ircs://${net.irc}:${net.tlsPort}/${net.abuseChannel.slice(1)}`, label: "Join" },
+  { name: "Mail", line: "Cservice for nicks and channels, admin for the network.", to: `mailto:${net.cserviceEmail}`, label: net.cserviceEmail },
+];
+---
+<Doc title="Support" description={`Where to get help on ${net.name}.`} page="about" heading="Support" lead="Start in the help channel. These are the other ways in." menu={{ items: about, current: "/support/", label: "Network" }} mark="about">
+  <section class="doc-section" aria-label="Ways to get help">
+    <ul class="rows">
+      {ways.map((w) => <li><span class="name name--title">{w.name}</span><span class="line">{w.line} <a class="link" href={w.to}>{w.label}</a></span></li>)}
+    </ul>
+  </section>
+</Doc>

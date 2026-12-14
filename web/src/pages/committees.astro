@@ -1,0 +1,18 @@
+---
+import Doc from "../layouts/Doc.astro";
+import Seats from "../components/Seats.astro";
+import { net } from "../lib/network";
+import { about } from "../lib/sections";
+import { teams } from "../data/staff";
+---
+<Doc title="Committees" description={`The teams that run ${net.name}.`} page="about" heading="Committees" lead={`Each team does one job. To help, ask in ${net.helpChannel}.`} menu={{ items: about, current: "/committees/", label: "Network" }} mark="about">
+  {teams.map((t) => (
+    <section class="doc-section team" id={t.id} aria-labelledby={`h-${t.id}`}>
+      <div class="team-head">
+        <h2 id={`h-${t.id}`}>{t.name}</h2>
+        <p>{t.does}</p>
+      </div>
+      <Seats members={t.members} />
+    </section>
+  ))}
+</Doc>

@@ -1,6 +1,43 @@
 # Changelog
 
-## 0.8.0 – 2026-12-14
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
+uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- **Website sections:** the original sites' sections, in the revival's own words and one dark design, each with one
+  nod to its original:
+  - **Network:** history, servers by region (numbered .01, .02), policy, committees, operators and support.
+  - **Cservice:** six numbered services (rejected channels, lost password, channel transfer, email changes, nick
+    changes, bot flags) and the helpers page, with slanted tabs, recruitment open or closed (`HELPERS_RECRUITING`),
+    rules, training and guides for mentors and trainees.
+  - **Spam-Com:** what counts as spam, reporting in `SPAM_CHANNEL`, what happens to channels that spam, questions.
+  - **GalaxySchool:** lessons as Markdown (connect, your nick, your channel, IRC basics), the next class from
+    `web/src/data/school.ts`, and a star band drawn at build time.
+  - **Gazette:** one Markdown file per issue with an archive, under a vertical issue tab. Issue 1 is out.
+  - **Teams:** names go in `web/src/data/staff.ts`; a team without names shows open seats.
+- **Every command, checked and shown:** `test/commands_test.sh` sends every Q, NS, MS and NOVA command as the right
+  person and checks each reply. The services page shows what services really answered, and `npm run shots` draws one
+  screenshot per command into `docs/screenshots/`.
+- **Branding in `.env`:** `SITE_NAME`, `SITE_LOGO`, `SITE_FAVICON`, `SITE_TAGLINE`, `SITE_LEAD`, `SITE_DESCRIPTION`,
+  `SITE_ACCENT`, `SITE_HEADING_FONT`, `SITE_HEADING_FONT_CSS`, `SITE_FOOTER_NOTE` and `SITE_SOURCE_URL` change the
+  website's name, logo, words, accent colour and heading font. Button text on the accent stays readable by itself,
+  and the build warns about an accent below 4.5:1 contrast.
+- **Settings:** `SPAM_CHANNEL` (`#Spam`), `SCHOOL_CHANNEL` (`#GalaxySchool`) and `HELPERS_RECRUITING` (`no`).
+- **Documentation:** `ROADMAP.md`, `CONTRIBUTING.md`, `SECURITY.md`, `AGENTS.md` and `docs/SCREENSHOTS.md`; the README
+  has badges, a status table and a documentation index.
+
+### Changed
+- The top menu is Connect, Services, Cservice, School, Gazette and Network. The channel guide, guidelines and bot flag
+  pages sit under Cservice.
+
+### Fixed
+- **`NS PASS <old> <new>` checks the old password.** It used to set the new one whatever the old one was. A wrong old
+  password now answers "Password incorrect." and counts as a bad password.
+
+## [0.8.0] - 2026-12-14
 
 The network's website.
 
@@ -13,7 +50,7 @@ The network's website.
   nick expiry all follow it.
 - Hosting: locally (`npm run dev`), GitHub Pages (`.github/workflows/pages.yml`), or the new `web` service in
   `docker-compose.yml` (profile `web`, nginx).
-- Designed with the Hallmark and UI UX Pro Max skills; `sloplint` reports 0 failures on every page.
+- Dark design with 4.5:1 contrast, 44px targets, visible keyboard focus and reduced motion.
 
 ### Mail
 - `GUIDELINES_URL` and `BOTFLAG_URL` now default to the website's pages (`https://<WEBSITE_URL>/guidelines/` and
@@ -23,7 +60,7 @@ The network's website.
 - Set `WEBSITE_URL` in `.env` to where the site lives, so the mails link to it.
 - For GitHub Pages: Settings > Pages > Source: GitHub Actions.
 
-## 0.7.0 – 2026-12-14
+## [0.7.0] - 2026-12-14
 
 Nicks expire after 90 days without a login; network admins can keep a nick forever, and users can apply for it.
 A bundled Mailpit inbox to test mail.
@@ -52,7 +89,7 @@ A bundled Mailpit inbox to test mail.
 - Rebuild the services image (`docker compose up -d --build services`).
 - Nicks now last 90 days instead of 30: set `NICK_EXPIRE` in `.env` to keep another value.
 
-## 0.6.0 – 2026-12-13
+## [0.6.0] - 2026-12-13
 
 More than one hub, with automatic linking by region and ping. Oper roles you can grant per person. Network admins
 decide which servers may join. Guides for every kind of user.
@@ -114,7 +151,7 @@ decide which servers may join. Guides for every kind of user.
 - Rebuild both images (`docker compose up -d --build`): UnrealIRCd gets the link-policy module and Python for linkd,
   Anope the server-policy module.
 
-## 0.5.0 – 2026-12-13
+## [0.5.0] - 2026-12-13
 
 TLS certificates from your own CA, or from any trusted CA, with SANs. The hub takes no clients. Oper roles for
 linking. An oper guide.
@@ -162,7 +199,7 @@ Existing certificates and fingerprints keep working. To move to a CA, set `CERT_
 `.env`, run `./scripts/issue-cert.sh hub`, `sg1` and `sg2`, then `docker compose up -d --force-recreate`.
 
 
-## 0.4.0 – 2026-12-13
+## [0.4.0] - 2026-12-13
 
 The whole network identity is now set in `.env`: names, domain, servers, channels, and the e-mail addresses and links.
 
@@ -185,7 +222,7 @@ Delete the `MAIL_FROM=` line from `secrets/galaxynet.env`: it now lives in `.env
 would override it. Then run `docker compose up -d --build`.
 
 
-## 0.3.0 – 2026-12-13
+## [0.3.0] - 2026-12-13
 
 Q's channel settings and the channel registration letter, based on the 2010 Cservice mails.
 
@@ -207,7 +244,7 @@ Q's channel settings and the channel registration letter, based on the 2010 Cser
 - Edge tests for all of the above (175 checks).
 
 
-## 0.2.1 – 2026-12-13
+## [0.2.1] - 2026-12-13
 
 ### Added
 - **Registration e-mails like the 2010 Pulsar ones.** `NS REGISTER` sends "Your AUTH password" and then
@@ -220,7 +257,7 @@ Q's channel settings and the channel registration letter, based on the 2010 Cser
 Nothing is required. To turn on mail, add `MAIL_MODE`, `MAIL_FROM` and the `SMTP_*` lines (see `setup.sh`) to
 `secrets/galaxynet.env`, then run `docker compose up -d --build`.
 
-## 0.2.0 – 2026-12-13
+## [0.2.0] - 2026-12-13
 
 Docker stack built and tested end to end. Fixes for problems that showed up only in Docker or under edge cases.
 
@@ -252,7 +289,7 @@ Docker stack built and tested end to end. Fixes for problems that showed up only
 - `LICENSE`: GPL-2.0.
 
 
-## 0.1.0 – 2026-12-13
+## [0.1.0] - 2026-12-13
 
 First version of the GalaxyNet revival.
 

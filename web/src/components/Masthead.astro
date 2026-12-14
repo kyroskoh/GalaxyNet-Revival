@@ -1,0 +1,13 @@
+---
+/* The Gazette's masthead: a vertical issue tab beside the title, as on the old Gazette. */
+interface Props { month: string; heading: string }
+const { month, heading } = Astro.props;
+---
+<div class="masthead">
+  <span class="issue-tab" aria-hidden="true">{month} issue</span>
+  <div class="masthead-body">
+    <p class="kicker">The Gazette</p>
+    <h1>{heading}</h1>
+    <slot />
+  </div>
+</div>

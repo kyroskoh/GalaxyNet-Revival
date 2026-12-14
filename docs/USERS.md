@@ -39,7 +39,7 @@ put that line in *Perform* so it runs on every connect.
 
 | Task | Command |
 |---|---|
-| Change your password | `/msg NS PASS <old> <new>` |
+| Change your password | `/msg NS PASS <old> <new>` (the old one is checked first) |
 | Someone is using your nick | `/msg NS REMOVE YourNick <password>` |
 | Your own record / someone else's | `/msg NS WHOAMI` &nbsp; `/msg NS WHOIS <nick>` |
 | Drop your registration | `/msg NS UNREGISTER` |
@@ -87,8 +87,12 @@ Want your own registered channel? See the [channel owners guide](CHANNEL-OWNERS.
 ## Help and abuse
 
 * Ask in **#Cservice** (`HELP_CHANNEL`) for help with nicks and channels.
-* Report abuse (flooding, spam, bots) in **#Outerlimits** (`ABUSE_CHANNEL`). Give the nick, the channel and the time.
+* Report abuse (flooding, impersonators, bots) in **#Outerlimits** (`ABUSE_CHANNEL`). Give the nick, the channel and
+  the time.
+* Report spam and adverts to Spam-Com in **#Spam** (`SPAM_CHANNEL`).
+* Learn the basics in GalaxySchool's classes in **#GalaxySchool** (`SCHOOL_CHANNEL`), or its lessons on the website.
 * `/msg NS HELP`, `/msg Q HELP COMMANDS`, `/msg MS HELP`, `/msg NOVA HELP` list every command.
+  [SCREENSHOTS.md](SCREENSHOTS.md) shows what each one answers.
 * `/LUSERS` shows how many people are on, `/MAP` or `/LINKS` the servers, `/MOTD` the server message.
 
 ## Being a good user

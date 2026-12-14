@@ -1,0 +1,13 @@
+---
+import Service from "./_Service.astro";
+import { net } from "../../lib/network";
+const steps = [
+  { title: "Register the new nick", line: "With the same address as the old one.", code: "/msg NS REGISTER <email>" },
+  { title: "Ask Cservice", line: `In ${net.helpChannel}, logged in to both nicks.` },
+  { title: "Access moves", line: "Channel levels move to the new nick; the old one is released." },
+];
+const rules = [
+  { name: "Owners", line: "A channel you own moves with you, at 500." },
+];
+---
+<Service path="/cservice/nick/" lead="Keep your channel access under a new nick." steps={steps} rules={rules} />

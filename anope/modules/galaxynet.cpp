@@ -623,6 +623,8 @@ class CommandGalaxyClear : public Command
 			this->SetDesc(_("Clears all bans"));
 		else if (w == "ops")
 			this->SetDesc(_("Deops everyone"));
+		else if (w == "modes")
+			this->SetDesc(_("Clears channel modes"));
 		else
 			this->SetDesc(_("Devoices everyone"));
 		this->SetSyntax(_("\037#channel\037"));
@@ -643,11 +645,16 @@ class CommandGalaxyClear : public Command
 		}
 
 		Anope::string done;
-		if (what == "all")
+		if (what == "all" || what == "modes")
 		{
 			/* plain channel modes, via the (hidden) MODE command */
 			Command::Run(source, "MODE " + ci->name + " CLEAR");
 			done = "modes, ";
+		}
+		if (what == "modes")
+		{
+			source.Reply(_("Cleared modes on \002%s\002."), ci->name.c_str());
+			return;
 		}
 		if (what == "all" || what == "bans")
 		{
@@ -712,6 +719,88 @@ class CommandGalaxyCycle : public Command
 /* ------------------------------------------------------------------ */
 /* Q CHANSUP <ON|OFF> - whether you may be listed as a NOVA supporter */
 /* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+/* NS PASS <old> <new> - the old password is checked first            */
+/* ------------------------------------------------------------------ */
+
+class GalaxyPassRequest : public IdentifyRequest
+{
+	CommandSource source;
+	Command *cmd;
+	Anope::string newpass;
+
+ public:
+	GalaxyPassRequest(Module *o, CommandSource &s, Command *c, const Anope::string &acc, const Anope::string &oldpass, const Anope::string &np)
+		: IdentifyRequest(o, acc, oldpass), source(s), cmd(c), newpass(np) { }
+
+	void OnSuccess() anope_override
+	{
+		NickAlias *na = NickAlias::Find(GetAccount());
+		if (!na || !source.GetUser())
+			return;
+		NickCore *nc = na->nc;
+		unsigned passlen = Config->GetModule("nickserv")->Get<unsigned>("passlen", "32");
+		if (newpass.equals_ci(nc->display) || newpass.equals_ci(source.GetNick())
+			|| (Config->GetBlock("options")->Get<bool>("strictpasswords") && newpass.length() < 5))
+		{
+			source.Reply(MORE_OBSCURE_PASSWORD);
+			return;
+		}
+		if (newpass.length() > passlen)
+		{
+			source.Reply(PASSWORD_TOO_LONG, passlen);
+			return;
+		}
+		Log(LOG_COMMAND, source, cmd) << "to change their password";
+		Anope::Encrypt(newpass, nc->pass);
+		source.Reply(_("Password for \002%s\002 changed."), nc->display.c_str());
+	}
+
+	void OnFail() anope_override
+	{
+		Log(LOG_COMMAND, source, cmd) << "and gave a wrong old password for " << GetAccount();
+		source.Reply(PASSWORD_INCORRECT);
+		if (source.GetUser())
+			source.GetUser()->BadPassword();
+	}
+};
+
+class CommandGalaxyPass : public Command
+{
+ public:
+	CommandGalaxyPass(Module *c) : Command(c, "galaxynet/pass", 2, 2)
+	{
+		this->SetDesc(_("Changes your password"));
+		this->SetSyntax(_("\037old-password\037 \037new-password\037"));
+	}
+
+	void Execute(CommandSource &source, const std::vector<Anope::string> &params) anope_override
+	{
+		if (Anope::ReadOnly)
+		{
+			source.Reply(READ_ONLY_MODE);
+			return;
+		}
+		if (!source.nc)
+		{
+			source.Reply(NICK_IDENTIFY_REQUIRED);
+			return;
+		}
+		GalaxyPassRequest *req = new GalaxyPassRequest(owner, source, this, source.nc->display, params[0], params[1]);
+		FOREACH_MOD(OnCheckAuthentication, (source.GetUser(), req));
+		req->Dispatch();
+	}
+
+	bool OnHelp(CommandSource &source, const Anope::string &) anope_override
+	{
+		this->SendSyntax(source);
+		source.Reply(" ");
+		source.Reply(_("Changes your password. Give the old one first: it is\n"
+			"checked before the new one is set."));
+		return true;
+	}
+};
 
 class CommandGalaxyChanSup : public Command
 {
@@ -1606,8 +1695,9 @@ class GalaxyNet : public Module
 	CommandGalaxyAutoMode cmd_aop, cmd_avoice;
 	CommandGalaxyDeopNU cmd_deopnu;
 	CommandGalaxyCycle cmd_cycle;
-	CommandGalaxyClear cmd_clear, cmd_clearbans, cmd_clearops, cmd_clearvoice;
+	CommandGalaxyClear cmd_clear, cmd_clearbans, cmd_clearops, cmd_clearvoice, cmd_clearmodes;
 	CommandGalaxyChanSup cmd_chansup;
+	CommandGalaxyPass cmd_pass;
 	CommandGalaxyNova cmd_nova;
 	CommandGalaxyChanNoteLvl cmd_channotelvl;
 	CommandGalaxySet cmd_set;
@@ -1619,8 +1709,8 @@ class GalaxyNet : public Module
 		exts(this), cmd_version(this), cmd_register(this), cmd_access(this),
 		cmd_opme(this, false), cmd_deopme(this, true), cmd_removeme(this), cmd_bans(this),
 		cmd_aop(this, false), cmd_avoice(this, true), cmd_deopnu(this), cmd_cycle(this), cmd_clear(this, "all"), cmd_clearbans(this, "bans"),
-		cmd_clearops(this, "ops"), cmd_clearvoice(this, "voices"),
-		cmd_chansup(this), cmd_nova(this), cmd_channotelvl(this), cmd_set(this), cmd_status(this), cmd_perm(this)
+		cmd_clearops(this, "ops"), cmd_clearvoice(this, "voices"), cmd_clearmodes(this, "modes"),
+		cmd_chansup(this), cmd_pass(this), cmd_nova(this), cmd_channotelvl(this), cmd_set(this), cmd_status(this), cmd_perm(this)
 	{
 		this->SetAuthor("galaxynet-revival");
 		this->SetVersion("1.0");

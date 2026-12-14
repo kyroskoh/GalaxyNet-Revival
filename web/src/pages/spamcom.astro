@@ -1,0 +1,53 @@
+---
+import Doc from "../layouts/Doc.astro";
+import Seats from "../components/Seats.astro";
+import { net } from "../lib/network";
+import { team } from "../data/staff";
+
+const spam = [
+  { name: "Adverts", line: "Messages or notices that sell or promote, sent to people who did not ask." },
+  { name: "Mass invites", line: "Inviting many people, or many channels, to one channel." },
+  { name: "Floods", line: "The same line again and again, or many lines at once." },
+];
+const report = [
+  { title: "Note it", line: "The nick, the time, and what was sent." },
+  { title: `Join ${net.spamChannel}`, line: "Tell Spam-Com there, not in public channels.", code: `/join ${net.spamChannel}` },
+  { title: "Leave it to staff", line: "Don’t answer the spammer." },
+];
+const channel = [
+  { name: "Owners answer for it", line: "Spam sent to promote a channel counts against that channel." },
+  { name: "First, a warning", line: "Spam-Com warns the owner by memo and notice." },
+  { name: "Then, no Q", line: "Q stops serving the channel until Spam-Com lifts it." },
+];
+const faq = [
+  { q: "Is one invite to a friend spam?", a: "No. Invites people asked for are fine." },
+  { q: "My channel lost its Q. What now?", a: `Ask Spam-Com in ${net.spamChannel}. Show what changed, and they decide.` },
+  { q: "Someone is spamming in my channel.", a: "Ban them with Q, then report them in the spam channel." },
+];
+---
+<Doc title="Spam-Com" description={`Report spam on ${net.name}, and the rules Spam-Com enforces.`} page="other" heading="Spam-Com" lead={`Spam gets reported in ${net.spamChannel}. Channels that spam can lose Q.`} mark="spamcom">
+  <section class="doc-section" aria-labelledby="what">
+    <h2 id="what">What counts as spam</h2>
+    <ul class="rows">{spam.map((r) => <li><span class="name name--title">{r.name}</span><span class="line">{r.line}</span></li>)}</ul>
+  </section>
+  <section class="doc-section" aria-labelledby="report">
+    <h2 id="report">Report it</h2>
+    <ol class="steps-across" style={`--steps: ${report.length}`}>
+      {report.map((s) => <li><h3>{s.title}</h3><p>{s.line}</p>{s.code && <code>{s.code}</code>}</li>)}
+    </ol>
+  </section>
+  <section class="doc-section" aria-labelledby="channels">
+    <h2 id="channels">Channels that spam</h2>
+    <ul class="rows">{channel.map((r) => <li><span class="name name--title">{r.name}</span><span class="line">{r.line}</span></li>)}</ul>
+  </section>
+  <section class="doc-section" aria-labelledby="faq">
+    <h2 id="faq">Questions</h2>
+    <div class="faq">
+      {faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+    </div>
+  </section>
+  <section class="doc-section team" aria-labelledby="staff">
+    <div class="team-head"><h2 id="staff">Staff</h2><p>{team("spamcom").does}</p></div>
+    <Seats members={team("spamcom").members} />
+  </section>
+</Doc>

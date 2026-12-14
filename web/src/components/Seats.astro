@@ -1,0 +1,16 @@
+---
+import type { Member } from "../data/staff";
+interface Props { members: Member[]; open?: number }
+const { members, open = 3 } = Astro.props;
+---
+{members.length > 0 ? (
+  <ul class="seats">
+    {members.map((m) => (
+      <li><span class="seat-nick">{m.nick}</span>{(m.role || m.server) && <span class="seat-role">{[m.role, m.server].filter(Boolean).join(", ")}</span>}</li>
+    ))}
+  </ul>
+) : (
+  <ul class="seats seats--open" aria-label="Open seats">
+    {Array.from({ length: open }, () => <li><span class="seat-nick">Open seat</span></li>)}
+  </ul>
+)}

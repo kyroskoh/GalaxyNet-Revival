@@ -1,0 +1,2098 @@
+{
+ "services": "services.galaxynet.org",
+ "commands": [
+  {
+   "key": "NS REGISTER free mail",
+   "who": "Mei",
+   "to": "NS",
+   "send": "REGISTER mei@gmail.com",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Sorry, gmail.com is a free e-mail provider. Only ISP, school or company e-mail addresses are accepted."
+    }
+   ]
+  },
+  {
+   "key": "NS REGISTER",
+   "who": "Mei",
+   "to": "NS",
+   "send": "REGISTER Mei@singnet.com.sg",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Nickname Mei registered."
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Your password is iJ52RrGs - authenticate with: /msg NS@services.galaxynet.org AUTH Mei iJ52RrGs"
+    }
+   ]
+  },
+  {
+   "key": "NS AUTH wrong",
+   "who": "Mei",
+   "to": "NS@services.galaxynet.org",
+   "send": "AUTH Mei notmypassword",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Password incorrect."
+    }
+   ]
+  },
+  {
+   "key": "NS AUTH",
+   "who": "Mei",
+   "to": "NS@services.galaxynet.org",
+   "send": "AUTH Mei iJ52RrGs",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Password accepted - you are now recognized."
+    }
+   ]
+  },
+  {
+   "key": "NS WHOAMI",
+   "who": "Mei",
+   "to": "NS",
+   "send": "WHOAMI",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Mei is GalaxyNet tester"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "          Account: Mei"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "      Online from: Mei@bb121-6-28-77.singnet.com.sg"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "      Online from: Mei@GalaxyNet-C9D96976.singnet.com.sg"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "       Registered: Dec 14 01:14:34 2026 UTC (7 seconds ago)"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Last quit message: Quit: back soon"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "    Email address: Mei@singnet.com.sg"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "          Options: Private, Protection, Security, Auto-op"
+    }
+   ]
+  },
+  {
+   "key": "NS INFO",
+   "who": "Mei",
+   "to": "NS",
+   "send": "INFO Mei",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Mei is GalaxyNet tester"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "          Account: Mei"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "      Online from: Mei@bb121-6-28-77.singnet.com.sg"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "      Online from: Mei@GalaxyNet-C9D96976.singnet.com.sg"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "       Registered: Dec 14 01:14:34 2026 UTC (9 seconds ago)"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Last quit message: Quit: back soon"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "    Email address: Mei@singnet.com.sg"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "          Options: Private, Protection, Security, Auto-op"
+    }
+   ]
+  },
+  {
+   "key": "NS PASS",
+   "who": "Mei",
+   "to": "NS",
+   "send": "PASS iJ52RrGs KopiPeng",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Password for Mei changed."
+    }
+   ]
+  },
+  {
+   "key": "NS PASS wrong",
+   "who": "Mei",
+   "to": "NS",
+   "send": "PASS wrongpass KopiPengx",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Password incorrect."
+    }
+   ]
+  },
+  {
+   "key": "NS REGISTER",
+   "who": "Wei",
+   "to": "NS",
+   "send": "REGISTER Wei@starhub.net.sg",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Nickname Wei registered."
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Your password is 7QHCyxxw - authenticate with: /msg NS@services.galaxynet.org AUTH Wei 7QHCyxxw"
+    }
+   ]
+  },
+  {
+   "key": "NS REGISTER",
+   "who": "Ling",
+   "to": "NS",
+   "send": "REGISTER Ling@pacific.net.sg",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Nickname Ling registered."
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Your password is TniipWmW - authenticate with: /msg NS@services.galaxynet.org AUTH Ling TniipWmW"
+    }
+   ]
+  },
+  {
+   "key": "NS PERM STATUS",
+   "who": "Mei",
+   "to": "NS",
+   "send": "PERM STATUS",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "  Mei             expires on Mar 14 01:14:43 2027 UTC unless you AUTH before then"
+    }
+   ]
+  },
+  {
+   "key": "NS PERM APPLY",
+   "who": "Mei",
+   "to": "NS",
+   "send": "PERM APPLY I host the Friday quiz in #Singapore",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Your application for Mei to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 01:14:43 2027 UTC unless you AUTH before then."
+    }
+   ]
+  },
+  {
+   "key": "NS PERM STATUS pending",
+   "who": "Mei",
+   "to": "NS",
+   "send": "PERM STATUS",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Your application for Mei is pending review."
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "  Mei             expires on Mar 14 01:14:43 2027 UTC unless you AUTH before then"
+    }
+   ]
+  },
+  {
+   "key": "NS PERM CANCEL",
+   "who": "Mei",
+   "to": "NS",
+   "send": "PERM CANCEL",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Your application has been withdrawn."
+    }
+   ]
+  },
+  {
+   "key": "NS PERM APPLY",
+   "who": "Mei",
+   "to": "NS",
+   "send": "PERM APPLY I host the Friday quiz in #Singapore",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Your application for Mei to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 01:14:43 2027 UTC unless you AUTH before then."
+    }
+   ]
+  },
+  {
+   "key": "NS PERM APPLY",
+   "who": "Ling",
+   "to": "NS",
+   "send": "PERM APPLY Gazette editor",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Your application for Ling to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 01:14:59 2027 UTC unless you AUTH before then."
+    }
+   ]
+  },
+  {
+   "key": "NS PERM LIST",
+   "who": "Staff",
+   "to": "NS",
+   "send": "PERM LIST",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Pending applications:"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "  1. mei9248              on Dec 14 00:48:13 2026 UTC, last AUTH Dec 14 00:51:28 2026 UTC: I host the Friday quiz in #Singapore"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "  2. Ling            on Dec 14 01:15:09 2026 UTC, last AUTH Dec 14 01:14:59 2026 UTC: Gazette editor"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "  3. Mei             on Dec 14 01:15:07 2026 UTC, last AUTH Dec 14 01:14:43 2026 UTC: I host the Friday quiz in #Singapore"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "  4. mei84399             on Dec 13 17:54:05 2026 UTC, last AUTH Dec 13 17:53:37 2026 UTC: I host the Friday quiz in #Singapore"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "  5. ling84399            on Dec 13 17:54:06 2026 UTC, last AUTH Dec 13 17:53:55 2026 UTC: Gazette editor"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Nicks that never expire:"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "  mei9901              by cstaff14975 on Dec 14 00:59:13 2026 UTC: Quiz host"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "  mei9579              by cstaff11408 on Dec 14 00:53:50 2026 UTC: Quiz host"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "  mei10589             by cstaff30178 on Dec 14 01:10:40 2026 UTC: Quiz host"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "End of list - 5 application(s), 3 permanent nick(s)."
+    }
+   ]
+  },
+  {
+   "key": "NS PERM APPROVE",
+   "who": "Staff",
+   "to": "NS",
+   "send": "PERM APPROVE Mei Quiz host",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Mei now never expires."
+    }
+   ]
+  },
+  {
+   "key": "NS PERM REJECT",
+   "who": "Staff",
+   "to": "NS",
+   "send": "PERM REJECT Ling Apply again once the Gazette is out",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Application for Ling rejected."
+    }
+   ]
+  },
+  {
+   "key": "NS PERM ADD",
+   "who": "Staff",
+   "to": "NS",
+   "send": "PERM ADD Wei Network bot owner",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Wei now never expires."
+    }
+   ]
+  },
+  {
+   "key": "NS PERM DEL",
+   "who": "Staff",
+   "to": "NS",
+   "send": "PERM DEL Wei No longer needed",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Wei expires normally again: it expires on Mar 14 01:15:17 2027 UTC unless you AUTH before then."
+    }
+   ]
+  },
+  {
+   "key": "NS PERM LIST user denied",
+   "who": "Mei",
+   "to": "NS",
+   "send": "PERM LIST",
+   "replies": [
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "You have a new memo from NS."
+    },
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "Type /msg MS READ 1 to read it."
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Your application was approved: Mei no longer expires."
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Access denied."
+    }
+   ]
+  },
+  {
+   "key": "NS PERM STATUS approved",
+   "who": "Mei",
+   "to": "NS",
+   "send": "PERM STATUS",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "  Mei             never expires"
+    }
+   ]
+  },
+  {
+   "key": "NS REMOVE",
+   "who": "Owner",
+   "to": "NS",
+   "send": "REMOVE Farah UEium0zE",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "You have been logged in as Farah."
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "You have regained control of Farah."
+    }
+   ]
+  },
+  {
+   "key": "NOVA REGISTER too few",
+   "who": "Mei",
+   "to": "NOVA",
+   "send": "REGISTER #Singapore Ahmad Bee",
+   "replies": [
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "You MUST include 6 of your supporters' nicknames."
+    },
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "Syntax: REGISTER #channel supporter1 ... supporter6"
+    }
+   ]
+  },
+  {
+   "key": "NOVA REGISTER",
+   "who": "Mei",
+   "to": "NOVA",
+   "send": "REGISTER #Singapore Ahmad Bee Chong Devi Eng Farah",
+   "replies": [
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "Your application for #Singapore has been submitted. A GalaxyNet administrator will review it."
+    }
+   ]
+  },
+  {
+   "key": "NOVA STATUS",
+   "who": "Mei",
+   "to": "NOVA",
+   "send": "STATUS",
+   "replies": [
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "Your application for #Singapore is pending review."
+    }
+   ]
+  },
+  {
+   "key": "NOVA LIST",
+   "who": "Staff",
+   "to": "NOVA",
+   "send": "LIST",
+   "replies": [
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "  1. #sg9248              by mei9248         on Dec 14 00:48:58 2026 UTC  supporters: sup1x9248 sup2x9248 sup3x9248 sup4x9248 sup5x9248 sup6x9248"
+    },
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "  2. #Singapore             by Mei        on Dec 14 01:15:53 2026 UTC  supporters: Ahmad Bee Chong Devi Eng Farah"
+    },
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "  3. #sg84399             by mei84399        on Dec 13 17:54:50 2026 UTC  supporters: sup1x84399 sup2x84399 sup3x84399 sup4x84399 sup5x84399 sup6x84399"
+    },
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "  4. #sg9579              by mei9579         on Dec 14 00:54:30 2026 UTC  supporters: sup1x9579 sup2x9579 sup3x9579 sup4x9579 sup5x9579 sup6x9579"
+    },
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "  5. #kopi84399           by ling84399       on Dec 13 17:55:06 2026 UTC  supporters: sup1x84399 sup2x84399 sup3x84399 sup4x84399 sup5x84399 sup6x84399"
+    },
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "End of list - 5 application(s)."
+    }
+   ]
+  },
+  {
+   "key": "NOVA APPROVE",
+   "who": "Staff",
+   "to": "NOVA",
+   "send": "APPROVE #Singapore",
+   "replies": [
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "Channel #Singapore registered to Mei."
+    }
+   ]
+  },
+  {
+   "key": "NOVA CANCEL",
+   "who": "Wei",
+   "to": "NOVA",
+   "send": "CANCEL",
+   "replies": [
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "Your application has been withdrawn."
+    }
+   ]
+  },
+  {
+   "key": "NOVA REJECT",
+   "who": "Staff",
+   "to": "NOVA",
+   "send": "REJECT #Kopi Supporters must use the channel",
+   "replies": [
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "Application for #Kopi rejected."
+    }
+   ]
+  },
+  {
+   "key": "NOVA STATUS rejected",
+   "who": "Ling",
+   "to": "NOVA",
+   "send": "STATUS",
+   "replies": [
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "You have a new memo from NOVA."
+    },
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "Type /msg MS READ 2 to read it."
+    },
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "Your application for #Kopi was rejected: Supporters must use the channel"
+    },
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "You have no pending application."
+    }
+   ]
+  },
+  {
+   "key": "NOVA LIST user denied",
+   "who": "Mei",
+   "to": "NOVA",
+   "send": "LIST",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +rao Q Q",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "Access denied."
+    }
+   ]
+  },
+  {
+   "key": "Q CHANINFO",
+   "who": "Ling",
+   "to": "Q",
+   "send": "CHANINFO #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Information for channel #Singapore:"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "    Founder: Mei"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Description: Registered via NOVA"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": " Registered: Dec 14 01:15:57 2026 UTC (14 seconds ago)"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "  Last used: Dec 14 01:15:57 2026 UTC (14 seconds ago)"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "    Options: Topic retention"
+    }
+   ]
+  },
+  {
+   "key": "Q ACCESS",
+   "who": "Mei",
+   "to": "Q",
+   "send": "ACCESS #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Access level of Mei on #Singapore is 500 (Owner)"
+    }
+   ]
+  },
+  {
+   "key": "Q ADD",
+   "who": "Mei",
+   "to": "Q",
+   "send": "ADD #Singapore Wei 100",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Wei added to #Singapore access list at level 100."
+    }
+   ]
+  },
+  {
+   "key": "Q ADD too high",
+   "who": "Wei",
+   "to": "Q",
+   "send": "ADD #Singapore Ling 100",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Access denied."
+    }
+   ]
+  },
+  {
+   "key": "Q LIST",
+   "who": "Mei",
+   "to": "Q",
+   "send": "LIST #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Access list for #Singapore:"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Number  Level  Mask"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "1       100    Wei"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "End of access list"
+    }
+   ]
+  },
+  {
+   "key": "Q CHECK",
+   "who": "Mei",
+   "to": "Q",
+   "send": "CHECK #Singapore Wei",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Access level of Wei on #Singapore is 100"
+    }
+   ]
+  },
+  {
+   "key": "Q GACCESS",
+   "who": "Wei",
+   "to": "Q",
+   "send": "GACCESS",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Channels that Wei has access on:"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Number  Channel   Access  Description"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "1       #Singapore  100     Registered via NOVA"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "End of list - 1 channels shown."
+    }
+   ]
+  },
+  {
+   "key": "Q OPME",
+   "who": "Wei",
+   "to": "Q",
+   "send": "OPME #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +o Wei",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q DEOPME",
+   "who": "Wei",
+   "to": "Q",
+   "send": "DEOPME #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -o Wei",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q OPME all",
+   "who": "Wei",
+   "to": "Q",
+   "send": "OPME",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Opped you on 1 channel(s)."
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +o Wei",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q VOICEME",
+   "who": "Wei",
+   "to": "Q",
+   "send": "VOICEME #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +v Wei",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q VOICE",
+   "who": "Wei",
+   "to": "Q",
+   "send": "VOICE #Singapore Ling",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +v Ling",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q CHTOPIC",
+   "who": "Wei",
+   "to": "Q",
+   "send": "CHTOPIC #Singapore Kopi, quiz nights and old friends",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q changes topic to 'Kopi, quiz nights and old friends'",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q OP denied",
+   "who": "Wei",
+   "to": "Q",
+   "send": "OP #Singapore Ling",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Access denied."
+    }
+   ]
+  },
+  {
+   "key": "Q CHLV",
+   "who": "Mei",
+   "to": "Q",
+   "send": "CHLV #Singapore Wei 200",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +o Wei",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -o Wei",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +o Wei",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +v Wei",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +v Ling",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q changes topic to 'Kopi, quiz nights and old friends'",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Wei added to #Singapore access list at level 200."
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -ov Wei Wei",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q OP",
+   "who": "Wei",
+   "to": "Q",
+   "send": "OP #Singapore Ling",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -ov Wei Wei",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +o Ling",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q DEOP",
+   "who": "Wei",
+   "to": "Q",
+   "send": "DEOP #Singapore Ling",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -o Ling",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q DEOP higher",
+   "who": "Wei",
+   "to": "Q",
+   "send": "DEOP #Singapore Mei",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Access denied."
+    }
+   ]
+  },
+  {
+   "key": "Q BAN",
+   "who": "Wei",
+   "to": "Q",
+   "send": "BAN #Singapore *!*@flood.example.com",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "No users on #Singapore match *!*@flood.example.com."
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +b *!*@flood.example.com",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q BANS",
+   "who": "Wei",
+   "to": "Q",
+   "send": "BANS #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Bans on #Singapore:"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "  1. *!*@flood.example.com"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "End of list - 1 ban(s)."
+    }
+   ]
+  },
+  {
+   "key": "Q UNBAN",
+   "who": "Wei",
+   "to": "Q",
+   "send": "UNBAN #Singapore AdBot",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "AdBot has been unbanned from #Singapore."
+    }
+   ]
+  },
+  {
+   "key": "Q KICK",
+   "who": "Wei",
+   "to": "Q",
+   "send": "KICK #Singapore AdBot No adverts here",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "AdBot was kicked by Q (No adverts here)",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q KICKBAN",
+   "who": "Wei",
+   "to": "Q",
+   "send": "KICKBAN #Singapore AdBot Adverts again",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q PBAN denied",
+   "who": "Wei",
+   "to": "Q",
+   "send": "PBAN #Singapore *!*@spam.example.com",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Access denied."
+    }
+   ]
+  },
+  {
+   "key": "Q PBAN",
+   "who": "Mei",
+   "to": "Q",
+   "send": "PBAN #Singapore *!*@spam.example.com Advertising",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +o Ling",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -o Ling",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +b *!*@flood.example.com",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "AdBot was kicked by Q (Requested)",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "AdBot was kicked by Q (No adverts here)",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "*!*@spam.example.com added to #Singapore autokick list."
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "AKICK ENFORCE for #Singapore complete; 0 users were affected."
+    }
+   ]
+  },
+  {
+   "key": "Q PBANS",
+   "who": "Mei",
+   "to": "Q",
+   "send": "PBANS #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Autokick list for #Singapore:"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Number  Mask                  Reason"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "1       *!*@spam.example.com  Advertising"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "End of autokick list"
+    }
+   ]
+  },
+  {
+   "key": "Q UNPBAN",
+   "who": "Mei",
+   "to": "Q",
+   "send": "UNPBAN #Singapore *!*@spam.example.com",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "*!*@spam.example.com deleted from #Singapore autokick list."
+    }
+   ]
+  },
+  {
+   "key": "Q CLEARBANS",
+   "who": "Mei",
+   "to": "Q",
+   "send": "CLEARBANS #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Cleared 2 ban(s) on #Singapore."
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q CLEARVOICE",
+   "who": "Mei",
+   "to": "Q",
+   "send": "CLEARVOICE #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Cleared 1 voice(s) on #Singapore."
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -v Ling",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q CLEAROPS",
+   "who": "Mei",
+   "to": "Q",
+   "send": "CLEAROPS #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Cleared 1 op(s) on #Singapore."
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -o Mei",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q CLEARMODES",
+   "who": "Mei",
+   "to": "Q",
+   "send": "CLEARMODES #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Cleared modes on #Singapore."
+    }
+   ]
+  },
+  {
+   "key": "Q CLEAR",
+   "who": "Mei",
+   "to": "Q",
+   "send": "CLEAR #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Cleared modes, 0 ban(s), 0 op(s), 0 voice(s) on #Singapore."
+    }
+   ]
+  },
+  {
+   "key": "Q AOP denied",
+   "who": "Wei",
+   "to": "Q",
+   "send": "AOP #Singapore Wei ON",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -v Ling",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -o Mei",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Access denied."
+    }
+   ]
+  },
+  {
+   "key": "Q AOP",
+   "who": "Mei",
+   "to": "Q",
+   "send": "AOP #Singapore Wei ON",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Auto-op for Wei on #Singapore is now ON."
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +o Wei",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q AVOICE",
+   "who": "Mei",
+   "to": "Q",
+   "send": "AVOICE #Singapore Ling ON",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Auto-voice for Ling on #Singapore is now ON."
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +v Ling",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q DEOPNU",
+   "who": "Mei",
+   "to": "Q",
+   "send": "DEOPNU #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Deopped 0 unqualified operator(s) on #Singapore."
+    }
+   ]
+  },
+  {
+   "key": "Q SET CHANINFO",
+   "who": "Mei",
+   "to": "Q",
+   "send": "SET #Singapore CHANINFO Singapore chat, since 1996",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Description of #Singapore changed to Singapore chat, since 1996."
+    }
+   ]
+  },
+  {
+   "key": "Q SET STRICTTOPIC",
+   "who": "Mei",
+   "to": "Q",
+   "send": "SET #Singapore STRICTTOPIC ON",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Topic lock option for #Singapore is now on."
+    }
+   ]
+  },
+  {
+   "key": "Q SET DEFTOPIC",
+   "who": "Mei",
+   "to": "Q",
+   "send": "SET #Singapore DEFTOPIC Welcome to #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q changes topic to 'Welcome to #Singapore'",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q SET DEFMODE",
+   "who": "Mei",
+   "to": "Q",
+   "send": "SET #Singapore DEFMODE +ntk kopi",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "+ntk kopi locked on #Singapore."
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +k kopi",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q SET STRICTOPS",
+   "who": "Mei",
+   "to": "Q",
+   "send": "SET #Singapore STRICTOPS ON",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Secure ops option for #Singapore is now on."
+    }
+   ]
+  },
+  {
+   "key": "Q SET NOOP",
+   "who": "Mei",
+   "to": "Q",
+   "send": "SET #Singapore NOOP OFF",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "NoOp for #Singapore is now OFF."
+    }
+   ]
+  },
+  {
+   "key": "Q KEY",
+   "who": "Ling",
+   "to": "Q",
+   "send": "KEY #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +o Wei",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -o Wei",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +o Wei",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +v Wei",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +v Ling",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q changes topic to 'Kopi, quiz nights and old friends'",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -ov Wei Wei",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +o Ling",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -o Ling",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +b *!*@flood.example.com",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "AdBot was kicked by Q (Requested)",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "AdBot was kicked by Q (No adverts here)",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -v Ling",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -o Mei",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +o Wei",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +v Ling",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +o Wei",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q changes topic to 'Welcome to #Singapore'",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +k kopi",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Key for channel #Singapore is kopi."
+    }
+   ]
+  },
+  {
+   "key": "Q KEY denied",
+   "who": "AdBot",
+   "to": "Q",
+   "send": "KEY #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "You must be logged into an account to use that command."
+    }
+   ]
+  },
+  {
+   "key": "Q INVITE",
+   "who": "Ling",
+   "to": "Q",
+   "send": "INVITE #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q invites you to join #Singapore",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "You have been invited to #Singapore."
+    }
+   ]
+  },
+  {
+   "key": "Q STATUS",
+   "who": "Mei",
+   "to": "Q",
+   "send": "STATUS #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +v Ling",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Status of #Singapore:"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "  Owner       : Mei"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "  ChanInfo    : Singapore chat, since 1996"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "  DefMode     : +ntk kopi"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "  DefTopic    : Welcome to #Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "  StrictMode  : ON"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "  StrictOps   : ON"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "  StrictTopic : ON"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "  NoOp        : OFF"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "  ChanNoteLvl : 100"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "  Registered  : Dec 14 01:15:57 2026 UTC (1 minute ago)"
+    }
+   ]
+  },
+  {
+   "key": "Q CYCLE",
+   "who": "Mei",
+   "to": "Q",
+   "send": "CYCLE #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Cycled #Singapore."
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +ao Q Q",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q SET CHANNOTELVL",
+   "who": "Mei",
+   "to": "Q",
+   "send": "SET #Singapore CHANNOTELVL 50",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "The channel note level must be between 100 and 500."
+    }
+   ]
+  },
+  {
+   "key": "Q CHANNOTELVL",
+   "who": "Mei",
+   "to": "Q",
+   "send": "CHANNOTELVL #Singapore 100",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Channel notes on #Singapore can now be sent by level 100 and up."
+    }
+   ]
+  },
+  {
+   "key": "Q SET NOCHANNOTES",
+   "who": "Mei",
+   "to": "Q",
+   "send": "SET #Singapore NOCHANNOTES OFF",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Channel notes on #Singapore can be sent by level 100 and up."
+    }
+   ]
+  },
+  {
+   "key": "Q CHANSUP",
+   "who": "Ling",
+   "to": "Q",
+   "send": "CHANSUP OFF",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +ao Q Q",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Channel support is OFF for Ling."
+    }
+   ]
+  },
+  {
+   "key": "Q CHANSUP on",
+   "who": "Ling",
+   "to": "Q",
+   "send": "CHANSUP ON",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Channel support is ON for Ling."
+    }
+   ]
+  },
+  {
+   "key": "Q REMOVE",
+   "who": "Mei",
+   "to": "Q",
+   "send": "REMOVE #Singapore Ling",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Ling deleted from #Singapore access list."
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -v Ling",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "Q REMOVEME",
+   "who": "Wei",
+   "to": "Q",
+   "send": "REMOVEME #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q changes topic to 'Welcome to #Singapore'",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +k kopi",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +v Ling",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: +ao Q Q",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -v Ling",
+     "chan": "#Singapore"
+    },
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "You have been removed from the user list of #Singapore."
+    }
+   ]
+  },
+  {
+   "key": "MS NOTE",
+   "who": "Mei",
+   "to": "MS",
+   "send": "NOTE Ling Jom makan after the quiz?",
+   "replies": [
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "Memo sent to Ling."
+    }
+   ]
+  },
+  {
+   "key": "NS AUTH memo waiting",
+   "who": "Ling",
+   "to": "NS@services.galaxynet.org",
+   "send": "AUTH Ling TniipWmW",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "This nickname is registered and protected.  If it is your"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "nick, type /msg NS IDENTIFY password.  Otherwise,"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "please choose a different nick."
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "If you do not change within 1 minute, I will change your nick."
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Password accepted - you are now recognized."
+    },
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "You have 3 new memos."
+    }
+   ]
+  },
+  {
+   "key": "MS LIST",
+   "who": "Ling",
+   "to": "MS",
+   "send": "LIST",
+   "replies": [
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "Memos for Ling:"
+    },
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "Number  Sender    Date/Time"
+    },
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "* 1     NS        Dec 14 01:15:13 2026 UTC (2 minutes ago)"
+    },
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "* 2     NOVA      Dec 14 01:16:05 2026 UTC (1 minute ago)"
+    },
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "* 3     Mei  Dec 14 01:17:54 2026 UTC (4 seconds ago)"
+    }
+   ]
+  },
+  {
+   "key": "MS READ",
+   "who": "Ling",
+   "to": "MS",
+   "send": "READ 3",
+   "replies": [
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "Memo 3 from Mei (Dec 14 01:17:54 2026 UTC (5 seconds ago))."
+    },
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "To delete, type: /msg MS ERASE 3"
+    },
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "Jom makan after the quiz?"
+    }
+   ]
+  },
+  {
+   "key": "MS ERASE",
+   "who": "Ling",
+   "to": "MS",
+   "send": "ERASE 3",
+   "replies": [
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "Memo 3 has been deleted."
+    }
+   ]
+  },
+  {
+   "key": "MS NOTE channel",
+   "who": "Mei",
+   "to": "MS",
+   "send": "NOTE #Singapore Quiz moves to 9pm this Friday",
+   "replies": [
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "There is a new memo on channel #Singapore."
+    },
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "Type /msg MS READ #Singapore 1 to read it."
+    },
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "Memo sent to #Singapore."
+    }
+   ]
+  },
+  {
+   "key": "MS EMAIL",
+   "who": "Mei",
+   "to": "MS",
+   "send": "EMAIL Mei@singnet.com.sg",
+   "replies": [
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "E-mail address for Mei changed to Mei@singnet.com.sg."
+    }
+   ]
+  },
+  {
+   "key": "MS SET EMAILFWD",
+   "who": "Mei",
+   "to": "MS",
+   "send": "SET EMAILFWD ON",
+   "replies": [
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "You will now be informed about new memos via email."
+    }
+   ]
+  },
+  {
+   "key": "MS SET SHOWEMAIL",
+   "who": "Mei",
+   "to": "MS",
+   "send": "SET SHOWEMAIL ON",
+   "replies": [
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "The E-mail address of Mei will now be shown in MS INFO displays."
+    }
+   ]
+  },
+  {
+   "key": "MS SET SHOWEMAIL off",
+   "who": "Mei",
+   "to": "MS",
+   "send": "SET SHOWEMAIL OFF",
+   "replies": [
+    {
+     "from": "MS",
+     "kind": "notice",
+     "text": "The E-mail address of Mei will now be hidden from MS INFO displays."
+    }
+   ]
+  },
+  {
+   "key": "Q FORGET denied",
+   "who": "Wei",
+   "to": "Q",
+   "send": "FORGET #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Access denied."
+    }
+   ]
+  },
+  {
+   "key": "Q FORGET",
+   "who": "Mei",
+   "to": "Q",
+   "send": "FORGET #Singapore",
+   "replies": [
+    {
+     "from": "Q",
+     "kind": "notice",
+     "text": "Channel #Singapore has been dropped."
+    },
+    {
+     "from": "Q",
+     "kind": "mode",
+     "text": "Q sets mode: -r ",
+     "chan": "#Singapore"
+    }
+   ]
+  },
+  {
+   "key": "NS UNREGISTER",
+   "who": "Ling",
+   "to": "NS",
+   "send": "UNREGISTER",
+   "replies": [
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "Nickname Ling has been dropped."
+    }
+   ]
+  }
+ ]
+}

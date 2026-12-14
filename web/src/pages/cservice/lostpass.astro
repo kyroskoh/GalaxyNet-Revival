@@ -1,0 +1,14 @@
+---
+import Service from "./_Service.astro";
+import { net } from "../../lib/network";
+const steps = [
+  { title: "Mail Cservice", line: `From the address your nick is registered with, to ${net.cserviceEmail}.` },
+  { title: "Give your nick", line: "Only the nick. Never send an old password." },
+  { title: "Log in", line: "The new password arrives at that address.", code: "/msg NS AUTH <nick> <password>" },
+];
+const rules = [
+  { name: "One address", line: "Cservice only answers the registered address, so nobody can take your nick by asking." },
+  { name: "Lost the mailbox too?", line: `Ask in ${net.helpChannel}. Staff decide case by case.` },
+];
+---
+<Service path="/cservice/lostpass/" lead="A new password goes to the address you registered with, and nowhere else." steps={steps} rules={rules} />

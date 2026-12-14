@@ -1,7 +1,19 @@
-# GalaxyNet revival
+# GalaxyNet Revival
 
-A working replica of the old Singapore **GalaxyNet** IRC network: **hubs** with **leaf** servers, and services that answer to the
-old names and commands, **Q**, **NS**, **MS** and **NOVA**, the way mIRC users typed them in the 2000s:
+[![Pages](https://github.com/kyroskoh/GalaxyNet-Revival/actions/workflows/pages.yml/badge.svg)](https://github.com/kyroskoh/GalaxyNet-Revival/actions/workflows/pages.yml)
+[![IRC](https://img.shields.io/badge/IRC-UnrealIRCd%206-1F6FEB)](unrealircd)
+[![Services](https://img.shields.io/badge/services-Anope%202.0-8A2BE2)](anope)
+[![Web](https://img.shields.io/badge/web-Astro%20%2B%20TypeScript-FF5D01?logo=astro&logoColor=white)](web)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
+[![Licence](https://img.shields.io/badge/licence-GPL--2.0-blue)](LICENSE)
+
+**Status:** Pre-release, Phase 6 (website sections) · **Author:** [Kyros Koh](https://github.com/kyroskoh) ·
+**Repository:** [kyroskoh/GalaxyNet-Revival](https://github.com/kyroskoh/GalaxyNet-Revival) ·
+**Changelog:** [CHANGELOG.md](./CHANGELOG.md)
+
+**Connect. Register. Chat.** A working replica of Singapore's old **GalaxyNet** IRC network: **hubs** with **leaf**
+servers, and services that answer to the old names and commands, **Q**, **NS**, **MS** and **NOVA**, the way mIRC
+users typed them in the 2000s:
 
 ```
 /msg NS REGISTER me@myisp.com.sg
@@ -12,15 +24,35 @@ old names and commands, **Q**, **NS**, **MS** and **NOVA**, the way mIRC users t
 /msg MS NOTE friend see you at Lucky Plaza
 ```
 
-The original "Pulsar v2.5" services code was never published. This project rebuilds them on open-source software:
+| Area | Status |
+|---|---|
+| Hubs and leaves, TLS with your own CA, hubs without clients | ✅ |
+| Q, NS, MS and NOVA with the GalaxyNet commands | ✅ |
+| Several hubs, linking by region and ping, failover (linkd) | ✅ |
+| Oper roles, server allow and block lists | ✅ |
+| Nick expiry after 90 days, permanent nicks on request | ✅ |
+| Registration mail, with a Mailpit test inbox | ✅ |
+| Website: connect, commands with real replies, Cservice, Spam-Com, School, Gazette | ✅ |
+| Cservice by services: lost passwords, transfers, email and nick changes, bot flags | 🗓️ Planned ([ROADMAP.md](ROADMAP.md)) |
+
+## Features
+
+- **The old commands.** The original "Pulsar v2.5" services code was never published, so this rebuilds them on Anope
+  from the old *GalaxyNet HelpDesk* reference: Q levels 000 to 500, NS, MS and NOVA. Every command is checked by a
+  test and shown, with services' real replies, on the website.
+- **Hubs and leaves.** Hubs take no clients; users connect to `irc.<domain>` and land on a leaf. Leaves link to the
+  best hub by region and ping, and move back after a netsplit.
+- **Run by roles.** Network admins, hub admins, server admins and helpers, each with their own rights, granted with
+  `scripts/oper.sh`.
+- **One settings file.** The network's name, domain, servers, channels, mail and website all come from `.env`.
+- **A website that follows the network.** Built from the same `.env`, for GitHub Pages or your own server.
 
 | Part | Software |
 |---|---|
-| IRC servers (hub + leaves) | UnrealIRCd 6 |
+| IRC servers (hubs and leaves) | UnrealIRCd 6 |
 | Services | Anope 2.0.21 |
 | GalaxyNet behaviour | `anope/modules/galaxynet.cpp` (custom module) and `anope/conf/galaxynet.conf` (command map) |
-
-The command set comes from the old *GalaxyNet HelpDesk* online-help page (Q levels 000–500, NS, MS, NOVA).
+| Website | Astro and TypeScript, in `web/` |
 
 ## Network layout
 
@@ -44,15 +76,6 @@ The command set comes from the old *GalaxyNet HelpDesk* online-help page (Q leve
 * Servers recognise each other by **certificate fingerprint** (UnrealIRCd `spkifp`), not by a shared password. A server
   with the right name but a different certificate is refused.
 * Network admins decide **which servers may join** (deny and allow lists: `/msg OS SERVER`).
-
-### Guides
-
-| Guide | For |
-|---|---|
-| [docs/USERS.md](docs/USERS.md) | users: connecting, NS, MS, channels |
-| [docs/CHANNEL-OWNERS.md](docs/CHANNEL-OWNERS.md) | channel owners: NOVA, Q levels, settings, keeping order |
-| [OPERS.md](OPERS.md) | opers: roles and how to grant them, linking, server policy, WALLOPS, services |
-| [docs/SERVER-OWNERS.md](docs/SERVER-OWNERS.md) | adding servers on this or another machine, hubs, what to share, firewall |
 
 ## Quick start (Docker, on a Linux VM)
 
@@ -257,7 +280,16 @@ docker compose run --rm --entrypoint python3 test /test/link_test.py \
 ./test/policy_test.sh       # OS SERVER; starts services with an EMPTY database
 ./test/perm_test.sh         # nick expiry (2-minute test timer) and NS PERM; EMPTY services database too
 ./test/mail_test.sh         # mail through the bundled Mailpit inbox
+./test/commands_test.sh     # every Q, NS, MS and NOVA command, with screenshots (below)
 ```
+
+### Every command, recorded
+
+`./test/commands_test.sh` sends every command in the [command reference](#command-reference) as the right person (a
+user, a channel owner, someone with too little access, or a network admin) and checks each reply. It writes what
+services answered to `web/src/data/replies.json`; the website's services page shows those replies, and
+`cd web && npm run shots` draws one screenshot per command into `docs/screenshots/` (see
+[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)).
 
 `multihub_test.sh` and `policy_test.sh` replace the running stack with their own layout, so use a test machine.
 
@@ -275,12 +307,44 @@ to its guidelines and bot flag pages (`GUIDELINES_URL`, `BOTFLAG_URL`, based on 
 | Your own web server | `docker compose --profile web up -d --build web` serves it on `WEB_PORT` (127.0.0.1:8080) for a reverse proxy at `www.<domain>`; or `cd web && npm run build` and copy `web/dist/` to any web server |
 | Your own domain on GitHub Pages | Set the repository variables `SITE_URL` (`https://www.galaxynet.org`) and `SITE_BASE` (`/`), and the custom domain under Settings > Pages |
 
-The design was made with the Hallmark and UI UX Pro Max design skills: Hallmark's Kiln theme (near-black, cream,
-one ember accent), its rule checks (`sloplint`, 0 failures on every page) and UI UX Pro Max's accessibility checks
-(contrast, 44px targets, keyboard focus, reduced motion). Its decisions are recorded at the top of
-`web/src/styles/site.css`. Headings use Boska from Fontshare; Geist is bundled with the site.
+The design is dark (near-black, cream, one ember accent), with one nod to each of the original sites: numbered
+service tiles for Cservice, slanted tabs for the helpers, a star band for GalaxySchool and a vertical issue tab for
+the Gazette. It meets 4.5:1 contrast, 44px targets, visible keyboard focus and reduced motion; its design decisions
+are recorded at the top of `web/src/styles/site.css`. Headings use Boska from Fontshare; Geist is bundled with the
+site.
 
-## What has been tested
+| Section | Pages | Settings |
+|---|---|---|
+| Network | History, servers by region, policy, committees, operators, support | `LEAVES`, `HUBS`, `SERVER_<ID>_REGION` |
+| Cservice | Six numbered services, your channel, helpers, bot flags, guidelines | `HELPERS_RECRUITING` |
+| Spam-Com | What counts as spam, reporting, channel penalties, questions | `SPAM_CHANNEL` |
+| School | Lessons in `web/src/content/lessons/`, the next class in `web/src/data/school.ts` | `SCHOOL_CHANNEL` |
+| Gazette | One Markdown file per issue in `web/src/content/gazette/`, with an archive | |
+| Services | Every command with services' real replies, from `web/src/data/replies.json` | |
+
+Team names go in `web/src/data/staff.ts`; an empty team shows open seats.
+
+### Branding
+
+The site's look and words come from the **Website branding** section of `.env`, like the rest of the network. Leave a
+value empty for the default.
+
+| Setting | Changes | Default |
+|---|---|---|
+| `SITE_NAME` | The name in the menu bar and page titles | `NETWORK_NAME` |
+| `SITE_LOGO` | An image instead of the name: a file in `web/public/` (`/logo.svg`) or a full URL | none |
+| `SITE_FAVICON` | The tab icon | `/favicon.svg` |
+| `SITE_TAGLINE`, `SITE_LEAD` | The home page headline and the line under it | "Singapore’s IRC network, back online." |
+| `SITE_DESCRIPTION` | The home page description for search engines and link previews | built from `IRC_HOSTNAME` |
+| `SITE_ACCENT` | The accent colour (`#rrggbb`) of buttons, links and marks; button text turns dark or light by itself | ember orange |
+| `SITE_HEADING_FONT`, `SITE_HEADING_FONT_CSS` | The heading font and the stylesheet that loads it; `none` uses the system serif | Boska (Fontshare) |
+| `SITE_FOOTER_NOTE` | The small print on every page | "A community revival of …" |
+| `SITE_SOURCE_URL` | The footer's source code link; `none` hides it | this repository |
+
+The build warns when the accent has less than 4.5:1 contrast on the page. Rebuild the site after a change (GitHub
+Pages rebuilds when `.env` changes on `main`).
+
+## Verification
 
 * Both Docker images were built and the full stack (hub, sg1, sg2, services) was run with `docker compose`. All 204 checks
   in the two test suites passed.
@@ -293,6 +357,10 @@ one ember accent), its rule checks (`sloplint`, 0 failures on every page) and UI
   the core hub goes down, services included; everything moves back when it returns; emergency leaf-to-leaf links by a
   network admin only (a server admin is refused), undone by linkd once the hubs are back; hub admin scope, helper
   rights, WALLOPS from a helper; turning a leaf into a hub with `reload.sh`, without restarts.
+* Every services command (`commands_test.sh`, 105 checks): each Q, NS, MS and NOVA command in the reference, as a
+  user, a channel owner, someone with too little access and a network admin. It found three faults, now fixed: `NS PASS`
+  ignored the old password, network and hub admins were refused `NOVA LIST`, `APPROVE` and `REJECT` (only Services
+  Root could use them), and `Q CLEARMODES` answered nothing.
 * Nick expiry (`perm_test.sh`, 54 checks): with a 2-minute test expiry, a nick nobody logged in to was removed, while
   an approved nick, a nick added by a network admin and a nick that stayed logged in were kept; applying, cancelling,
   rejecting with a reason and approving, with memos to the user; hub admins and ordinary users refused.
@@ -374,7 +442,6 @@ Supporters must be registered with NS. They get a memo when someone names them, 
 ## Where this differs from the original
 
 * The original code is gone, so behaviour is rebuilt from the command reference, not from the real Pulsar source.
-* `NS PASS` does not re-check the old password. You are already logged in when you use it.
 * `UNBAN <#chan> <nick>` removes bans matching that user. To remove a mask, use `CLEARBANS`.
 * `SET … ALLOWCHANSPAM` is not implemented.
 * `RESET` resets the channel's level table only.
@@ -419,7 +486,7 @@ The same scripts work on a plain Linux box, one UnrealIRCd per server:
    Copy `secrets/anope-secrets.conf` to `conf/secrets.conf`.
 4. Several servers on one machine need different client ports in each `listen` block.
 
-## Files
+## Repository layout
 
 ```
 .env                          network name, domain, servers (HUBS / LEAVES / SERVER_*), linking, policy, e-mail
@@ -453,11 +520,27 @@ test/multihub_test.sh         two hubs, three leaves: linkd, failover, roles, WA
 test/policy_test.sh           OS SERVER allow / deny policy
 test/perm_test.sh             nick expiry and NS PERM
 test/mail_test.sh             mail sending and receiving through Mailpit
+test/commands_test.sh         every services command, checked and recorded for the website
+docs/screenshots/             one picture per services command (web/scripts/shots.mjs)
 web/                          the website (Astro + TypeScript); web/src/lib/network.ts reads .env
 .github/workflows/pages.yml   builds the website and publishes it on GitHub Pages
 OPERS.md                      oper guide
 docs/                         guides for users, channel owners and server owners
 ```
+
+## Documentation
+
+- [docs/USERS.md](docs/USERS.md): users: connecting, NS, MS, channels
+- [docs/CHANNEL-OWNERS.md](docs/CHANNEL-OWNERS.md): channel owners: NOVA, Q levels, settings, keeping order
+- [OPERS.md](OPERS.md): opers: roles and how to grant them, linking, server policy, WALLOPS, services
+- [docs/SERVER-OWNERS.md](docs/SERVER-OWNERS.md): adding servers on this or another machine, hubs, firewall
+- [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md): what every services command looks like
+- [ROADMAP.md](ROADMAP.md): delivery phases
+- [CHANGELOG.md](CHANGELOG.md): notable changes
+- [SECURITY.md](SECURITY.md): reporting vulnerabilities and hardening advice
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute
+- [AGENTS.md](AGENTS.md): conventions for automated contributors
+- [CREDITS.md](CREDITS.md): GalaxyNet, UnrealIRCd and Anope
 
 ## Licence
 

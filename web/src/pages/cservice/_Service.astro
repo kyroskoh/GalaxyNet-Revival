@@ -1,0 +1,32 @@
+---
+/* One of Cservice's six services: the number, what it is, and the steps. */
+import Doc from "../../layouts/Doc.astro";
+import { net } from "../../lib/network";
+import { cservice, cserviceTiles } from "../../lib/sections";
+
+export interface Step { title: string; line: string; code?: string }
+interface Props { path: string; lead: string; steps: Step[]; rulesHead?: string; rules?: { name: string; line: string }[] }
+const { path, lead, steps, rulesHead = "The rules", rules = [] } = Astro.props;
+const i = cserviceTiles.findIndex((t) => t.to === path);
+const tile = cserviceTiles[i];
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+<Doc title={tile.label} description={`${tile.label} on ${net.name}: ${tile.line}`} page="cservice" heading={tile.label} number={`${String(i + 1).padStart(2, "0")}`} lead={lead} menu={{ items: cservice, current: "/cservice/", label: "Cservice" }} mark="cservice">
+  <section class="doc-section" aria-labelledby="how">
+    <h2 id="how">How</h2>
+    <ol class="steps-across" style={`--steps: ${steps.length}`}>
+      {steps.map((s) => (
+        <li><h3>{s.title}</h3><p>{s.line}</p>{s.code && <code>{s.code}</code>}</li>
+      ))}
+    </ol>
+  </section>
+  {rules.length > 0 && (
+    <section class="doc-section" aria-labelledby="rules">
+      <h2 id="rules">{rulesHead}</h2>
+      <ul class="rows">
+        {rules.map((r) => <li><span class="name name--title">{r.name}</span><span class="line">{r.line}</span></li>)}
+      </ul>
+    </section>
+  )}
+  <p class="section-line back"><a class="link" href={`${base}/cservice/`}>All six services</a></p>
+</Doc>

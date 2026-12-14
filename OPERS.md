@@ -19,8 +19,8 @@ Example with two hubs. The default network has one hub (`hub`) and two leaves (`
 
 | Role | Logs in with | Where | Can |
 |---|---|---|---|
-| **Network admin** (`netadmin`) | `/oper <name> <password>` | any server, SSL | everything on every server: link and unlink any server, network-wide kills and G-lines, remote rehash. In services: **Services Administrator** (incl. `OS SERVER` server policy) |
-| **Hub admin** (`hubadmin`) | `/oper <name> <password>` | any server, SSL | link and unlink **their hub(s)** and the servers directly under them; network-wide kills and G-lines. In services: **Services Operator** |
+| **Network admin** (`netadmin`) | `/oper <name> <password>` | any server, SSL | everything on every server: link and unlink any server, network-wide kills and G-lines, remote rehash. In services: **Services Administrator** (incl. `OS SERVER` server policy, `OS EXCEPTION`, NOVA and NS PERM decisions) |
+| **Hub admin** (`hubadmin`) | `/oper <name> <password>` | any server, SSL | link and unlink **their hub(s)** and the servers directly under them; network-wide kills and G-lines. In services: **Services Operator** (incl. NOVA `LIST`, `APPROVE`, `REJECT`) |
 | **Server admin** (`serveradmin`) | `/oper <name> <password>`, or `/oper serveradmin <SERVER_<ID>_ADMIN_PASSWORD>` | **only on their own server(s)** | link **their server** to a hub (never to another leaf), unlink it; local kills and K-lines; local rehash. In services: **Helper** |
 | **Helper** | `/oper <name> <password>` | any server, SSL | sees oper information and notices, `WALLOPS`, oper-only channels. No routing, kills or bans. In services: **Helper** |
 | **Services Root** | NS AUTH as the nick given to `setup.sh`, then `/oper` | any leaf | every services command |
@@ -170,9 +170,11 @@ Examples:
 | Talk to all opers | `/WALLOPS message` | every oper |
 | Server event notices | `/MODE yournick +s +cFjkKnoqsSv` | opers |
 
-## Services (Services Root and Services Administrators)
+## Services (Services Root, Administrators and Operators)
 
-Register your nick with NS, `AUTH`, then `/oper`.
+Register your nick with NS, `AUTH`, then `/oper`. Services know you by your account, so register the nick that
+matches your oper name. Network admins and hub admins handle channel applications; nick applications are for
+network admins only.
 
 | Task | Command |
 |---|---|

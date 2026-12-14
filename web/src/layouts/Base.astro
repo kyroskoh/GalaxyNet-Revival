@@ -3,12 +3,13 @@ import "@fontsource/geist/400.css";
 import "@fontsource/geist/500.css";
 import "@fontsource/geist-mono/400.css";
 import "../styles/site.css";
-import { net } from "../lib/network";
+import { net, brand } from "../lib/network";
 
 interface Props {
   title: string;
   description: string;
-  page?: "home" | "services" | "channels" | "guidelines" | "botflag" | "other";
+  /** which top-level menu item to mark as the current page */
+  page?: "home" | "about" | "services" | "cservice" | "school" | "gazette" | "other";
 }
 const { title, description, page = "other" } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -16,10 +17,28 @@ const href = (p: string) => `${base}${p}`;
 const links = [
   { id: "home", label: "Connect", to: "/#connect" },
   { id: "services", label: "Services", to: "/services/" },
-  { id: "channels", label: "Channels", to: "/channels/" },
-  { id: "guidelines", label: "Guidelines", to: "/guidelines/" },
+  { id: "cservice", label: "Cservice", to: "/cservice/" },
+  { id: "school", label: "School", to: "/school/" },
+  { id: "gazette", label: "Gazette", to: "/gazette/" },
+  { id: "about", label: "Network", to: "/history/" },
 ];
-const fullTitle = page === "home" ? title : `${title} | ${net.name}`;
+const footer = [
+  { label: "Services", to: "/services/" },
+  { label: "Your channel", to: "/channels/" },
+  { label: "Guidelines", to: "/guidelines/" },
+  { label: "Spam-Com", to: "/spamcom/" },
+  { label: "Servers", to: "/servers/" },
+  { label: "Policy", to: "/policy/" },
+  { label: "Committees", to: "/committees/" },
+  { label: "Support", to: "/support/" },
+];
+const fullTitle = page === "home" ? title : `${title} | ${brand.name}`;
+const asset = (p: string) => (/^https?:\/\//.test(p) ? p : href(p.startsWith("/") ? p : `/${p}`));
+/* branding from .env: later than site.css, and more specific, so it wins */
+const brandCss = [
+  brand.accent && `--color-accent: ${brand.accent}; --color-focus: ${brand.accent}; --color-accent-ink: ${brand.accentInk};`,
+  brand.headingFont !== "Boska" && `--font-display: ${brand.headingFont ? `"${brand.headingFont}", ` : ""}"Iowan Old Style", Georgia, serif;`,
+].filter(Boolean).join(" ");
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
 ---
 <!doctype html>
@@ -31,18 +50,20 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
     <meta name="description" content={description} />
     {canonical && <link rel="canonical" href={canonical} />}
     <meta name="theme-color" content="#140f0d" />
+    <meta property="og:site_name" content={brand.name} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
-    <link rel="icon" href={href("/favicon.svg")} type="image/svg+xml" />
-    <link rel="preconnect" href="https://api.fontshare.com" />
-    <link href="https://api.fontshare.com/v2/css?f[]=boska@500&display=swap" rel="stylesheet" />
+    <link rel="icon" href={asset(brand.favicon)} type={brand.favicon.endsWith(".svg") ? "image/svg+xml" : undefined} />
+    {brand.headingFontCss && <link rel="preconnect" href={new URL(brand.headingFontCss).origin} />}
+    {brand.headingFontCss && <link href={brand.headingFontCss} rel="stylesheet" />}
+    {brandCss && <style is:inline set:html={`html:root { ${brandCss} }`} />}
     <script is:inline>document.documentElement.classList.add("js");</script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="slab">
       <div class="container">
-        <a class="wordmark" href={href("/")}>{net.name}</a>
+        <a class="wordmark" href={href("/")}>{brand.logo ? <img class="logo" src={asset(brand.logo)} alt={brand.name} /> : brand.name}</a>
         <nav aria-label="Main">
           {links.map((l) => (
             <a href={href(l.to)} aria-current={l.id === page ? "page" : undefined}>{l.label}</a>
@@ -58,14 +79,11 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
       <div class="container">
         <p class="closing">Ask for help any night in {net.helpChannel}.</p>
         <nav aria-label="Footer">
-          <a href={href("/services/")}>Services</a>
-          <a href={href("/channels/")}>Channels</a>
-          <a href={href("/guidelines/")}>Guidelines</a>
-          <a href={href("/botflag/")}>Bot flags</a>
+          {footer.map((l) => <a href={href(l.to)}>{l.label}</a>)}
           <a href={`mailto:${net.adminEmail}`}>{net.adminEmail}</a>
-          <a href="https://github.com/kyroskoh/GalaxyNet-Revival">Source on GitHub</a>
+          {brand.sourceUrl && <a href={brand.sourceUrl}>Source code</a>}
         </nav>
-        <p class="legal">A community revival of the {net.name} IRC network in {net.location}, built on UnrealIRCd and Anope.</p>
+        <p class="legal">{brand.footerNote || `A community revival of the ${net.name} IRC network in ${net.location}, built on UnrealIRCd and Anope.`}</p>
       </div>
     </footer>
   </body>

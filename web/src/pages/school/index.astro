@@ -1,0 +1,50 @@
+---
+import { getCollection } from "astro:content";
+import Doc from "../../layouts/Doc.astro";
+import StarCloud from "../../components/StarCloud.astro";
+import Seats from "../../components/Seats.astro";
+import { net } from "../../lib/network";
+import { team } from "../../data/staff";
+import { nextClass } from "../../data/school";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+const lessons = (await getCollection("lessons")).sort((a, b) => a.data.order - b.data.order);
+const when = nextClass
+  ? new Intl.DateTimeFormat("en-SG", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "Asia/Singapore" }).format(new Date(nextClass.when))
+  : null;
+const rules = [
+  { name: "Questions at the end", line: "Note them down; the teacher takes them after the lesson." },
+  { name: "No floods", line: "Paste nothing longer than three lines." },
+  { name: "Try it yourself", line: "Every lesson ends with something to type." },
+];
+---
+<Doc title="GalaxySchool" description={`Free classes on ${net.name}: services, channels and IRC basics.`} page="school" heading="GalaxySchool" lead={`Lessons on services and IRC, live in ${net.schoolChannel}, or here at your own pace.`} mark="school">
+  <div slot="head-before" class="starcloud-wrap"><StarCloud /></div>
+  <section class="doc-section" aria-labelledby="lessons">
+    <h2 id="lessons">Lessons</h2>
+    <p class="section-line next-class">
+      {nextClass && when
+        ? <>Next live class: <strong>{nextClass.title}</strong>, {when}, in {net.schoolChannel}</>
+        : <>No live class booked yet. Watch {net.schoolChannel} for the next one.</>}
+    </p>
+    <ol class="numbered">
+      {lessons.map((l, i) => (
+        <li>
+          <span class="num">{`.${String(i + 1).padStart(2, "0")}`}</span>
+          <a class="name name--title link-plain" href={`${base}/school/${l.id}/`}>{l.data.title}</a>
+          <span class="line">{l.data.summary}</span>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="doc-section" aria-labelledby="rules">
+    <h2 id="rules">In class</h2>
+    <ul class="rows">{rules.map((r) => <li><span class="name name--title">{r.name}</span><span class="line">{r.line}</span></li>)}</ul>
+  </section>
+
+  <section class="doc-section team" aria-labelledby="teachers">
+    <div class="team-head"><h2 id="teachers">Teachers</h2><p>{team("school").does}</p></div>
+    <Seats members={team("school").members} />
+  </section>
+</Doc>

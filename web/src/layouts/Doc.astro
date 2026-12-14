@@ -1,0 +1,33 @@
+---
+/* A reference page: heading, lead, the section's own menu, then sections. */
+import Base from "./Base.astro";
+import SubNav from "../components/SubNav.astro";
+import type { Item } from "../lib/sections";
+
+interface Props {
+  title: string;
+  description: string;
+  page: "about" | "cservice" | "school" | "gazette" | "other";
+  heading: string;
+  lead?: string;
+  menu?: { items: Item[]; current: string; label: string; slant?: boolean };
+  mark?: string;
+  /** a Cservice service number, shown above the heading as 01.service */
+  number?: string;
+}
+const { title, description, page, heading, lead, menu, mark, number } = Astro.props;
+---
+<Base title={title} description={description} page={page}>
+  <article class:list={["doc", mark && `doc--${mark}`]}>
+    <div class="container">
+      {menu && <SubNav {...menu} />}
+      <header class="doc-head">
+        <slot name="head-before" />
+        <h1>{number && <span class="tile-num">{number}<span class="tile-kind">.service</span></span>}{heading}</h1>
+        {lead && <p class="lead">{lead}</p>}
+        <slot name="head" />
+      </header>
+      <slot />
+    </div>
+  </article>
+</Base>

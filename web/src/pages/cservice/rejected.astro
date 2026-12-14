@@ -1,0 +1,15 @@
+---
+import Service from "./_Service.astro";
+import { net } from "../../lib/network";
+const steps = [
+  { title: "Read the reason", line: "NOVA tells you when staff reject it.", code: "/msg NOVA STATUS" },
+  { title: "Fix it", line: "Usually the supporters, or the channel’s name." },
+  { title: "Wait 14 days", line: "Then apply again with NOVA." },
+];
+const rules = [
+  { name: "Supporters", line: `All ${net.supporters} need registered nicks, and must really use the channel.` },
+  { name: "The name", line: "No impersonation, no trademarks you do not own, nothing offensive." },
+  { name: "Already taken", line: "Someone else applied first, or owns a channel like it." },
+];
+---
+<Service path="/cservice/rejected/" lead="A rejection is not final. Fix the reason and apply again." steps={steps} rulesHead="Common reasons" rules={rules} />

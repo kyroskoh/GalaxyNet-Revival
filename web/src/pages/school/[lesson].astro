@@ -1,0 +1,22 @@
+---
+import { getCollection, render } from "astro:content";
+import Doc from "../../layouts/Doc.astro";
+import { net } from "../../lib/network";
+
+export async function getStaticPaths() {
+  const lessons = (await getCollection("lessons")).sort((a, b) => a.data.order - b.data.order);
+  return lessons.map((l, i) => ({ params: { lesson: l.id }, props: { lesson: l, next: lessons[i + 1] ?? null, n: i + 1 } }));
+}
+const { lesson, next, n } = Astro.props;
+const { Content } = await render(lesson);
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+<Doc title={lesson.data.title} description={lesson.data.summary} page="school" heading={lesson.data.title} lead={lesson.data.summary} mark="school">
+  <p slot="head-before" class="kicker"><a class="link" href={`${base}/school/`}>GalaxySchool</a> · Lesson {n}</p>
+  <div class="prose">
+    <Content />
+  </div>
+  <p class="section-line back">
+    {next ? <a class="link" href={`${base}/school/${next.id}/`}>Next: {next.data.title}</a> : <>Questions? Ask in {net.schoolChannel}.</>}
+  </p>
+</Doc>

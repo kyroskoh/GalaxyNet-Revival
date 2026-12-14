@@ -1,0 +1,80 @@
+---
+import Doc from "../../layouts/Doc.astro";
+import SubNav from "../../components/SubNav.astro";
+import Seats from "../../components/Seats.astro";
+import { net } from "../../lib/network";
+import { cservice } from "../../lib/sections";
+import { team } from "../../data/staff";
+
+const open = net.helpersRecruiting;
+const tabs = [
+  { to: "#apply", label: "Apply" },
+  { to: "#rules", label: "Rules" },
+  { to: "#training", label: "Training" },
+  { to: "#guides", label: "Guides" },
+  { to: "#helpers", label: "Helpers" },
+];
+const rules = [
+  { name: "Be there", line: `Spend time in ${net.helpChannel} most weeks.` },
+  { name: "Answer, don’t act", line: "Helpers explain. Staff approve, suspend and transfer." },
+  { name: "Never ask for passwords", line: "Not even to check one." },
+  { name: "Keep it in channel", line: "Help in public, so others learn and staff can check." },
+];
+const outcomes = [
+  { n: "Pass", what: "You join the helpers, with services’ helper tools." },
+  { n: "Probation", what: "Two more weeks with your mentor, then a final decision." },
+  { n: "Not yet", what: "You may apply again next round." },
+];
+const mentor = [
+  { name: "Show, then watch", line: "Answer together first, then let them lead." },
+  { name: "Take notes", line: "What went well, each week." },
+  { name: "Recommend", line: "Pass, probation or not yet." },
+];
+const trainee = [
+  { name: "Know the commands", line: "NS, Q and NOVA, all of them." },
+  { name: "Ask first", line: "Unsure? Ask your mentor." },
+  { name: "Stay calm", line: "Angry users get patient answers." },
+];
+---
+<Doc title="Cservice helpers" description={`Become a Cservice helper on ${net.name}: how to apply, the rules and the training.`} page="cservice" heading="Cservice helpers" lead="Helpers answer questions in the help channel, after training with a mentor." menu={{ items: cservice, current: "/cservice/helpers/", label: "Cservice" }} mark="helpers">
+  <SubNav items={tabs} current="" label="On this page" slant />
+
+  <section class="doc-section" id="apply" aria-labelledby="h-apply">
+    <h2 id="h-apply">Apply</h2>
+    <p class:list={["notice", { "notice--open": open }]} role="status">{open ? "Applications are open." : "Applications are closed for now."}</p>
+    <p class="section-line">{open ? `Mail ${net.cserviceEmail} with your nick, how long you have used IRC, and when you are usually online.` : `When applications open, this page and ${net.helpChannel} will say so.`}</p>
+    {open && <a class="btn btn--primary" href={`mailto:${net.cserviceEmail}?subject=${encodeURIComponent("Helper application")}`}>Apply by mail</a>}
+  </section>
+
+  <section class="doc-section" id="rules" aria-labelledby="h-rules">
+    <h2 id="h-rules">Rules</h2>
+    <ul class="rows">{rules.map((r) => <li><span class="name name--title">{r.name}</span><span class="line">{r.line}</span></li>)}</ul>
+  </section>
+
+  <section class="doc-section" id="training" aria-labelledby="h-training">
+    <h2 id="h-training">Training</h2>
+    <p class="section-line">Two weeks with a mentor. Cservice decides, and the decision is final. Results are not published.</p>
+    <div class="levels levels--3">
+      {outcomes.map((o) => <div><span class="figure">{o.n}</span><p>{o.what}</p></div>)}
+    </div>
+  </section>
+
+  <section class="doc-section" id="guides" aria-labelledby="h-guides">
+    <h2 id="h-guides">Guides</h2>
+    <div class="two-up">
+      <div>
+        <h3>For mentors</h3>
+        <ul class="rows">{mentor.map((r) => <li><span class="name name--small">{r.name}</span><span class="line">{r.line}</span></li>)}</ul>
+      </div>
+      <div>
+        <h3>For trainees</h3>
+        <ul class="rows">{trainee.map((r) => <li><span class="name name--small">{r.name}</span><span class="line">{r.line}</span></li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-section team" id="helpers" aria-labelledby="h-helpers">
+    <div class="team-head"><h2 id="h-helpers">Helpers</h2><p>{team("helpers").does}</p></div>
+    <Seats members={team("helpers").members} />
+  </section>
+</Doc>
