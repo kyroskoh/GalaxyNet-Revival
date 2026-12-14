@@ -23,10 +23,12 @@ Example with two hubs. The default network has one hub (`hub`) and two leaves (`
 | **Hub admin** (`hubadmin`) | `/oper <name> <password>` | any server, SSL | link and unlink **their hub(s)** and the servers directly under them; network-wide kills and G-lines. In services: **Services Operator** (incl. NOVA `LIST`, `APPROVE`, `REJECT`) |
 | **Server admin** (`serveradmin`) | `/oper <name> <password>`, or `/oper serveradmin <SERVER_<ID>_ADMIN_PASSWORD>` | **only on their own server(s)** | link **their server** to a hub (never to another leaf), unlink it; local kills and K-lines; local rehash. In services: **Helper** |
 | **Helper** | `/oper <name> <password>` | any server, SSL | sees oper information and notices, `WALLOPS`, oper-only channels. No routing, kills or bans. In services: **Helper** |
+| **Spam-Com** (`spamcom`) | `/oper <name> <password>` | any server, SSL | what a helper can, and in services **Spam-Com**: `Q SPAM` (warn, NOOP, suspend and lift channels that spam) |
 | **Services Root** | NS AUTH as the nick given to `setup.sh`, then `/oper` | any leaf | every services command |
 | **Break-glass admin** | `/oper admin <OPER_PASSWORD>` | any server, SSL | same as a network admin. For setup and emergencies; give people their own login instead |
 
 * A **network admin already has every hub admin right**, so "hub admin and network admin" is simply `netadmin`.
+* Hub and network admins can also use `Q SPAM`, so Spam-Com is only needed for people with no other role.
 * Every oper can send **`/WALLOPS message`**, and every oper gets `+w`, so all opers see it.
 * UnrealIRCd accepts `/oper` **only over SSL** (port 6697/6698). In mIRC: `/server -e host 6697`.
 * The hubs take **no clients**: everyone, opers included, connects to `irc.<domain>` or a leaf by name.
@@ -42,6 +44,7 @@ disconnected).
 ./scripts/oper.sh add bob   hubadmin    ushub           # hub admin of ushub (several: ushub,hub2)
 ./scripts/oper.sh add carol serveradmin sg1             # admin of leaf sg1 only
 ./scripts/oper.sh add dave  helper
+./scripts/oper.sh add fay   spamcom                     # a helper on Spam-Com
 ./scripts/oper.sh add erin  hubadmin hub MyOwnPassw0rd  # with a chosen password
 ./scripts/oper.sh list
 ./scripts/oper.sh del bob                               # remove (opered users stay opered until they reconnect)
@@ -181,6 +184,10 @@ network admins only.
 | Pending channel applications | `/msg NOVA LIST` |
 | Approve / reject one | `/msg NOVA APPROVE #chan` &nbsp; `/msg NOVA REJECT #chan reason` |
 | Suspend / unsuspend a channel | `/msg Q SET #chan SUSPEND reason` &nbsp; `/msg Q SET #chan UNSUSPEND` |
+| Channel transfers waiting for staff | `/msg Q TRANSFER LIST` (the new owner must have accepted) |
+| Approve / reject one | `/msg Q TRANSFER #chan APPROVE` &nbsp; `/msg Q TRANSFER #chan REJECT reason` (new owner at 500, old owner kept at 499; both get a memo) |
+| Spam-Com: act on a channel that spams | `/msg Q SPAM #chan WARN reason` &nbsp; `/msg Q SPAM #chan NOOP reason` &nbsp; `/msg Q SPAM #chan SUSPEND reason` (the owner gets a memo, and is sent to `SPAM_CHANNEL`) |
+| Spam-Com: undo, and the records | `/msg Q SPAM #chan LIFT [reason]` &nbsp; `/msg Q SPAM #chan` (its last 20 actions) &nbsp; `/msg Q SPAM LIST` |
 | Services operator commands | `/msg OS HELP` (AKILL, SESSION, EXCEPTION, NEWS, JUPE, SERVER, ...) |
 | Announce to everyone | `/msg Global GLOBAL message` |
 | Bot flag applications, and flagged bots | `/msg NS BOTFLAG LIST` |
@@ -196,7 +203,7 @@ helpers may not. New applications are announced in the oper channel. `PERM DEL` 
 so it does not vanish at the next check.
 
 Services rights come from the roles above (`scripts/oper.sh`). The services oper types are in
-`anope/conf/services.conf`: Helper, Services Operator, Services Administrator, Services Root.
+`anope/conf/services.conf`: Helper, Spam-Com, Services Operator, Services Administrator, Services Root.
 
 ## Checking that it works
 

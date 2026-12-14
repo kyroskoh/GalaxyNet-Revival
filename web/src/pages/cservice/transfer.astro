@@ -3,13 +3,15 @@ import Service from "./_Service.astro";
 import { net } from "../../lib/network";
 const steps = [
   { title: "Add the new owner", line: "At 499, one below you.", code: "/msg Q ADD #channel nick 499" },
-  { title: "Both of you ask", line: `In ${net.helpChannel}, or both mail ${net.cserviceEmail}.` },
-  { title: "Staff swap you", line: "The new owner gets 500; you keep 499 or leave." },
+  { title: "Ask Q", line: "The new owner gets a memo and a notice.", code: "/msg Q TRANSFER #channel nick" },
+  { title: "They accept", line: "Either of you can CANCEL until staff decide.", code: "/msg Q TRANSFER #channel ACCEPT" },
+  { title: "Staff approve", line: "The new owner gets 500; you keep 499." },
 ];
 const rules = [
   { name: "60 days", line: "The channel must have been registered with you for at least 60 days." },
   { name: "A registered nick", line: "The new owner logs in with NS, like everyone with access." },
-  { name: "Disputes", line: "The registration letter decides who owns a channel." },
+  { name: "Where it stands", line: "Both of you can check with /msg Q TRANSFER #channel STATUS." },
+  { name: "Disputes", line: `The registration letter decides who owns a channel. Ask in ${net.helpChannel} or mail ${net.cserviceEmail}.` },
 ];
 ---
 <Service path="/cservice/transfer/" lead="Hand your channel on without losing its access list." steps={steps} rules={rules} />

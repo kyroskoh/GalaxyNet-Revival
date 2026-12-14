@@ -329,7 +329,7 @@ docker compose run --rm --entrypoint python3 test /test/link_test.py \
 ./test/commands_test.sh     # every Q, NS, MS and NOVA command, with screenshots (below)
 ./test/failover_test.sh mysql   # services2 takes over and hands back (also: pgsql); a test network
 ./test/dbcluster_test.sh pgsql  # a 3-node database cluster loses the node that takes writes (also: mysql)
-./test/cservice_test.sh         # LOSTPASS, EMAIL, CHANGENICK, BOTFLAG, NOVA's 14 days (reads services' mails)
+./test/cservice_test.sh         # LOSTPASS, EMAIL, CHANGENICK, BOTFLAG, NOVA's 14 days, TRANSFER, SPAM
 ```
 
 ### Every command, recorded
@@ -410,17 +410,21 @@ Pages rebuilds when `.env` changes on `main`).
   and NOVA sit on services2 and NS and Q on services, services2 takes over 19 to 24 seconds after services stops with
   the same nicks and memos, and services takes back over when it returns. Every services command also passed with the
   data on PostgreSQL.
-* Cservice by services (`cservice_test.sh`, 64 checks, reading the codes from services' mails): LOSTPASS (a code to
+* Cservice by services (`cservice_test.sh`, 121 checks, reading the codes from services' mails): LOSTPASS (a code to
   the registered address only, one per 10 minutes, once only, then a new password), EMAIL (free mail refused, the code
   to the new address, the old one told, MS EMAIL the same), the removed shortcuts `MS SETMAIL` and `NS SET PASSWORD`,
   CHANGENICK (ownership, level 500, AOP and password moved, the old nick released), BOTFLAG (the bot registered with
   the owner's address, one per person, staff approval, `[BOT]` in INFO and the bot mode on login, removal), and
-  NOVA's 14-day wait after a rejection for anyone.
+  NOVA's 14-day wait after a rejection for anyone; TRANSFER (refused while the channel is too new, before the new
+  owner has 499, and to anyone but the owner; accept, cancel, a rejection with its reason, then approval: the new
+  owner at 500 and the old one kept at 499); and SPAM by a Spam-Com oper (refused to users; WARN by memo and notice,
+  NOOP that the owner can't turn off, SUSPEND, the record and LIST, LIFT giving the owner the setting back; network
+  admins too).
 * Database clusters (`dbcluster_test.sh`, on PostgreSQL with Patroni and on MariaDB Galera): three nodes and
   dbproxy; the node taking writes was killed while services ran, the cluster promoted another (db3 to db2 on
   PostgreSQL, db1 to db2 on Galera), services carried on and saved everything again, services2 then took over from
   the cluster with every nick and memo, and the dead node rejoined and caught up.
-* Every services command (`commands_test.sh`, 120 checks, twins included): each Q, NS, MS and NOVA command in the reference, as a
+* Every services command (`commands_test.sh`, 130 checks, twins included): each Q, NS, MS and NOVA command in the reference, as a
   user, a channel owner, someone with too little access and a network admin. It found three faults, now fixed: `NS PASS`
   ignored the old password, network and hub admins were refused `NOVA LIST`, `APPROVE` and `REJECT` (only Services
   Root could use them), and `Q CLEARMODES` answered nothing.
@@ -475,10 +479,25 @@ Pages rebuilds when `.env` changes on `main`).
 | 400 | `AOP` / `AVOICE <#chan> <nick> ON/OFF` `DEOPNU` `STATUS` |
 | 450 | `ADD` `CHLV` `REMOVE` `LIST` `CHECK` `SET` (see below) |
 | 499 | `CYCLE` `CHANNOTELVL <#chan> <level>` (at least 100) |
-| 500 | `CLEARLIST` `CLEARPBANS` `FORGET` `RESET` (owner) |
+| 500 | `CLEARLIST` `CLEARPBANS` `FORGET` `RESET` `TRANSFER` (owner) |
 
 To change which level a command needs, edit the `privilege` blocks in `anope/conf/chanserv.conf`. This changes the
 defaults for new channels.
+
+#### Channel transfers and Spam-Com
+
+| Command | What it does |
+|---|---|
+| `TRANSFER <#chan> <nick>` | The owner hands the channel on. The channel must have been registered for `TRANSFER_MIN_AGE` (60 days), and the new owner must already have `TRANSFER_LEVEL` (499). The new owner gets a memo |
+| `TRANSFER <#chan> ACCEPT` · `CANCEL` · `STATUS` | The new owner accepts; either of them can cancel or check until staff decide |
+| `TRANSFER LIST` · `TRANSFER <#chan> APPROVE` · `REJECT <reason>` | Cservice staff (hub and network admins): on approval the new owner gets 500 and the old owner keeps 499; both get a memo either way |
+| `SPAM <#chan> WARN <reason>` | Spam-Com: warns the owner by memo and notice |
+| `SPAM <#chan> NOOP <reason>` | Spam-Com: Q gives no ops there and removes the ops there are. The owner can't turn it off with `SET NOOP` |
+| `SPAM <#chan> SUSPEND <reason>` · `LIFT [reason]` | Spam-Com: suspends the channel; `LIFT` undoes NOOP and SUSPEND |
+| `SPAM <#chan>` · `SPAM LIST` | Spam-Com: a channel's record (the last 20 actions), and every channel Spam-Com acted on |
+
+Spam-Com is an oper role (`./scripts/oper.sh add <nick> spamcom`): a helper who can also use `Q SPAM`. Hub and
+network admins can use it too.
 
 #### `/msg Q SET <#chan> <setting> [value]` (level 450)
 
@@ -487,7 +506,7 @@ defaults for new channels.
 | `CHANINFO <text>` | Channel description, shown by `CHANINFO` |
 | `DEFMODE <+modes>` | Default modes. A new channel starts with `+tn` |
 | `DEFTOPIC <topic>` | Default topic. With `STRICTTOPIC ON` it stays the same all the time |
-| `NOOP ON/OFF` | Nobody may be opped. Q removes every op |
+| `NOOP ON/OFF` | Nobody may be opped. Q removes every op. When Spam-Com set it, only Spam-Com can lift it |
 | `STRICTMODE ON/OFF` | Q enforces DEFMODE (default ON) |
 | `STRICTOPS ON/OFF` | Only users on Q's list can be opped. Anyone else who is opped gets deopped at once |
 | `STRICTTOPIC ON/OFF` | Lock the topic to DEFTOPIC |
@@ -590,7 +609,7 @@ test/mail_test.sh             mail sending and receiving through Mailpit
 test/commands_test.sh         every services command, checked and recorded for the website
 test/failover_test.sh         services2 takes over from services and hands back
 test/dbcluster_test.sh        services on a 3-node database cluster that loses a node
-test/cservice_test.sh         Cservice by services: LOSTPASS, EMAIL, CHANGENICK, BOTFLAG, NOVA's 14 days
+test/cservice_test.sh         Cservice by services: LOSTPASS, EMAIL, CHANGENICK, BOTFLAG, NOVA's 14 days, TRANSFER, SPAM
 docs/screenshots/             one picture per services command (web/scripts/shots.mjs)
 web/                          the website (Astro + TypeScript); web/src/lib/network.ts reads .env
 .github/workflows/pages.yml   builds the website and publishes it on GitHub Pages

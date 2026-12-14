@@ -13,10 +13,11 @@
 #   serveradmin  admin of their own server(s) only: link it to a hub, local
 #                kills and K-lines. servers = their server ids
 #   helper       sees oper information, WALLOPS; no routing, kills or bans
+#   spamcom      a helper who can also act on spamming channels (Q SPAM)
 #
 # <name> is both the /oper login and, if registered with NS, the nick that gets
 # the matching services rights (netadmin = Services Administrator, hubadmin =
-# Services Operator, serveradmin / helper = Helper).
+# Services Operator, serveradmin / helper = Helper, spamcom = Spam-Com).
 # Without a password one is generated and printed once. Passwords are stored
 # as argon2 hashes. Changes are applied to running servers at once (rehash),
 # without restarting anything.
@@ -51,10 +52,10 @@ apply() {
 case "${1:-}" in
 	add)
 		name="${2:?usage: oper.sh add <name> <role> [servers] [password]}"
-		role="${3:?role: netadmin | hubadmin | serveradmin | helper}"
+		role="${3:?role: netadmin | hubadmin | serveradmin | helper | spamcom}"
 		servers="${4:-*}"
 		case "$role" in
-			netadmin|helper) servers="*" ;;
+			netadmin|helper|spamcom) servers="*" ;;
 			hubadmin|serveradmin)
 				[ "$servers" != "*" ] || { echo "$role needs server ids, for example: hub or sg1,sg2"; exit 1; }
 				for id in $(topo_list "$servers"); do
@@ -62,7 +63,7 @@ case "${1:-}" in
 					[ "$r" != none ] || { echo "unknown server id '$id' (HUBS: $HUBS, LEAVES: $LEAVES)"; exit 1; }
 					[ "$role" != hubadmin ] || [ "$r" = hub ] || { echo "'$id' is not a hub"; exit 1; }
 				done ;;
-			*) echo "role must be netadmin, hubadmin, serveradmin or helper"; exit 1 ;;
+			*) echo "role must be netadmin, hubadmin, serveradmin, helper or spamcom"; exit 1 ;;
 		esac
 		case "$name" in *[!A-Za-z0-9_\[\]\{\}\\\|\^-]*|'') echo "invalid name '$name'"; exit 1 ;; esac
 		pw="${5:-$(LC_ALL=C tr -dc A-Za-z0-9 </dev/urandom | head -c 16)}"

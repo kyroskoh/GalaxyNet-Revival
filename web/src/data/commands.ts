@@ -74,6 +74,9 @@ export const services: Service[] = [
       { syntax: "CYCLE <#chan>", what: "Q leaves and rejoins.", level: 499 },
       { syntax: "CHANNOTELVL <#chan> <level>", what: "Who may send channel notes (100 or more).", level: 499 },
       { syntax: "FORGET <#chan>", what: "Drops the registration. CLEARLIST, CLEARPBANS and RESET are owner-only too.", level: 500 },
+      { syntax: "TRANSFER <#chan> <nick>", what: "Hands the channel on, once it is 60 days old, to someone at 499. They ACCEPT, staff approve; you keep 499. STATUS and CANCEL for both.", level: 500 },
+      { syntax: "TRANSFER LIST", what: "Pending transfers. TRANSFER <#chan> APPROVE or REJECT <reason> decides.", staff: true },
+      { syntax: "SPAM <#chan> WARN|NOOP|SUSPEND <reason>", what: "Spam-Com: warn the owner, stop ops (the owner can’t undo it), or suspend. LIFT undoes; SPAM <#chan> shows the record.", staff: true },
     ],
   },
   {
