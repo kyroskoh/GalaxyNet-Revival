@@ -14,7 +14,12 @@
  *        OPEN      every server may link, except denied ones (default)
  *        ALLOWLIST only allowed servers may link; switching to it allows the
  *                  servers that are linked at that moment
- *   OS SERVER LIST [ALLOW|DENY|REQUIREOPER]
+ *   OS SERVER TRIAL [+period] <server> [note]
+ *        a new server on trial: it may link (in ALLOWLIST mode too), one of
+ *        its own opers must be online on it, and flooding denies it at once
+ *   OS SERVER TRIAL PASS <server> [note]      allows it for good
+ *   OS SERVER TRIAL FAIL <server> [reason]    denies it (category other)
+ *   OS SERVER LIST [ALLOW|DENY|REQUIREOPER|TRIAL]
  *   OS SERVER CHECK <server>
  *
  * Rules
@@ -30,11 +35,15 @@
  *   - flood/bot detection: more than flood_connects client connections or
  *     flood_quits "Excess Flood" quits on one server in a minute warns the
  *     opers; with flood_action = "deny" the server is denied (category flood)
- *     for flood_deny_time.
+ *     for flood_deny_time. A server on trial is denied, whatever flood_action;
+ *   - a trial that ends without PASS or FAIL is dropped and the opers are
+ *     told: the server then follows the other rules (in ALLOWLIST mode it is
+ *     split off unless it is allowed).
  *
  * Config (galaxynet.conf):
  *   module { name = "galaxynet_serverpolicy"; flood_connects = 60; flood_quits = 20;
- *            flood_action = "warn"; flood_deny_time = 1h; requireoper_grace = 2m; }
+ *            flood_action = "warn"; flood_deny_time = 1h; requireoper_grace = 2m;
+ *            trial_period = 30d; }
  */
 
 #include "module.h"
@@ -45,7 +54,7 @@ static std::vector<ServerRule *> rules;
 struct ServerRule : Serializable
 {
 	Anope::string mask;      /* lower case */
-	Anope::string type;      /* allow | deny | requireoper | mode */
+	Anope::string type;      /* allow | deny | requireoper | trial | mode */
 	Anope::string category;  /* deny: malicious | lowsec | flood | other; mode: open | allowlist */
 	Anope::string reason;
 	Anope::string creator;
@@ -185,7 +194,7 @@ class ServerPolicy
 		ServerRule *d = Find(name, "deny");
 		if (d)
 			return "Denied (" + CategoryText(d->category) + (d->reason.empty() ? "" : ": " + d->reason) + ")";
-		if (AllowListMode() && !Find(name, "allow"))
+		if (AllowListMode() && !Find(name, "allow") && !Find(name, "trial"))
 			return "Not on the allow list of this network";
 		return "";
 	}
@@ -265,7 +274,12 @@ class ServerPolicy
 			ServerRule *r = rules[i - 1];
 			if (r->expires && r->expires <= Anope::CurTime)
 			{
-				Notice("Expiring server " + r->type + " for " + r->mask);
+				if (r->type == "trial")
+					Notice("The trial of " + r->mask + " ended without a decision: it now follows the server policy" +
+						(AllowListMode() && !Find(r->mask, "allow") ? " and is not on the allow list" : "") +
+						". Decide with: /msg OS SERVER TRIAL PASS|FAIL " + r->mask + " (TRIAL again for more time)");
+				else
+					Notice("Expiring server " + r->type + " for " + r->mask);
 				delete r;
 			}
 		}
@@ -316,7 +330,7 @@ class ServerPolicy
 			Anope::string n = s->GetName().lower();
 			if (!seen.count(n))
 				seen[n] = Anope::CurTime;
-			if (Find(n, "requireoper") && seen[n] + grace <= Anope::CurTime && !HasLocalOper(s))
+			if ((Find(n, "requireoper") || Find(n, "trial")) && seen[n] + grace <= Anope::CurTime && !HasLocalOper(s))
 			{
 				seen.erase(n);
 				Split(s, "no admin of " + s->GetName() + " is online");
@@ -356,7 +370,7 @@ class CommandOSServer : public Command
 		source.Reply("Server policy mode: \002%s\002 (%s)", ServerPolicy::AllowListMode() ? "ALLOWLIST" : "OPEN",
 			ServerPolicy::AllowListMode() ? "only allowed servers may link" : "every server may link except denied ones");
 		unsigned shown = 0;
-		const char *types[] = { "deny", "allow", "requireoper", NULL };
+		const char *types[] = { "deny", "allow", "requireoper", "trial", NULL };
 		for (int t = 0; types[t]; ++t)
 		{
 			if (!which.empty() && !which.equals_ci(types[t]))
@@ -371,7 +385,7 @@ class CommandOSServer : public Command
 					line += " [" + r->category + "]";
 				if (!r->reason.empty())
 					line += " " + r->reason;
-				line += " (by " + r->creator + ", expires " + Expiry(r->expires) + ")";
+				line += " (by " + r->creator + (r->type == "trial" ? ", since " + Anope::strftime(r->created, NULL, true) + ", ends " : ", expires ") + Expiry(r->expires) + ")";
 				source.Reply("  %s", line.c_str());
 				++shown;
 			}
@@ -514,7 +528,7 @@ class CommandOSServer : public Command
 		unsigned removed = 0;
 		for (unsigned i = 0; i < masks.size(); ++i)
 		{
-			const char *types[] = { "deny", "allow", "requireoper", NULL };
+			const char *types[] = { "deny", "allow", "requireoper", "trial", NULL };
 			bool any = false;
 			for (int t = 0; types[t]; ++t)
 			{
@@ -589,6 +603,121 @@ class CommandOSServer : public Command
 		policy->Enforce(Config->GetModule(this->owner)->Get<time_t>("requireoper_grace", "2m"));
 	}
 
+	void Trial(CommandSource &source, std::vector<Anope::string> params)
+	{
+		Configuration::Block *conf = Config->GetModule(this->owner);
+		Anope::string what;
+		if (!params.empty() && (params[0].equals_ci("PASS") || params[0].equals_ci("FAIL")))
+		{
+			what = params[0].upper();
+			params.erase(params.begin());
+		}
+		time_t period = conf->Get<time_t>("trial_period", "30d");
+		if (what.empty() && !params.empty() && params[0][0] == '+')
+		{
+			period = Anope::DoTime(params[0].substr(1));
+			if (period <= 0)
+			{
+				source.Reply("Invalid trial period \002%s\002.", params[0].c_str());
+				return;
+			}
+			params.erase(params.begin());
+		}
+		if (params.empty())
+		{
+			this->OnSyntaxError(source, "TRIAL");
+			return;
+		}
+		Anope::string name = params[0].lower();
+		params.erase(params.begin());
+		Anope::string note;
+		for (unsigned i = 0; i < params.size(); ++i)
+			note += (i ? " " : "") + params[i];
+		if (Wild(name) || name.find('.') == Anope::string::npos)
+		{
+			source.Reply("\002%s\002 is not a server name. A trial is for one server, without wildcards.", name.c_str());
+			return;
+		}
+		if (ServerPolicy::ExemptName(name))
+		{
+			source.Reply("\002%s\002 is services or their uplink: it needs no trial.", name.c_str());
+			return;
+		}
+		ServerRule *trial = ServerPolicy::FindExact(name, "trial");
+
+		if (what.empty())
+		{
+			if (ServerPolicy::Find(name, "deny"))
+			{
+				source.Reply("\002%s\002 is denied. Remove the deny first: \002SERVER DEL %s DENY\002", name.c_str(), name.c_str());
+				return;
+			}
+			bool existed = trial != NULL;
+			if (!trial)
+			{
+				trial = new ServerRule();
+				trial->mask = name;
+				trial->type = "trial";
+				trial->category = "";
+				trial->created = Anope::CurTime;
+				rules.push_back(trial);
+			}
+			trial->reason = note;
+			trial->creator = source.GetNick();
+			trial->expires = Anope::CurTime + period;
+			trial->QueueUpdate();
+			Log(LOG_ADMIN, source, this) << "TRIAL " << name << " until " << Expiry(trial->expires) << (note.empty() ? "" : " (" + note + ")");
+			source.Reply("\002%s\002 is %s until %s. It may link, one of its own opers must be online on it, and flooding denies it.",
+				name.c_str(), existed ? "still on trial" : "on trial", Expiry(trial->expires).c_str());
+			source.Reply("At the end: \002SERVER TRIAL PASS %s\002 or \002SERVER TRIAL FAIL %s \037reason\037\002.", name.c_str(), name.c_str());
+		}
+		else if (!trial)
+		{
+			source.Reply("\002%s\002 is not on trial.", name.c_str());
+			return;
+		}
+		else if (what == "PASS")
+		{
+			ServerRule *allow = ServerPolicy::FindExact(name, "allow");
+			if (!allow)
+			{
+				allow = new ServerRule();
+				rules.push_back(allow);
+			}
+			allow->mask = name;
+			allow->type = "allow";
+			allow->category = "other";
+			allow->reason = "passed its trial" + (note.empty() ? "" : ": " + note);
+			allow->creator = source.GetNick();
+			allow->created = Anope::CurTime;
+			allow->expires = 0;
+			allow->QueueUpdate();
+			delete trial;
+			Log(LOG_ADMIN, source, this) << "TRIAL PASS " << name << (note.empty() ? "" : " (" + note + ")");
+			policy->Notice(name + " passed its trial (" + source.GetNick() + ") and is on the allow list");
+			source.Reply("\002%s\002 passed its trial: it is on the allow list now.", name.c_str());
+		}
+		else
+		{
+			if (note.empty())
+			{
+				source.Reply("Give a reason: \002SERVER TRIAL FAIL %s \037reason\037\002", name.c_str());
+				return;
+			}
+			std::vector<Anope::string> p;
+			p.push_back(name);
+			p.push_back("other");
+			p.push_back("failed its trial: " + note);
+			Add(source, "deny", p);
+			if (!ServerPolicy::FindExact(name, "deny"))
+				return;          /* refused (a hub with servers behind it): the trial stays */
+			delete trial;
+			Log(LOG_ADMIN, source, this) << "TRIAL FAIL " << name << " (" << note << ")";
+			policy->Notice(name + " failed its trial (" + source.GetNick() + "): " + note);
+		}
+		policy->Enforce(conf->Get<time_t>("requireoper_grace", "2m"));
+	}
+
 	void Check(CommandSource &source, const Anope::string &sname)
 	{
 		Server *s = Server::Find(sname, true);
@@ -599,7 +728,11 @@ class CommandOSServer : public Command
 			source.Reply("\002%s\002 may NOT link: %s.%s", sname.c_str(), why.c_str(), policy->held.count(sname.lower()) ? " Its sname is held by services." : "");
 		else
 			source.Reply("\002%s\002 may link%s.", sname.c_str(), ServerPolicy::Find(sname, "allow") ? " (on the allow list)" : "");
-		if (ServerPolicy::Find(sname, "requireoper"))
+		ServerRule *trial = ServerPolicy::FindExact(sname, "trial");
+		if (trial)
+			source.Reply("It is on trial until %s (by %s%s%s).", Expiry(trial->expires).c_str(), trial->creator.c_str(),
+				trial->reason.empty() ? "" : ": ", trial->reason.c_str());
+		if (ServerPolicy::Find(sname, "requireoper") || trial)
 			source.Reply("It may only stay linked while one of its own opers is online%s.", s && !s->IsJuped() ? (ServerPolicy::HasLocalOper(s) ? " (one is online now)" : " (none is online now)") : "");
 		if (s && !s->IsJuped())
 			source.Reply("It is linked now (to %s).", s->GetUplink() ? s->GetUplink()->GetName().c_str() : "-");
@@ -612,9 +745,11 @@ class CommandOSServer : public Command
 		this->SetSyntax(_("DENY [+\037expiry\037] \037mask\037[,\037mask\037...] {malicious|lowsec|flood|other} [FORCE] [\037reason\037]"));
 		this->SetSyntax(_("ALLOW [+\037expiry\037] \037mask\037[,\037mask\037...] [\037reason\037]"));
 		this->SetSyntax(_("REQUIREOPER \037mask\037[,\037mask\037...] {ON|OFF}"));
-		this->SetSyntax(_("DEL \037mask\037[,\037mask\037...] [ALLOW|DENY|REQUIREOPER]"));
+		this->SetSyntax(_("DEL \037mask\037[,\037mask\037...] [ALLOW|DENY|REQUIREOPER|TRIAL]"));
 		this->SetSyntax(_("MODE [OPEN|ALLOWLIST]"));
-		this->SetSyntax(_("LIST [ALLOW|DENY|REQUIREOPER]"));
+		this->SetSyntax(_("TRIAL [+\037period\037] \037server\037 [\037note\037]"));
+		this->SetSyntax(_("TRIAL PASS \037server\037 [\037note\037] | TRIAL FAIL \037server\037 \037reason\037"));
+		this->SetSyntax(_("LIST [ALLOW|DENY|REQUIREOPER|TRIAL]"));
 		this->SetSyntax(_("CHECK \037server\037"));
 	}
 
@@ -646,6 +781,8 @@ class CommandOSServer : public Command
 			Del(source, rest[0], rest.size() > 1 ? rest[1] : "");
 		else if (cmd == "MODE")
 			Mode(source, rest.empty() ? "" : rest[0]);
+		else if (cmd == "TRIAL")
+			Trial(source, rest);
 		else if (cmd == "CHECK" && !rest.empty())
 			Check(source, rest[0]);
 		else
@@ -673,12 +810,18 @@ class CommandOSServer : public Command
 			"when one is).\n"
 			"\002DEL\002 removes entries and releases names that are no longer\n"
 			"denied. \002CHECK\002 tells whether a server may link and why.\n"
+			"\002TRIAL\002 lets a new server link for a period (30 days by\n"
+			"default), even in ALLOWLIST mode, while one of its own opers is\n"
+			"online on it; flooding denies it at once. \002TRIAL PASS\002 puts it\n"
+			"on the allow list, \002TRIAL FAIL\002 denies it. A trial that runs\n"
+			"out without a decision is dropped, and the opers are told.\n"
 			"Services and their uplink hub cannot be denied.\n"
 			" \n"
 			"Examples:\n"
 			"   \002SERVER DENY +30d evil.example.net,*.botnet.example malicious\002\n"
 			"   \002SERVER MODE ALLOWLIST\002\n"
-			"   \002SERVER ALLOW sg3.galaxynet.org new leaf of Kyros\002"));
+			"   \002SERVER ALLOW sg3.galaxynet.org new leaf of Kyros\002\n"
+			"   \002SERVER TRIAL +14d sg4.galaxynet.org school server\002"));
 		return true;
 	}
 };
@@ -715,13 +858,14 @@ class GalaxyServerPolicy : public Module
 		c.warned = Anope::CurTime;
 		Anope::string what = stringify(c.connects) + " connections and " + stringify(c.quits) + " flood quits in the last minute";
 		Server *s = Server::Find(server, true);
-		if (b->Get<Anope::string>("flood_action", "warn").equals_ci("deny") && s && !ServerPolicy::Exempt(s) && !ServerPolicy::Behind(s))
+		bool trial = ServerPolicy::FindExact(server, "trial") != NULL;
+		if ((trial || b->Get<Anope::string>("flood_action", "warn").equals_ci("deny")) && s && !ServerPolicy::Exempt(s) && !ServerPolicy::Behind(s))
 		{
 			ServerRule *r = new ServerRule();
 			r->mask = server.lower();
 			r->type = "deny";
 			r->category = "flood";
-			r->reason = "automatic: " + what;
+			r->reason = Anope::string(trial ? "automatic, on trial: " : "automatic: ") + what;
 			r->creator = "OperServ";
 			time_t t = b->Get<time_t>("flood_deny_time", "1h");
 			r->expires = t ? Anope::CurTime + t : 0;

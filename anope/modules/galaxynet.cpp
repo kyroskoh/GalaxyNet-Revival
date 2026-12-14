@@ -179,6 +179,8 @@ struct GalaxyExt
 	SerializableExtensibleItem<Anope::string> transfer; /* ChannelInfo: pending TRANSFER "newowner time accepted" */
 	SerializableExtensibleItem<bool> spamnoop;          /* ChannelInfo: NOOP set by Spam-Com (owners cannot lift it) */
 	SerializableExtensibleItem<Anope::string> spamlog;  /* ChannelInfo: Spam-Com actions, newest last, "time|by|action|reason" lines */
+	SerializableExtensibleItem<Anope::string> training; /* NickCore: helper training "mentor start end status by when" */
+	SerializableExtensibleItem<Anope::string> trainnotes; /* NickCore: training notes, "time|by|text" lines */
 
 	GalaxyExt(Module *m)
 		: aop(m, "GALAXY_AOP"), avoice(m, "GALAXY_AVOICE"),
@@ -187,7 +189,8 @@ struct GalaxyExt
 		  notelvl(m, "GALAXY_NOTELVL"), permapp(m, "GALAXY_PERM_APP"), permnote(m, "GALAXY_PERM_NOTE"),
 		  novarej(m, "GALAXY_NOVA_REJECTED"), lostpass(m, "GALAXY_LOSTPASS"), emailchg(m, "GALAXY_EMAIL_CHANGE"),
 		  botapp(m, "GALAXY_BOT_APP"), botflag(m, "GALAXY_BOT_FLAG"),
-		  transfer(m, "GALAXY_TRANSFER"), spamnoop(m, "GALAXY_SPAM_NOOP"), spamlog(m, "GALAXY_SPAM_LOG") { }
+		  transfer(m, "GALAXY_TRANSFER"), spamnoop(m, "GALAXY_SPAM_NOOP"), spamlog(m, "GALAXY_SPAM_LOG"),
+		  training(m, "GALAXY_TRAINING"), trainnotes(m, "GALAXY_TRAINING_NOTES") { }
 };
 
 static GalaxyExt *ext = NULL;
@@ -2641,6 +2644,268 @@ class CommandGalaxySpam : public Command
 	}
 };
 
+/* OS TRAINING: helper training (phase 8c). Opers see it; trainees don't.
+ *   ADD <trainee> <mentor> [+period]        staff (nova/admin)
+ *   NOTE <trainee> <text>                    the mentor, or staff
+ *   RESULT <trainee> PASS|FAIL|PROBATION [note]   staff
+ *   LIST [ALL] | INFO <trainee> | DEL <trainee>   (DEL: staff) */
+class CommandGalaxyTraining : public Command
+{
+	struct Record { Anope::string mentor, status, by; time_t start, end, when; };
+
+	static bool Get(NickCore *nc, Record &r)
+	{
+		Anope::string *t = ext->training.Get(nc);
+		if (!t)
+			return false;
+		Anope::string start, end, when;
+		spacesepstream ss(*t);
+		ss.GetToken(r.mentor); ss.GetToken(start); ss.GetToken(end); ss.GetToken(r.status); ss.GetToken(r.by); ss.GetToken(when);
+		r.start = ToTime(start);
+		r.end = ToTime(end);
+		r.when = ToTime(when);
+		return true;
+	}
+
+	static void Put(NickCore *nc, const Record &r)
+	{
+		ext->training.Set(nc, r.mentor + " " + stringify(r.start) + " " + stringify(r.end) + " " + r.status + " " +
+			(r.by.empty() ? "-" : r.by) + " " + stringify(r.when));
+	}
+
+	static void Note(NickCore *nc, const Anope::string &by, const Anope::string &text)
+	{
+		Anope::string log = ext->trainnotes.HasExt(nc) ? *ext->trainnotes.Get(nc) : "";
+		log += stringify(Anope::CurTime) + "|" + by + "|" + text + "\n";
+		unsigned lines = 0;
+		for (unsigned i = 0; i < log.length(); ++i)
+			lines += log[i] == '\n';
+		while (lines-- > 30)
+			log = log.substr(log.find('\n') + 1);
+		ext->trainnotes.Set(nc, log);
+	}
+
+	static bool Active(const Record &r)
+	{
+		return r.status == "training" || r.status == "probation";
+	}
+
+	Anope::string Status(CommandSource &source, const Record &r)
+	{
+		if (!Active(r))
+			return r.status + " (" + r.by + ", " + Anope::strftime(r.when, source.nc, true) + ")";
+		return r.status + ", " + (r.end <= Anope::CurTime ? "due since " : "until ") + Anope::strftime(r.end, source.nc, true);
+	}
+
+ public:
+	CommandGalaxyTraining(Module *c) : Command(c, "galaxynet/training", 1, 4)
+	{
+		this->SetDesc(_("Helper training: trainees, mentors and results"));
+		this->SetSyntax(_("ADD \037trainee\037 \037mentor\037 [+\037period\037]"));
+		this->SetSyntax(_("NOTE \037trainee\037 \037text\037"));
+		this->SetSyntax(_("RESULT \037trainee\037 PASS|FAIL|PROBATION [\037note\037]"));
+		this->SetSyntax(_("LIST [ALL] | INFO \037trainee\037 | DEL \037trainee\037"));
+	}
+
+	void Execute(CommandSource &source, const std::vector<Anope::string> &params) anope_override
+	{
+		Configuration::Block *conf = Config->GetModule(this->owner);
+		const Anope::string cmd = params[0].upper();
+		const bool staff = source.HasPriv("nova/admin");
+
+		if (cmd == "LIST")
+		{
+			bool all = params.size() > 1 && params[1].equals_ci("ALL");
+			unsigned n = 0;
+			for (nickcore_map::const_iterator it = NickCoreList->begin(); it != NickCoreList->end(); ++it)
+			{
+				Record r;
+				if (!Get(it->second, r) || (!all && !Active(r)))
+					continue;
+				source.Reply(_(" %2u. %-15s mentor %-15s %s"), ++n, it->second->display.c_str(), r.mentor.c_str(), Status(source, r).c_str());
+			}
+			source.Reply(_("End of list - %u trainee(s)."), n);
+			return;
+		}
+		if (params.size() < 2)
+		{
+			this->OnSyntaxError(source, cmd);
+			return;
+		}
+		NickAlias *na = NickAlias::Find(params[1]);
+		if (!na)
+		{
+			source.Reply(NICK_X_NOT_REGISTERED, params[1].c_str());
+			return;
+		}
+		NickCore *nc = na->nc;
+		Record r;
+		bool has = Get(nc, r);
+
+		if (cmd == "ADD")
+		{
+			if (!staff)
+			{
+				source.Reply(ACCESS_DENIED);
+				return;
+			}
+			if (params.size() < 3)
+			{
+				this->OnSyntaxError(source, cmd);
+				return;
+			}
+			if (has && Active(r))
+			{
+				source.Reply(_("\002%s\002 is already in training, with %s."), nc->display.c_str(), r.mentor.c_str());
+				return;
+			}
+			NickAlias *ma = NickAlias::Find(params[2]);
+			if (!ma)
+			{
+				source.Reply(NICK_X_NOT_REGISTERED, params[2].c_str());
+				return;
+			}
+			if (!ma->nc->o)
+			{
+				source.Reply(_("A mentor must be an oper: \002%s\002 is not."), ma->nc->display.c_str());
+				return;
+			}
+			if (ma->nc == nc)
+			{
+				source.Reply(_("A trainee can't be their own mentor."));
+				return;
+			}
+			time_t period = conf->Get<time_t>("training_period", "14d");
+			if (params.size() > 3)
+			{
+				Anope::string p = params[3];
+				period = Anope::DoTime(p[0] == '+' ? p.substr(1) : p);
+				if (period <= 0)
+				{
+					source.Reply(_("Invalid period \002%s\002."), params[3].c_str());
+					return;
+				}
+			}
+			r.mentor = ma->nc->display;
+			r.start = r.when = Anope::CurTime;
+			r.end = Anope::CurTime + period;
+			r.status = "training";
+			r.by = source.GetNick();
+			Put(nc, r);
+			ext->trainnotes.Unset(nc);
+			Note(nc, source.GetNick(), "started, mentor " + r.mentor);
+			Log(LOG_ADMIN, source, this) << "ADD " << nc->display << " mentor " << r.mentor;
+			TellAccount(ma->nc, source.service->nick, "You mentor " + nc->display + " until " + Anope::strftime(r.end, ma->nc, true) +
+				". Notes: /msg " + source.service->nick + " TRAINING NOTE " + nc->display + " <text>");
+			TellAccount(nc, source.service->nick, "Welcome to helper training. Your mentor is " + r.mentor + ".");
+			source.Reply(_("\002%s\002 is in training with \002%s\002 until %s."), nc->display.c_str(), r.mentor.c_str(),
+				Anope::strftime(r.end, source.nc, true).c_str());
+			return;
+		}
+
+		if (!has)
+		{
+			source.Reply(_("\002%s\002 is not a trainee."), nc->display.c_str());
+			return;
+		}
+		const bool mentor = source.nc && source.GetAccount()->display == r.mentor;
+
+		if (cmd == "INFO")
+		{
+			source.Reply(_("Trainee \002%s\002, mentor \002%s\002, since %s: %s"), nc->display.c_str(), r.mentor.c_str(),
+				Anope::strftime(r.start, source.nc, true).c_str(), Status(source, r).c_str());
+			Anope::string *log = ext->trainnotes.Get(nc), line;
+			if (log)
+				for (sepstream ss(*log, '\n'); ss.GetToken(line);)
+				{
+					Anope::string t, by;
+					sepstream ls(line, '|');
+					ls.GetToken(t); ls.GetToken(by);
+					source.Reply(_("  %s  %-12s %s"), Anope::strftime(ToTime(t), source.nc, true).c_str(), by.c_str(), ls.GetRemaining().c_str());
+				}
+			return;
+		}
+		if (cmd == "NOTE")
+		{
+			if (!mentor && !staff)
+			{
+				source.Reply(_("Only %s (the mentor) or Cservice staff can add notes."), r.mentor.c_str());
+				return;
+			}
+			Anope::string text = RestFrom(params, 2);
+			if (text.empty())
+			{
+				this->OnSyntaxError(source, cmd);
+				return;
+			}
+			Note(nc, source.GetNick(), text);
+			source.Reply(_("Noted for \002%s\002."), nc->display.c_str());
+			return;
+		}
+		if (!staff)
+		{
+			source.Reply(ACCESS_DENIED);
+			return;
+		}
+		if (cmd == "DEL")
+		{
+			ext->training.Unset(nc);
+			ext->trainnotes.Unset(nc);
+			Log(LOG_ADMIN, source, this) << "DEL " << nc->display;
+			source.Reply(_("The training record of \002%s\002 is deleted."), nc->display.c_str());
+			return;
+		}
+		if (cmd != "RESULT" || params.size() < 3)
+		{
+			this->OnSyntaxError(source, cmd);
+			return;
+		}
+		const Anope::string result = params[2].upper(), note = RestFrom(params, 3);
+		if (result != "PASS" && result != "FAIL" && result != "PROBATION")
+		{
+			this->OnSyntaxError(source, cmd);
+			return;
+		}
+		if (!Active(r))
+		{
+			source.Reply(_("\002%s\002 already has a result: %s."), nc->display.c_str(), r.status.c_str());
+			return;
+		}
+		r.by = source.GetNick();
+		r.when = Anope::CurTime;
+		if (result == "PROBATION")
+		{
+			r.status = "probation";
+			r.end = Anope::CurTime + conf->Get<time_t>("training_probation", "14d");
+		}
+		else
+			r.status = result == "PASS" ? "passed" : "failed";
+		Put(nc, r);
+		Note(nc, source.GetNick(), result + (note.empty() ? "" : ": " + note));
+		Log(LOG_ADMIN, source, this) << "RESULT " << nc->display << " " << result;
+		NickCore *mnc = NickCore::Find(r.mentor);
+		if (mnc)
+			TellAccount(mnc, source.service->nick, "Training result for " + nc->display + ": " + result + (note.empty() ? "" : " (" + note + ")"));
+		if (result == "PROBATION")
+			source.Reply(_("\002%s\002 is on probation until %s; give the result again then."), nc->display.c_str(), Anope::strftime(r.end, source.nc, true).c_str());
+		else
+			source.Reply(_("\002%s\002: %s."), nc->display.c_str(), result.c_str());
+		if (result == "PASS")
+			source.Reply(_("Make them a helper on the network's machine: \002./scripts/oper.sh add %s helper\002"), nc->display.c_str());
+	}
+
+	bool OnHelp(CommandSource &source, const Anope::string &) anope_override
+	{
+		this->SendSyntax(source);
+		source.Reply(" ");
+		source.Reply(_("Keeps track of helper trainees. Cservice staff add a trainee with\n"
+			"a mentor (an oper) for a period (14 days by default), and give\n"
+			"the result: PASS, FAIL, or PROBATION for another period. The\n"
+			"mentor and staff add notes. Only opers see the records."));
+		return true;
+	}
+};
+
 /* A bot's UID must start with the SID of the server it sits on; User keeps
  * the UID protected, so reach it through a derived class. */
 struct UidAccess : User
@@ -2675,6 +2940,7 @@ class GalaxyNet : public Module
 	CommandGalaxyBotFlag cmd_botflag;
 	CommandGalaxyTransfer cmd_transfer;
 	CommandGalaxySpam cmd_spam;
+	CommandGalaxyTraining cmd_training;
 
  public:
 	GalaxyNet(const Anope::string &modname, const Anope::string &creator) : Module(modname, creator, THIRD),
@@ -2684,7 +2950,7 @@ class GalaxyNet : public Module
 		cmd_clearops(this, "ops"), cmd_clearvoice(this, "voices"), cmd_clearmodes(this, "modes"),
 		cmd_chansup(this), cmd_pass(this), cmd_nova(this), cmd_channotelvl(this), cmd_set(this), cmd_status(this), cmd_perm(this),
 		cmd_lostpass(this), cmd_email(this), cmd_changenick(this), cmd_botflag(this),
-		cmd_transfer(this), cmd_spam(this),
+		cmd_transfer(this), cmd_spam(this), cmd_training(this),
 		standin_timer(this)
 	{
 		this->SetAuthor("galaxynet-revival");

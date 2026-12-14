@@ -7,7 +7,7 @@
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 [![Licence](https://img.shields.io/badge/licence-GPL--2.0-blue)](LICENSE)
 
-**Status:** Pre-release, Phase 8 (Cservice by services) · **Author:** [Kyros Koh](https://github.com/kyroskoh) ·
+**Status:** Pre-release, phases 1 to 8 done · **Author:** [Kyros Koh](https://github.com/kyroskoh) ·
 **Repository:** [kyroskoh/GalaxyNet-Revival](https://github.com/kyroskoh/GalaxyNet-Revival) ·
 **Changelog:** [CHANGELOG.md](./CHANGELOG.md)
 
@@ -86,7 +86,7 @@ users typed them in the 2000s:
   `SERVICES_TWIN_SUFFIX` in `.env`.
 * Servers recognise each other by **certificate fingerprint** (UnrealIRCd `spkifp`), not by a shared password. A server
   with the right name but a different certificate is refused.
-* Network admins decide **which servers may join** (deny and allow lists: `/msg OS SERVER`).
+* Network admins decide **which servers may join** (deny and allow lists, and trials for new servers: `/msg OS SERVER`).
 
 ## Quick start (Docker, on a Linux VM)
 
@@ -329,7 +329,7 @@ docker compose run --rm --entrypoint python3 test /test/link_test.py \
 ./test/commands_test.sh     # every Q, NS, MS and NOVA command, with screenshots (below)
 ./test/failover_test.sh mysql   # services2 takes over and hands back (also: pgsql); a test network
 ./test/dbcluster_test.sh pgsql  # a 3-node database cluster loses the node that takes writes (also: mysql)
-./test/cservice_test.sh         # LOSTPASS, EMAIL, CHANGENICK, BOTFLAG, NOVA's 14 days, TRANSFER, SPAM
+./test/cservice_test.sh         # LOSTPASS, EMAIL, CHANGENICK, BOTFLAG, NOVA's 14 days, TRANSFER, SPAM, TRAINING
 ```
 
 ### Every command, recorded
@@ -410,7 +410,7 @@ Pages rebuilds when `.env` changes on `main`).
   and NOVA sit on services2 and NS and Q on services, services2 takes over 19 to 24 seconds after services stops with
   the same nicks and memos, and services takes back over when it returns. Every services command also passed with the
   data on PostgreSQL.
-* Cservice by services (`cservice_test.sh`, 121 checks, reading the codes from services' mails): LOSTPASS (a code to
+* Cservice by services (`cservice_test.sh`, 148 checks, reading the codes from services' mails): LOSTPASS (a code to
   the registered address only, one per 10 minutes, once only, then a new password), EMAIL (free mail refused, the code
   to the new address, the old one told, MS EMAIL the same), the removed shortcuts `MS SETMAIL` and `NS SET PASSWORD`,
   CHANGENICK (ownership, level 500, AOP and password moved, the old nick released), BOTFLAG (the bot registered with
@@ -419,7 +419,8 @@ Pages rebuilds when `.env` changes on `main`).
   owner has 499, and to anyone but the owner; accept, cancel, a rejection with its reason, then approval: the new
   owner at 500 and the old one kept at 499); and SPAM by a Spam-Com oper (refused to users; WARN by memo and notice,
   NOOP that the owner can't turn off, SUSPEND, the record and LIST, LIFT giving the owner the setting back; network
-  admins too).
+  admins too); and TRAINING (opers only, trainees refused; ADD by staff only, with an oper as mentor; both told;
+  the mentor's notes; PROBATION, then PASS told to the mentor but not the trainee; LIST, LIST ALL, DEL).
 * Database clusters (`dbcluster_test.sh`, on PostgreSQL with Patroni and on MariaDB Galera): three nodes and
   dbproxy; the node taking writes was killed while services ran, the cluster promoted another (db3 to db2 on
   PostgreSQL, db1 to db2 on Galera), services carried on and saved everything again, services2 then took over from
@@ -431,8 +432,10 @@ Pages rebuilds when `.env` changes on `main`).
 * Nick expiry (`perm_test.sh`, 54 checks): with a 2-minute test expiry, a nick nobody logged in to was removed, while
   an approved nick, a nick added by a network admin and a nick that stayed logged in were kept; applying, cancelling,
   rejecting with a reason and approving, with memos to the user; hub admins and ordinary users refused.
-* Server policy (`policy_test.sh`, 44 checks): deny and allow lists, OPEN and ALLOWLIST modes, a deny beating an allow,
-  wildcards and lists, expiry, REQUIREOPER, automatic flood denial, and the lists surviving a services restart.
+* Server policy (`policy_test.sh`, 63 checks): deny and allow lists, OPEN and ALLOWLIST modes, a deny beating an allow,
+  wildcards and lists, expiry, REQUIREOPER, automatic flood denial, and the lists surviving a services restart. Trials:
+  a server on trial links in ALLOWLIST mode, splits off without one of its opers and links again with one, falls back
+  to the allow list when the trial runs out, and PASS and FAIL move it to the allow or deny list.
 * All three certificate modes were tested on the full stack:
   * Self-signed.
   * A network CA, checked by a client that verifies the full chain and the hostname against `ca.crt` on
@@ -528,6 +531,17 @@ Supporters must be registered with NS. They get a memo when someone names them, 
 A rejected channel may be applied for again after 14 days (`nova_reapply_wait` in `galaxynet.conf`), by anyone;
 `STATUS` tells the applicant why it was rejected and from when.
 
+### OS – for opers: helper training and trial links
+| Command | What it does |
+|---|---|
+| `TRAINING ADD <trainee> <mentor> [+period]` | Cservice staff (hub and network admins): starts helper training with a mentor, who must be an oper, for 14 days (`training_period`). Both get a memo |
+| `TRAINING NOTE <trainee> <text>` · `INFO <trainee>` · `LIST [ALL]` | The mentor or staff add notes; any oper reads the records. Trainees can't see them |
+| `TRAINING RESULT <trainee> PASS\|FAIL\|PROBATION [note]` · `DEL <trainee>` | Staff: the result goes to the mentor, not the trainee. PROBATION adds 14 days (`training_probation`); after PASS, `./scripts/oper.sh add <nick> helper` |
+| `SERVER TRIAL [+period] <server> [note]` | Network admins: a new server on trial for `SERVERPOLICY_TRIAL_PERIOD` (30 days). It may link in ALLOWLIST mode, only while one of its own opers is online, and flooding denies it at once |
+| `SERVER TRIAL PASS <server> [note]` · `TRIAL FAIL <server> <reason>` | Ends the trial: the allow list, or the deny list. A trial that runs out with no decision is dropped, and the opers are told |
+
+The rest of `OS SERVER` (deny and allow lists) is in the [oper guide](OPERS.md).
+
 ## Where this differs from the original
 
 * The original code is gone, so behaviour is rebuilt from the command reference, not from the real Pulsar source.
@@ -590,7 +604,7 @@ unrealircd/conf/common.conf   shared by all servers: operclasses, ulines, aliase
 unrealircd/conf/server.conf   every server's main config (the generated parts are included)
 unrealircd/modules/galaxynet_linkpolicy.c  who may /CONNECT and /SQUIT what (hub admins, server admins)
 anope/modules/galaxynet.cpp   custom module: NS REGISTER, Q ACCESS/OPME/AOP/..., NOVA
-anope/modules/galaxynet_serverpolicy.cpp   OS SERVER: allow / deny lists, flood/bot detection
+anope/modules/galaxynet_serverpolicy.cpp   OS SERVER: allow / deny lists, trials, flood/bot detection
 anope/conf/galaxynet.conf     the GalaxyNet command map (Q/NS/MS/NOVA -> Anope) and the registration mail texts
 anope/sendmail.sh             delivers Anope's mail (MAIL_MODE file / smtp)
 anope/failover.sh             runs services only while this process holds the lease (SERVICES_DB mysql / pgsql)
@@ -609,7 +623,7 @@ test/mail_test.sh             mail sending and receiving through Mailpit
 test/commands_test.sh         every services command, checked and recorded for the website
 test/failover_test.sh         services2 takes over from services and hands back
 test/dbcluster_test.sh        services on a 3-node database cluster that loses a node
-test/cservice_test.sh         Cservice by services: LOSTPASS, EMAIL, CHANGENICK, BOTFLAG, NOVA's 14 days, TRANSFER, SPAM
+test/cservice_test.sh         Cservice by services: LOSTPASS, EMAIL, CHANGENICK, BOTFLAG, NOVA's 14 days, TRANSFER, SPAM, TRAINING
 docs/screenshots/             one picture per services command (web/scripts/shots.mjs)
 web/                          the website (Astro + TypeScript); web/src/lib/network.ts reads .env
 .github/workflows/pages.yml   builds the website and publishes it on GitHub Pages

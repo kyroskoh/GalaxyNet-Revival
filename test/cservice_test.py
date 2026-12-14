@@ -2,7 +2,7 @@
 """
 GalaxyNet revival - Cservice by services: NS LOSTPASS, EMAIL, CHANGENICK,
 BOTFLAG and NOVA's wait after a rejection (phase 8a); Q TRANSFER and Spam-Com's
-Q SPAM (phase 8b).
+Q SPAM (phase 8b); OS TRAINING (phase 8c).
 
 Run by test/cservice_test.sh, which turns mail to files (MAIL_MODE=file) and
 gives this test the services' outbox at /outbox, so it reads the codes and
@@ -269,5 +269,35 @@ ask(tn, "Q", f"ACCESS {tchan} to{RUN}", r"\b499\b")                     # the ol
 check("the new owner has no 499 entry left",
       f"tn{RUN}" not in ask(tn, "Q", f"XACCESS {tchan} LIST", rf"to{RUN}"))
 ask(to, "Q", f"TRANSFER {tchan} tn{RUN}", r"Only the owner")
+
+# ------------------------------------------------------------------ TRAINING
+print("== OS TRAINING: helper trainees, mentors and results (opers only)")
+tr = Client("tr" + RUN, args.leaf)
+reg(tr, f"tr{RUN}@singnet.com.sg")
+ask(tr, "OS", "TRAINING LIST", r"denied|not an oper|Access")                # trainees can't see it
+ask(sp, "OS", "TRAINING LIST", r"End of list")                              # any oper can
+ask(sp, "OS", f"TRAINING ADD tr{RUN} {sp.nick}", r"Access denied")           # only staff add
+ask(staff, "OS", f"TRAINING ADD tr{RUN} nobody{RUN}", r"isn't registered")
+ask(staff, "OS", f"TRAINING ADD tr{RUN} so{RUN}", r"must be an oper")
+ask(staff, "OS", f"TRAINING ADD tr{RUN} {sp.nick} +14d", rf"in training with \x02?{sp.nick}")
+check("the mentor is told", sp.wait(rf"You mentor tr{RUN}", 5) is not None)
+check("the trainee is told who the mentor is", tr.wait(rf"Your mentor is {sp.nick}", 5) is not None)
+ask(staff, "OS", f"TRAINING ADD tr{RUN} {sp.nick}", r"already in training")
+ask(sp, "OS", f"TRAINING NOTE tr{RUN} patient with newcomers in #Cservice", r"Noted")
+ask(staff, "OS", f"TRAINING INFO tr{RUN}", rf"mentor \x02?{sp.nick}.*training, until.*patient with newcomers")
+ask(sp, "OS", f"TRAINING RESULT tr{RUN} PASS", r"Access denied")           # results are for staff
+ask(staff, "OS", f"TRAINING RESULT tr{RUN} MAYBE", r"Syntax")
+ask(staff, "OS", f"TRAINING RESULT tr{RUN} PROBATION more practice with bans", r"on probation until")
+ask(sp, "OS", "TRAINING LIST", rf"tr{RUN}.*mentor {sp.nick}.*probation")
+ask(staff, "OS", f"TRAINING RESULT tr{RUN} PASS ready", r"PASS.*oper.sh add tr" + RUN + " helper")
+check("the mentor is told the result", sp.wait(rf"Training result for tr{RUN}: PASS", 5) is not None)
+check("the trainee is not told the result", "Training result" not in " ".join(tr.drain(2)))
+ask(staff, "OS", f"TRAINING RESULT tr{RUN} FAIL", r"already has a result: passed")
+check("LIST leaves out finished training", f"tr{RUN}" not in ask(sp, "OS", "TRAINING LIST", r"End of list"))
+ask(sp, "OS", "TRAINING LIST ALL", rf"tr{RUN}.*passed")
+ask(sp, "OS", f"TRAINING INFO tr{RUN}", r"PROBATION: more practice.*PASS: ready")
+ask(sp, "OS", f"TRAINING DEL tr{RUN}", r"Access denied")
+ask(staff, "OS", f"TRAINING DEL tr{RUN}", r"deleted")
+ask(staff, "OS", f"TRAINING INFO tr{RUN}", r"not a trainee")
 
 finish()

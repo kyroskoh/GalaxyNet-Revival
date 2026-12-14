@@ -25,6 +25,13 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - **`Q SPAM`** for Spam-Com: `WARN`, `NOOP` (the owner can't turn it off), `SUSPEND` and `LIFT`, each with a memo
     to the owner pointing to `SPAM_CHANNEL`; `Q SPAM <#chan>` shows a channel's record and `SPAM LIST` every channel
     acted on. A new oper role, `spamcom` (`scripts/oper.sh`), gives it to helpers; hub and network admins have it.
+  - **`OS TRAINING`** for helper training: staff add a trainee with a mentor (an oper) for 14 days, the mentor and
+    staff keep notes, and staff give the result (`PASS`, `FAIL`, or `PROBATION` for 14 more days). Only opers see the
+    records; the mentor is told the result, the trainee isn't.
+- **Trial links:** `OS SERVER TRIAL [+period] <server>` lets a new server link for `SERVERPOLICY_TRIAL_PERIOD`
+  (30 days), in ALLOWLIST mode too, only while one of its own opers is online; flooding denies it at once.
+  `TRIAL PASS` allows it for good and `TRIAL FAIL` denies it; a trial that runs out with no decision is dropped and the
+  opers are told.
 - **services2:** as on the old network, two services servers are shown: `services.<domain>` with NS, Q, OS and Global,
   and `services2.<domain>` with MS and NOVA (`SERVICES2_NAME`, `SERVICES2_BOTS`). `/msg MS@services2.<domain>` works
   like `/msg NS@services.<domain>`. One services process shows both; empty `SERVICES2_BOTS` keeps a single server.

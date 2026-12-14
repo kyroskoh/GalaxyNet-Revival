@@ -26,7 +26,7 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 
 ![NS AUTH wrong](screenshots/ns-auth-wrong.png)
 
-**NS AUTH:** `/msg NS@services.galaxynet.org AUTH Mei OCGAvGGF`
+**NS AUTH:** `/msg NS@services.galaxynet.org AUTH Mei ZPpKbvCr`
 
 ![NS AUTH](screenshots/ns-auth.png)
 
@@ -38,7 +38,7 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 
 ![NS INFO](screenshots/ns-info.png)
 
-**NS PASS:** `/msg NS PASS OCGAvGGF KopiPeng`
+**NS PASS:** `/msg NS PASS ZPpKbvCr KopiPeng`
 
 ![NS PASS](screenshots/ns-pass.png)
 
@@ -90,7 +90,7 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 
 ![NS PERM STATUS approved](screenshots/ns-perm-status-approved.png)
 
-**NS REMOVE:** `/msg NS REMOVE Farah Y77EisFn`
+**NS REMOVE:** `/msg NS REMOVE Farah MQ01UerL`
 
 ![NS REMOVE](screenshots/ns-remove.png)
 
@@ -98,7 +98,7 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 
 ![NS2 WHOAMI](screenshots/ns2-whoami.png)
 
-**NS AUTH memo waiting:** `/msg NS@services.galaxynet.org AUTH Ling hE7GLEHU`
+**NS AUTH memo waiting:** `/msg NS@services.galaxynet.org AUTH Ling x5oRi43z`
 
 ![NS AUTH memo waiting](screenshots/ns-auth-memo-waiting.png)
 
