@@ -118,6 +118,12 @@ SMTP_USER=<the login from the SMTP tab>
 SMTP_PASSWORD=<the SMTP key>
 ```
 
+**Authorise the sending machines.** Brevo blocks SMTP from IP addresses it does not know: on the same page, follow the
+link to the authorised IP addresses and add the public address of the machine running `services`, and of the
+`services2` machine if you use failover (`curl -4 ifconfig.me` on each shows it). A machine whose address changes
+(a home line, a VPS without a static IP) is blocked again until you add the new one. Keep the check on: a leaked key
+is then useless anywhere else.
+
 `MAIL_FROM` (`pulsar@<domain>` by default) must be on the domain you authenticated. Apply it with
 `docker compose up -d services` (and `services2` too if you run [failover](MAINTENANCE.md#services-failover)), or
 `systemctl restart galaxynet-services@services` without Docker.
@@ -140,6 +146,7 @@ the domain. Replies leave from that inbox's own address, not from `@galaxynet.cc
 | Symptom | Cause |
 |---|---|
 | No mail, and Brevo's transactional logs show nothing | The login fails: `SMTP_USER` is not the SMTP tab's login, or `SMTP_PASSWORD` is an API key, not an SMTP key |
+| The login fails although the key is right | The machine's IP address is not among Brevo's authorised IPs (or it changed) |
 | Brevo refuses or blocks the mail | `MAIL_FROM` is not a sender on the authenticated domain |
 | Mail lands in spam, `DKIM: FAIL` or `none` | The DKIM records are missing or not yet visible: check Brevo's Domains page |
 | Mail stops for the rest of the day | The free plan's 300 a day is used up; it starts again the next day. SMTP2GO's free plan (1,000 a month) is a second relay: change `SMTP_*` |
