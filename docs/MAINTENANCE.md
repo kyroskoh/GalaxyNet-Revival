@@ -132,6 +132,15 @@ Docker, run `psql` or `mariadb` against your database server directly, and copy 
 Renew before `CERT_DAYS` runs out (825 days by default). A new key changes the server's fingerprint: then restart
 the hub as well. More in the README's [TLS certificates](../README.md#tls-certificates).
 
+With Let's Encrypt (`CERT_MODE=acme`, the [Let's Encrypt guide](LETSENCRYPT.md)), cron renews them; by hand:
+
+```sh
+./scripts/letsencrypt.sh status            # exit 1: one is past its renewal time; 2: one has expired
+./scripts/letsencrypt.sh renew             # what is due, for the leaves running here
+./scripts/letsencrypt.sh renew --force sg1 # now
+./scripts/letsencrypt.sh revoke sg1 && ./scripts/letsencrypt.sh issue --new-key sg1   # a key was exposed
+```
+
 ## Upgrading
 
 ```sh

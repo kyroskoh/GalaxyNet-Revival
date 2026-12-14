@@ -97,6 +97,8 @@ if [ "$CERT_MODE" = external ]; then
 else
 	for id in $(topo_all); do ./scripts/issue-cert.sh "$id" | sed 's/^/  /'; done
 	CERTMSG="Certificates: $CERT_MODE (scripts/issue-cert.sh issues more, scripts/cert-fingerprints.sh shows them)"
+	[ "$CERT_MODE" = acme ] && CERTMSG="Certificates: self-signed placeholders for now. Start the network, then get them from Let's Encrypt:
+  ./scripts/letsencrypt.sh renew        (set ACME_DNS first: see docs/LETSENCRYPT.md)"
 fi
 
 chmod -R go-rwx "$S"

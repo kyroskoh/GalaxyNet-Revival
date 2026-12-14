@@ -6,8 +6,11 @@
 #   ca          signed by the network CA in secrets/ca/. The CA is created on first
 #               use, or put your own (trusted / company / intermediate) CA's ca.crt
 #               and ca.key there first.
-#   external    nothing is issued here: put the files from your CA (for example
-#               Let's Encrypt) in secrets/tls/ and run scripts/cert-fingerprints.sh
+#   acme        a self-signed certificate (as selfsigned) until
+#               scripts/letsencrypt.sh replaces it, keeping the key. Hubs
+#               usually keep it. A certificate from a CA is never overwritten.
+#   external    nothing is issued here: put the files from your CA in
+#               secrets/tls/ and run scripts/cert-fingerprints.sh
 #
 #   <id>      a server id from HUBS / LEAVES, or any name (webchat, ...)
 #   hostname  default: the server's name (SERVER_<ID>_NAME); needed for other ids
@@ -35,8 +38,13 @@ else HOST="${1:?hostname needed for $ID (not a server in HUBS / LEAVES)}"; fi
 
 case "$CERT_MODE" in
 	selfsigned|ca) ;;
+	acme)
+		c="secrets/tls/$ID.cert.pem"
+		if [ -f "$c" ] && [ "$(openssl x509 -in "$c" -noout -subject | sed 's/^subject=//')" != "$(openssl x509 -in "$c" -noout -issuer | sed 's/^issuer=//')" ]; then
+			echo "CERT_MODE=acme: $c is from a CA, so it is kept. Renew it with: scripts/letsencrypt.sh issue $ID"; exit 1
+		fi ;;
 	external) echo "CERT_MODE=external: put $ID.cert.pem (with its chain) and $ID.key.pem in secrets/tls/, then run scripts/cert-fingerprints.sh"; exit 1 ;;
-	*) echo "CERT_MODE must be selfsigned, ca or external (is: $CERT_MODE)"; exit 1 ;;
+	*) echo "CERT_MODE must be selfsigned, ca, acme or external (is: $CERT_MODE)"; exit 1 ;;
 esac
 
 S=secrets
@@ -107,6 +115,11 @@ if [ "$CERT_MODE" = ca ]; then
 		[ -f "$S/ca/chain.pem" ] && cat "$S/ca/chain.pem" >> "$TMP/cert.pem"
 	fi
 	ISSUER="the $NETWORK_NAME CA"
+elif [ "$CERT_MODE" = acme ]; then
+	# as long as a self-signed one: hubs often keep it (users never connect to them)
+	openssl x509 -req -in "$TMP/srv.csr" -signkey "$KEY" -set_serial "$SERIAL" \
+		-days "$CERT_DAYS" -extfile "$TMP/srv.ext" -out "$TMP/cert.pem" 2>/dev/null
+	ISSUER="itself, until scripts/letsencrypt.sh replaces it"
 else
 	openssl x509 -req -in "$TMP/srv.csr" -signkey "$KEY" -set_serial "$SERIAL" \
 		-days "$CERT_DAYS" -extfile "$TMP/srv.ext" -out "$TMP/cert.pem" 2>/dev/null

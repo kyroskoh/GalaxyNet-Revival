@@ -34,6 +34,6 @@ esac
 # a gzip of nothing is about 20 bytes: a real dump is far bigger
 [ "$(wc -c < "$part")" -gt 100 ] || { echo "backup failed: nothing was saved" >&2; exit 1; }
 mv "$part" "$f"; part=""
-tar czf "$OUT/secrets-$T.tar.gz" secrets .env
+tar czf "$OUT/secrets-$T.tar.gz" --exclude=secrets/acme/client --exclude=secrets/acme/lock secrets .env
 chmod 600 "$f" "$OUT/secrets-$T.tar.gz"
 echo "saved $f and $OUT/secrets-$T.tar.gz ($(du -h "$f" | cut -f1))"
