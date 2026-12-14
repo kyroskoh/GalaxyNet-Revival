@@ -121,6 +121,18 @@ Load `DB_PASSWORD` first: `set -a; . secrets/galaxynet.env; set +a`. The dumps r
 Docker, run `psql` or `mariadb` against your database server directly, and copy `anope.db` into `/opt/anope/data/`
 (owner `anope`).
 
+## Mail
+
+```sh
+./scripts/mail.sh status                    # the relay in use, the key hidden
+./scripts/mail.sh test you@example.com      # a test mail through it
+./scripts/mail.sh setup resend --apply      # a new Resend key, asked for (rotate it here after revoking the old one)
+ ./scripts/mail.sh setup resend re_... --apply   # or given (the leading space keeps it out of bash's history)
+./scripts/mail.sh off --apply               # stop sending mail
+```
+
+Setting it up: the [deployment guide](DEPLOYMENT.md#mail-with-resend-and-porkbun).
+
 ## Certificates
 
 ```sh

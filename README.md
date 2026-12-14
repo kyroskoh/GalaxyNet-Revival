@@ -267,14 +267,20 @@ For mail that reaches real inboxes, use an SMTP relay with a free plan, for exam
 
 | Provider | Free plan (check their site, it changes) |
 |---|---|
-| Brevo | 300 mails a day, no credit card |
-| SMTP2GO | 1,000 mails a month, at most 200 a day |
+| Resend | 3,000 mails a month, at most 100 a day |
+| Brevo | 300 mails a day; SMS check and authorised IP addresses before SMTP works |
+| SMTP2GO | 1,000 mails a month, at most 200 a day; SMS check at sign-up |
 | Your ISP's or Google Workspace's SMTP | depends on the account |
 
+`./scripts/mail.sh setup resend --apply` (or `brevo`, `smtp2go`, `custom`) writes these settings for you, asking for
+the key without showing it, or taking it after the provider (`setup resend re_... --apply`); `./scripts/mail.sh test you@example.com` checks them. By hand:
 Create an account, verify the domain of `MAIL_FROM` (the provider gives you SPF and DKIM DNS records), create an SMTP
 login, and copy the host, port (usually 587), login and key from the provider's SMTP settings page into
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASSWORD`, with `SMTP_TLS=on`. Then `docker compose up -d services`
 and register a test nick with your own address.
+
+For galaxynet.cc, the [deployment guide](docs/DEPLOYMENT.md#mail-with-resend-and-porkbun) walks through Resend (sending,
+with DKIM and DMARC) and Porkbun's free forwarding (receiving), with the DNS records and checks.
 
 ### Smoke test
 
@@ -617,6 +623,7 @@ scripts/render-conf.sh        fills {{NAME}} placeholders in the Anope configs
 scripts/issue-cert.sh         issues / renews certificates (self-signed or from your CA) with SANs
 scripts/cert-fingerprints.sh  shows certificates and updates the *_SPKIFP fingerprints
 scripts/letsencrypt.sh        Let's Encrypt / ACME certificates (DNS-01): renew, issue, status, revoke
+scripts/mail.sh               the SMTP relay services send through: setup (key given or asked), test, status, off
 unrealircd/conf/common.conf   shared by all servers: operclasses, ulines, aliases, cloaking
 unrealircd/conf/server.conf   every server's main config (the generated parts are included)
 unrealircd/modules/galaxynet_linkpolicy.c  who may /CONNECT and /SQUIT what (hub admins, server admins)

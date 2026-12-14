@@ -71,6 +71,102 @@ set up, in this order (GitHub's own advice, so no one else can claim the subdoma
 Until step 2, the workflow keeps building for `<user>.github.io/<repo>` and warns that `.env` names another address,
 so the site never breaks on the way. The mails' links (`WEBSITE_URL`, `www.<domain>` by default) work from step 4.
 
+### Mail with Resend and Porkbun
+
+Services send mail for nick registration, lost passwords, email changes and channel approvals. Sending goes through
+**Resend**'s SMTP relay (free: 3,000 mails a month, at most 100 a day); mail *to* the domain (`cservice@`, `admin@`)
+arrives through **Porkbun**'s free forwarding. Nothing to run yourself, and both keep working when a server is down.
+
+| Direction | Service | What it does |
+|---|---|---|
+| Out: services to users | Resend SMTP relay | Signs every mail with DKIM for `galaxynet.cc`, so Gmail, Outlook and Yahoo accept it |
+| In: users to the network | Porkbun email forwarding | Up to 20 addresses (`cservice@`, `admin@`, ...) forwarded to inboxes you already have; no catch-all |
+
+**1. Resend: the sending domain**
+
+1. Sign up at [resend.com](https://resend.com) (no card needed for the free plan).
+2. On the **Domains** page, add `galaxynet.cc` and add the records Resend shows at Porkbun (*Domain Management >
+   galaxynet.cc > DNS*). They are unique to your account; typically:
+
+   | Record | Type | Purpose |
+   |---|---|---|
+   | `resend._domainkey.galaxynet.cc` | TXT | the DKIM key that signs every mail |
+   | a sending subdomain (Resend names it, e.g. `send.galaxynet.cc`) | MX and TXT (SPF) | where bounces return, and which servers may send for it |
+   | `_dmarc.galaxynet.cc` | TXT | your DMARC policy: start with `v=DMARC1; p=none;` |
+
+   Resend's MX record is for its sending subdomain only. **Leave the MX records of `galaxynet.cc` itself alone**:
+   they are Porkbun's forwarding (step 3). A domain has **one** DMARC record.
+3. Press **Verify**. DNS can take up to a day; Resend marks each record when it sees it.
+
+Start DMARC at `p=none`, read the reports for a few weeks, then tighten it to `p=quarantine`.
+
+**2. Resend: the SMTP login**
+
+On Resend's **API Keys** page, create a key with *Sending access*, limited to `galaxynet.cc`, and copy it (it is
+shown once). Then, on the machine that runs services:
+
+```sh
+./scripts/mail.sh setup resend --apply      # asks for the key (not shown), saves it, restarts services
+./scripts/mail.sh test you@example.com      # sends a test mail the way services do
+```
+
+Or pass the key straight away: `./scripts/mail.sh setup resend re_... --apply` (or `--key re_...`). A key on the
+command line is saved in the shell's history and briefly visible to other users of the machine: start the line with
+a space (bash then skips it, with `HISTCONTROL=ignorespace`), or use the prompt or `--key-file <file>`.
+
+`mail.sh` writes the settings to `secrets/galaxynet.env` (mode 600, never committed) and never prints the key. It
+refuses a key that does not start with `re_` and the ports that don't work here, and `test` says why a mail was
+refused. For scripts, `SMTP_PASSWORD` in the environment works too. `mail.sh status` shows the settings with the key hidden; `mail.sh off` stops sending.
+
+By hand instead, the same lines in `secrets/galaxynet.env` (never in `.env`, which is committed):
+
+```sh
+MAIL_MODE=smtp
+SMTP_HOST=smtp.resend.com
+SMTP_PORT=587          # STARTTLS; 2587 if your host blocks 587
+SMTP_TLS=on
+SMTP_USER=resend
+SMTP_PASSWORD=re_...   # the API key
+```
+
+Ports 465 and 2465 (TLS from the start) don't work here: the generated mail configuration always uses STARTTLS.
+`MAIL_FROM` (`pulsar@<domain>` by default) must be on the domain you verified. Apply hand-made changes with
+`docker compose up -d services` (and `services2` too if you run [failover](MAINTENANCE.md#services-failover)), or
+`systemctl restart galaxynet-services@services` without Docker.
+
+**3. Porkbun: mail to the domain**
+
+Porkbun, *Domain Management > galaxynet.cc > Email (envelope icon) > Email Forwarding*: add `cservice`, `admin` and
+any other address, each forwarded to an inbox you read. Porkbun adds its own MX records when its nameservers serve
+the domain. Replies leave from that inbox's own address, not from `@galaxynet.cc`.
+
+**4. Check it**
+
+1. `docker compose logs services | grep -i mail` shows `Mail: smtp (from pulsar@galaxynet.cc)`.
+2. `./scripts/mail.sh test you@example.com` says the relay took the mail; then register a test nick with your own
+   address (`/msg NS REGISTER you@example.com`). Both arrive within a minute, and Resend's **Emails** page lists
+   them.
+3. In Gmail, *Show original* says `DKIM: PASS` with domain `galaxynet.cc` and `DMARC: PASS`.
+4. Send a mail to `cservice@galaxynet.cc`: it lands in the forwarding inbox.
+
+**When it fails**
+
+| Symptom | Cause |
+|---|---|
+| No mail, and Resend's Emails page shows nothing | The login fails: `SMTP_USER` must be `resend`, `SMTP_PASSWORD` a current API key with sending access |
+| Resend lists the mail as failed: domain not verified | `MAIL_FROM` is not on the verified domain, or the domain's records are not verified yet |
+| Mail lands in spam, `DKIM: FAIL` or `none` | The DKIM record is missing or not yet visible: check Resend's Domains page |
+| Mail stops for the rest of the day | The free plan's 100 a day is used up; it starts again the next day |
+| Nothing reaches `cservice@` | The forward is missing, or the domain's MX records were replaced |
+
+**Other relays.** Any SMTP relay works with the same `SMTP_*` settings: `./scripts/mail.sh setup brevo`, `smtp2go`
+or `custom --host <host> --user <login>` asks for the rest. Two common free ones ask more of you when signing up:
+
+| Relay | Free plan | Before you can send |
+|---|---|---|
+| Brevo (`smtp-relay.brevo.com`) | 300 a day | An SMS code to create SMTP keys, and every sending machine's IP address authorised in Brevo |
+| SMTP2GO (`mail.smtp2go.com`) | 1,000 a month, 200 a day | An SMS code at sign-up, and an address at your own domain (no Gmail or Yahoo) |
+
 ### Settings
 
 The `.env` of the ideal setup. Every machine gets the **same** `.env`; each one only runs its own part.
