@@ -122,6 +122,9 @@ ENVF='["${GALAXYNET_ENV:-./.env}", ./secrets/galaxynet.env, { path: ./.env.local
 	echo "# Do not edit: change .env (or the options) and run scripts/compose-servers.sh again."
 	echo "services:"
 	li=0; hi=0
+	# one server builds the image and the others use it: two builds of the same
+	# image at once fail ("failed to execute bake")
+	build="    build: ./unrealircd"
 	for id in $here; do
 		role=$(topo_role "$id")
 		ports=$(yaml_list "$(ports_of "$id" "$li" "$hi")")
@@ -129,7 +132,7 @@ ENVF='["${GALAXYNET_ENV:-./.env}", ./secrets/galaxynet.env, { path: ./.env.local
 		cat <<EOF
   $id:                         # $role: $(topo_name "$id")
     image: galaxynet/unrealircd
-    build: ./unrealircd
+$build
     restart: unless-stopped
     hostname: $id
     env_file: $ENVF
@@ -146,6 +149,7 @@ EOF
       - $id-data:/opt/unrealircd/data
     ports: $ports
 EOF
+		build="    pull_policy: never            # the image is built by the first server here"
 	done
 	for s in services services2; do
 		if runs "$s"; then
