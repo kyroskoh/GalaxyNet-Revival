@@ -545,6 +545,8 @@ The rest of `OS SERVER` (deny and allow lists) is in the [oper guide](OPERS.md).
 ## Where this differs from the original
 
 * The original code is gone, so behaviour is rebuilt from the command reference, not from the real Pulsar source.
+* GalaxyNet ran a modified Undernet **ircu**; the revival runs UnrealIRCd 6, because Anope 2.0 cannot link to ircu
+  (P10). The [roadmap](ROADMAP.md#ircd-compatibility) tracks which other IRCds could work.
 * `UNBAN <#chan> <nick>` removes bans matching that user. To remove a mask, use `CLEARBANS`.
 * `SET … ALLOWCHANSPAM` is not implemented.
 * `RESET` resets the channel's level table only.
