@@ -86,6 +86,8 @@ export const net = {
   supporters: 6,
   plainPort: 6667,
   tlsPort: 6697,
+  /** a certificate clients trust by themselves (Let's Encrypt or another public CA) */
+  certTrusted: /^(acme|external)$/i.test(env("CERT_MODE")),
   leaves: ids("LEAVES", "sg1,sg2").map((id) => server(id, "leaf")),
   hubs: ids("HUBS", "hub").map((id) => server(id, "hub")),
 };

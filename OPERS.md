@@ -30,7 +30,7 @@ Example with two hubs. The default network has one hub (`hub`) and two leaves (`
 * A **network admin already has every hub admin right**, so "hub admin and network admin" is simply `netadmin`.
 * Hub and network admins can also use `Q SPAM`, so Spam-Com is only needed for people with no other role.
 * Every oper can send **`/WALLOPS message`**, and every oper gets `+w`, so all opers see it.
-* UnrealIRCd accepts `/oper` **only over SSL** (port 6697/6698). In mIRC: `/server -e host 6697`.
+* UnrealIRCd accepts `/oper` **only over SSL** (port 6697/6698). In mIRC: `/server host +6697`.
 * The hubs take **no clients**: everyone, opers included, connects to `irc.<domain>` or a leaf by name.
 
 ## Granting oper roles

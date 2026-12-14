@@ -99,6 +99,10 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `SERVICES_LEASE_TTL` to 20 seconds, or 30 with a cluster.
 
 ### Changed
+- **Website: connecting with SSL.** The home page, the servers page and the Connect lesson give port `+6697` (the
+  `+` turns SSL on in mIRC), with the line for mIRC, HexChat, irssi and WeeChat, how to keep it in mIRC,
+  and how to check SSL with `/whois`. With self-signed or network-CA certificates (`CERT_MODE`), the home page says
+  what the certificate warning means. `docs/USERS.md`, the README and OPERS.md use `+6697` too.
 - **The network is now Toronto and Salt Lake City** (`.env`): hubs `hub-na` (core) and `hub-na2`, leaves `toronto`
   and `utah`, services and PostgreSQL in Toronto, services2 in Salt Lake City. The one-machine example (hub, sg1,
   sg2) lives in `.env.example`, which the tests use (`test/env.sh`).

@@ -187,7 +187,7 @@ issue certificates for your domain.
 
 ### Connect with mIRC
 
-`/server irc.galaxynet.cc 6667`, or port `6697` with SSL ticked. On the Docker host itself, port `6667` is leaf 1
+`/server irc.galaxynet.cc +6697` (the `+` turns SSL on), or `6667` without SSL. On the Docker host itself, port `6667` is leaf 1
 and `6668` is leaf 2. The hub cannot be connected to.
 
 For `irc.<domain>` to spread users over the leaves, give it one DNS A record per leaf (round-robin), plus a name for

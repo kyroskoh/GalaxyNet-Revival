@@ -21,7 +21,7 @@ const pad = (n: number) => `.${String(n).padStart(2, "0")}`;
           <li>
             <span class="num">{pad(i + 1)}</span>
             <span class="name name--title">{s.name}</span>
-            <span class="line"><a class="link" href={`ircs://${s.name}:${net.tlsPort}`}>SSL {net.tlsPort}</a> <a class="link" href={`irc://${s.name}:${net.plainPort}`}>Plain {net.plainPort}</a></span>
+            <span class="line"><a class="link" href={`ircs://${s.name}:${net.tlsPort}`}>SSL +{net.tlsPort}</a> <a class="link" href={`irc://${s.name}:${net.plainPort}`}>Plain {net.plainPort}</a></span>
           </li>
         ))}
       </ol>
