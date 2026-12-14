@@ -206,7 +206,7 @@ def oper_login():
     check("oper: /oper admin", oper.wait(r" 381 ", 5) is not None)
     oper.send(f"USERIP {oper.nick}")
     ip = (oper.wait(r" 340 ", 5) or "").rsplit("@", 1)[-1].strip()
-    ask(oper, "OS", f"EXCEPTION ADD +1h {ip} 50 smoke test", r"added|already|set to")
+    ask(oper, "OS", f"EXCEPTION ADD +1h {ip} 50 smoke test", r"added|already|set to|updated")
     return oper
 
 

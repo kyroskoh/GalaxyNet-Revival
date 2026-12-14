@@ -42,6 +42,10 @@ put that line in *Perform* so it runs on every connect.
 | Change your password | `/msg NS PASS <old> <new>` (the old one is checked first) |
 | Someone is using your nick | `/msg NS REMOVE YourNick <password>` |
 | Your own record / someone else's | `/msg NS WHOAMI` &nbsp; `/msg NS WHOIS <nick>` |
+| Lost your password | `/msg NS LOSTPASS YourNick`: a code goes to your registered address; then `/msg NS LOSTPASS YourNick <code>` gives a new password |
+| Move to a new e-mail address | `/msg NS EMAIL new@yourisp.com.sg`, then `/msg NS EMAIL CONFIRM <code>` from the mail (no free mail) |
+| Change your nick, keeping your channel access | logged in: `/nick NewNick`, then `/msg NS CHANGENICK` (the old nick is released) |
+| Run a bot | register the bot's nick with your own address, then `/msg NS BOTFLAG APPLY <bot> <what it does>`; one bot per person (the website's Bot flags page) |
 | Drop your registration | `/msg NS UNREGISTER` |
 | Help | `/msg NS HELP` |
 

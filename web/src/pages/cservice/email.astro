@@ -2,13 +2,13 @@
 import Service from "./_Service.astro";
 import { net } from "../../lib/network";
 const steps = [
-  { title: "Mail from the old address", line: `To ${net.cserviceEmail}, with your nick and the new address.` },
-  { title: "Confirm from the new one", line: "Reply to Cservice’s mail from the new address." },
-  { title: "Done", line: "NS mails you at the new address from now on." },
+  { title: "Give the new address", line: "Logged in. A code goes to the new address.", code: "/msg NS EMAIL <new address>" },
+  { title: "Confirm it", line: "Within a day, from the mail.", code: "/msg NS EMAIL CONFIRM <code>" },
+  { title: "Done", line: "Your old address is told about the change." },
 ];
 const rules = [
   { name: "No free mail", line: "Use an ISP, school or work address, as when you registered." },
-  { name: "Old address gone?", line: "Ask in the help channel; staff decide case by case." },
+  { name: "Not you?", line: `If your old address hears of a change you did not make, ask in ${net.helpChannel} at once.` },
 ];
 ---
 <Service path="/cservice/email/" lead="Your nick follows you to a new address." steps={steps} rules={rules} />

@@ -171,12 +171,19 @@ struct GalaxyExt
 	SerializableExtensibleItem<int> notelvl;            /* ChannelInfo: CHANNOTELVL before NOCHANNOTES ON */
 	SerializableExtensibleItem<Anope::string> permapp;  /* NickCore: pending NS PERM application "nick time reason" */
 	SerializableExtensibleItem<Anope::string> permnote; /* NickAlias: why / by whom it never expires */
+	SerializableExtensibleItem<Anope::string> novarej;  /* NickCore: last rejected NOVA application "#chan time reason" */
+	SerializableExtensibleItem<Anope::string> lostpass; /* NickCore: LOSTPASS code "code time" */
+	SerializableExtensibleItem<Anope::string> emailchg; /* NickCore: EMAIL change waiting for its code "address code time" */
+	SerializableExtensibleItem<Anope::string> botapp;   /* NickCore (owner): pending BOTFLAG application "bot time purpose" */
+	SerializableExtensibleItem<Anope::string> botflag;  /* NickCore (bot): "owner time approver" */
 
 	GalaxyExt(Module *m)
 		: aop(m, "GALAXY_AOP"), avoice(m, "GALAXY_AVOICE"),
 		  novaapp(m, "GALAXY_NOVA_APP"), nochansup(m, "GALAXY_NOCHANSUP"),
 		  noop(m, "GALAXY_NOOP"), loosemode(m, "GALAXY_LOOSEMODE"), defmode(m, "GALAXY_DEFMODE"),
-		  notelvl(m, "GALAXY_NOTELVL"), permapp(m, "GALAXY_PERM_APP"), permnote(m, "GALAXY_PERM_NOTE") { }
+		  notelvl(m, "GALAXY_NOTELVL"), permapp(m, "GALAXY_PERM_APP"), permnote(m, "GALAXY_PERM_NOTE"),
+		  novarej(m, "GALAXY_NOVA_REJECTED"), lostpass(m, "GALAXY_LOSTPASS"), emailchg(m, "GALAXY_EMAIL_CHANGE"),
+		  botapp(m, "GALAXY_BOT_APP"), botflag(m, "GALAXY_BOT_FLAG") { }
 };
 
 static GalaxyExt *ext = NULL;
@@ -834,6 +841,18 @@ class CommandGalaxyChanSup : public Command
 /* NOVA - channel registration by application with 6 supporters       */
 /* ------------------------------------------------------------------ */
 
+static time_t ToTime(const Anope::string &v)
+{
+	try { return convertTo<time_t>(v); }
+	catch (const ConvertException &) { return 0; }
+}
+
+/* how long a rejected channel waits before it may be applied for again */
+static time_t ReapplyWait(Module *m)
+{
+	return Config->GetModule(m)->Get<time_t>("nova_reapply_wait", "14d");
+}
+
 class CommandGalaxyNova : public Command
 {
 	static void Notify(const Anope::string &account, const Anope::string &from, const Anope::string &msg)
@@ -871,6 +890,24 @@ class CommandGalaxyNova : public Command
 		{
 			source.Reply(_("Channel \002%s\002 is already registered."), chan.c_str());
 			return;
+		}
+		/* GalaxyNet: a rejected channel may be applied for again after 14 days (nova_reapply_wait) */
+		for (nickcore_map::const_iterator it = NickCoreList->begin(); it != NickCoreList->end(); ++it)
+		{
+			Anope::string *rej = ext->novarej.Get(it->second);
+			if (!rej)
+				continue;
+			Anope::string rchan, rtime, reason;
+			spacesepstream ss(*rej);
+			ss.GetToken(rchan); ss.GetToken(rtime); reason = ss.GetRemaining();
+			time_t when = ToTime(rtime), until = when + ReapplyWait(this->owner);
+			if (rchan.equals_ci(chan) && until > Anope::CurTime)
+			{
+				source.Reply(_("The application for \002%s\002 was rejected on %s: %s"), rchan.c_str(),
+					Anope::strftime(when, source.nc, true).c_str(), reason.c_str());
+				source.Reply(_("It may be applied for again from %s."), Anope::strftime(until, source.nc, true).c_str());
+				return;
+			}
 		}
 		if (ext->novaapp.HasExt(source.nc))
 		{
@@ -973,7 +1010,18 @@ class CommandGalaxyNova : public Command
 		else if (sub.equals_ci("STATUS") || sub.equals_ci("CANCEL"))
 		{
 			Anope::string *app = ext->novaapp.Get(source.nc);
-			if (!app)
+			Anope::string *rej = ext->novaapp.HasExt(source.nc) ? NULL : ext->novarej.Get(source.nc);
+			if (!app && rej)
+			{
+				Anope::string rchan, rtime, reason;
+				spacesepstream ss(*rej);
+				ss.GetToken(rchan); ss.GetToken(rtime); reason = ss.GetRemaining();
+				time_t until = ToTime(rtime) + ReapplyWait(this->owner);
+				source.Reply(_("Your application for \002%s\002 was rejected: %s"), rchan.c_str(), reason.c_str());
+				if (until > Anope::CurTime)
+					source.Reply(_("You may apply for it again from %s."), Anope::strftime(until, source.nc, true).c_str());
+			}
+			else if (!app)
 				source.Reply(_("You have no pending application."));
 			else if (sub.equals_ci("CANCEL"))
 			{
@@ -1022,7 +1070,9 @@ class CommandGalaxyNova : public Command
 				Anope::string reason = params.size() > 2 ? params[2] : "no reason given";
 				for (unsigned i = 3; i < params.size(); ++i)
 					reason += " " + params[i];
-				Notify(nc->display, source.service->nick, "Your application for " + params[1] + " was rejected: " + reason);
+				ext->novarej.Set(nc, params[1] + " " + stringify(Anope::CurTime) + " " + reason);
+				Notify(nc->display, source.service->nick, "Your application for " + params[1] + " was rejected: " + reason +
+					". You may apply again from " + Anope::strftime(Anope::CurTime + ReapplyWait(this->owner), nc) + ".");
 				Log(LOG_ADMIN, source, this) << "REJECT " << params[1] << " (" << reason << ")";
 				source.Reply(_("Application for \002%s\002 rejected."), params[1].c_str());
 				return;
@@ -1684,6 +1734,494 @@ class CommandGalaxyPerm : public Command
 /* Module                                                             */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* Cservice by services (phase 8a): LOSTPASS, EMAIL, CHANGENICK,      */
+/* BOTFLAG. Mail texts: galaxynet.conf lostpass_*, newemail_*,        */
+/* oldemail_* (%p is the code).                                       */
+/* ------------------------------------------------------------------ */
+
+/* sends a template to an address that is not (yet) the account's own */
+static bool SendTemplateTo(Module *me, const Anope::string &which, NickCore *nc, const Anope::string &address, const Anope::string &code)
+{
+	Anope::string old = nc->email;
+	nc->email = address;
+	bool ok = SendTemplate(me, which, nc, code);
+	nc->email = old;
+	return ok;
+}
+
+static bool FreeMail(Module *me, const Anope::string &email)
+{
+	size_t at = email.find('@');
+	return at != Anope::string::npos && InWordList(Config->GetModule(me)->Get<const Anope::string>("blocked_email_domains"), email.substr(at + 1));
+}
+
+/* NS LOSTPASS <nick>            mails a code to the nick's registered address
+ * NS LOSTPASS <nick> <code>     the code gives a new password */
+class CommandGalaxyLostPass : public Command
+{
+ public:
+	CommandGalaxyLostPass(Module *c) : Command(c, "galaxynet/lostpass", 1, 2)
+	{
+		this->SetDesc(_("Get a new password by mail"));
+		this->SetSyntax(_("\037nick\037 [\037code\037]"));
+		this->AllowUnregistered(true);
+		this->RequireUser(true);
+	}
+
+	void Execute(CommandSource &source, const std::vector<Anope::string> &params) anope_override
+	{
+		Configuration::Block *conf = Config->GetModule(this->owner);
+		NickAlias *na = NickAlias::Find(params[0]);
+		if (!na)
+		{
+			source.Reply(NICK_X_NOT_REGISTERED, params[0].c_str());
+			return;
+		}
+		NickCore *nc = na->nc;
+		if (!Config->GetBlock("mail")->Get<bool>("usemail"))
+		{
+			source.Reply(_("Services cannot send mail on this network: ask in the help channel."));
+			return;
+		}
+		time_t valid = conf->Get<time_t>("lostpass_valid", "1h");
+
+		if (params.size() == 1)
+		{
+			Anope::string *old = ext->lostpass.Get(nc);
+			if (old)
+			{
+				Anope::string code, t;
+				spacesepstream ss(*old);
+				ss.GetToken(code); ss.GetToken(t);
+				if (ToTime(t) + conf->Get<time_t>("lostpass_every", "10m") > Anope::CurTime)
+				{
+					source.Reply(_("A code was sent for \002%s\002 a short while ago. Check that mailbox, or try again later."), na->nick.c_str());
+					return;
+				}
+			}
+			Anope::string code = Anope::Random(conf->Get<unsigned>("password_length", "8"));
+			ext->lostpass.Set(nc, code + " " + stringify(Anope::CurTime));
+			if (!SendTemplate(this->owner, "lostpass", nc, code))
+			{
+				ext->lostpass.Unset(nc);
+				source.Reply(_("The mail could not be sent: ask in the help channel."));
+				return;
+			}
+			Log(LOG_COMMAND, source, this) << "for " << nc->display << " (code mailed)";
+			/* the address is not shown: anyone may ask */
+			source.Reply(_("A code has been sent to the address registered for \002%s\002. Then: /msg %s LOSTPASS %s \037code\037"),
+				na->nick.c_str(), source.service->nick.c_str(), na->nick.c_str());
+			return;
+		}
+
+		Anope::string *pending = ext->lostpass.Get(nc);
+		Anope::string code, t;
+		if (pending)
+		{
+			spacesepstream ss(*pending);
+			ss.GetToken(code); ss.GetToken(t);
+		}
+		if (!pending || ToTime(t) + valid < Anope::CurTime || !code.equals_cs(params[1]))
+		{
+			if (source.GetUser())
+				source.GetUser()->BadPassword();
+			source.Reply(_("That code is wrong or too old. Ask for a new one: /msg %s LOSTPASS %s"), source.service->nick.c_str(), na->nick.c_str());
+			return;
+		}
+		ext->lostpass.Unset(nc);
+		Anope::string pass = Anope::Random(conf->Get<unsigned>("password_length", "8"));
+		Anope::Encrypt(pass, nc->pass);
+		Log(LOG_COMMAND, source, this) << "and set a new password for " << nc->display;
+		source.Reply(_("Your new password is \002%s\002 - authenticate with: /msg %s@%s AUTH %s %s"),
+			pass.c_str(), Config->GetClient("NickServ") ? Config->GetClient("NickServ")->nick.c_str() : "NS",
+			Me->GetName().c_str(), na->nick.c_str(), pass.c_str());
+		source.Reply(_("Change it with: /msg NS PASS %s \037new password\037"), pass.c_str());
+	}
+
+	bool OnHelp(CommandSource &source, const Anope::string &) anope_override
+	{
+		this->SendSyntax(source);
+		source.Reply(" ");
+		source.Reply(_("Lost your password? LOSTPASS sends a code to the address\n"
+			"your nick is registered with. Send the code back with LOSTPASS\n"
+			"and you get a new password. The code works for an hour."));
+		return true;
+	}
+};
+
+/* NS EMAIL <address>            mails a code to the new address (no free mail)
+ * NS EMAIL CONFIRM <code>       the new address takes over; the old one is told */
+class CommandGalaxyEmail : public Command
+{
+ public:
+	CommandGalaxyEmail(Module *c) : Command(c, "galaxynet/email", 1, 2)
+	{
+		this->SetDesc(_("Change your e-mail address"));
+		this->SetSyntax(_("\037new address\037"));
+		this->SetSyntax(_("CONFIRM \037code\037"));
+	}
+
+	void Execute(CommandSource &source, const std::vector<Anope::string> &params) anope_override
+	{
+		NickCore *nc = source.nc;
+		Configuration::Block *conf = Config->GetModule(this->owner);
+		if (params[0].equals_ci("CONFIRM"))
+		{
+			Anope::string *pending = ext->emailchg.Get(nc);
+			Anope::string address, code, t;
+			if (pending)
+			{
+				spacesepstream ss(*pending);
+				ss.GetToken(address); ss.GetToken(code); ss.GetToken(t);
+			}
+			if (!pending || params.size() < 2 || !code.equals_cs(params[1]) || ToTime(t) + conf->Get<time_t>("emailchange_valid", "1d") < Anope::CurTime)
+			{
+				source.Reply(_("That code is wrong or too old. Start again: /msg %s EMAIL \037new address\037"), source.service->nick.c_str());
+				return;
+			}
+			ext->emailchg.Unset(nc);
+			Anope::string old = nc->email;
+			nc->email = address;
+			/* the old address hears about it, in case it was not its owner */
+			if (!old.empty())
+				SendTemplateTo(this->owner, "oldemail", nc, old, address);
+			Log(LOG_COMMAND, source, this) << "and changed the address of " << nc->display << " from " << old << " to " << address;
+			source.Reply(_("Your e-mail address is now \002%s\002."), address.c_str());
+			return;
+		}
+
+		const Anope::string &address = params[0];
+		if (!Mail::Validate(address))
+		{
+			source.Reply(MAIL_X_INVALID, address.c_str());
+			return;
+		}
+		if (FreeMail(this->owner, address))
+		{
+			source.Reply(_("Sorry, \002%s\002 is a free e-mail provider. Only ISP, school or company e-mail addresses are accepted."),
+				address.substr(address.find('@') + 1).c_str());
+			return;
+		}
+		if (address.equals_ci(nc->email))
+		{
+			source.Reply(_("That is already your address."));
+			return;
+		}
+		if (!Config->GetBlock("mail")->Get<bool>("usemail"))
+		{
+			source.Reply(_("Services cannot send mail on this network, so the new address cannot be confirmed: ask in the help channel."));
+			return;
+		}
+		Anope::string code = Anope::Random(conf->Get<unsigned>("password_length", "8"));
+		ext->emailchg.Set(nc, address + " " + code + " " + stringify(Anope::CurTime));
+		if (!SendTemplateTo(this->owner, "newemail", nc, address, code))
+		{
+			ext->emailchg.Unset(nc);
+			source.Reply(_("The mail could not be sent: check the address."));
+			return;
+		}
+		Log(LOG_COMMAND, source, this) << "to change the address of " << nc->display << " to " << address << " (code mailed)";
+		source.Reply(_("A code has been sent to \002%s\002. Then: /msg %s EMAIL CONFIRM \037code\037"), address.c_str(), source.service->nick.c_str());
+	}
+
+	bool OnHelp(CommandSource &source, const Anope::string &) anope_override
+	{
+		this->SendSyntax(source);
+		source.Reply(" ");
+		source.Reply(_("Moves your nick to a new e-mail address. A code goes to the\n"
+			"new address; send it back with EMAIL CONFIRM. Your old address\n"
+			"is told about the change. Free mail is not accepted."));
+		return true;
+	}
+};
+
+/* NS CHANGENICK                 from a new, unregistered nick: the account
+ *                               (and every channel access) moves to it, and
+ *                               the old nick is released */
+class CommandGalaxyChangeNick : public Command
+{
+ public:
+	CommandGalaxyChangeNick(Module *c) : Command(c, "galaxynet/changenick", 0, 0)
+	{
+		this->SetDesc(_("Move your registration to the nick you are using"));
+		this->RequireUser(true);
+	}
+
+	void Execute(CommandSource &source, const std::vector<Anope::string> &) anope_override
+	{
+		User *u = source.GetUser();
+		NickCore *nc = source.nc;
+		const Anope::string oldnick = nc->display, newnick = u->nick;
+		if (newnick.equals_ci(oldnick))
+		{
+			source.Reply(_("Change your nick first (/nick \037new nick\037), then use CHANGENICK."));
+			return;
+		}
+		if (NickAlias::Find(newnick))
+		{
+			source.Reply(_("\002%s\002 is already registered."), newnick.c_str());
+			return;
+		}
+		if (IRCD->IsNickValid(newnick) == false || BotInfo::Find(newnick, true))
+		{
+			source.Reply(NICK_CANNOT_BE_REGISTERED, newnick.c_str());
+			return;
+		}
+		NickAlias *oldna = NickAlias::Find(oldnick);
+		NickAlias *na = new NickAlias(newnick, nc);
+		na->time_registered = oldna ? oldna->time_registered : Anope::CurTime;
+		na->last_seen = Anope::CurTime;
+		na->last_usermask = u->GetIdent() + "@" + u->GetDisplayedHost();
+		na->last_realname = u->realname;
+		nc->SetDisplay(na);
+
+		/* AOP / AVOICE lists hold the account's name */
+		for (registered_channel_map::const_iterator it = RegisteredChannelList->begin(); it != RegisteredChannelList->end(); ++it)
+		{
+			Anope::string *lists[2] = { ext->aop.Get(it->second), ext->avoice.Get(it->second) };
+			for (int i = 0; i < 2; ++i)
+				if (lists[i] && InWordList(*lists[i], oldnick))
+				{
+					Anope::string out, w;
+					for (spacesepstream ss(*lists[i]); ss.GetToken(w);)
+						out += (out.empty() ? "" : " ") + (w.equals_ci(oldnick) ? newnick : w);
+					*lists[i] = out;
+					it->second->QueueUpdate();
+				}
+		}
+		if (oldna)
+			delete oldna;   /* the old nick is free again */
+		u->Login(nc);
+		Log(LOG_COMMAND, source, this) << "to move account " << oldnick << " to " << newnick;
+		source.Reply(_("Your registration is now \002%s\002, with all your channel access. \002%s\002 is free again."),
+			newnick.c_str(), oldnick.c_str());
+	}
+
+	bool OnHelp(CommandSource &source, const Anope::string &) anope_override
+	{
+		this->SendSyntax(source);
+		source.Reply(" ");
+		source.Reply(_("Keeps your channel access under a new nick. While logged in,\n"
+			"change to the new nick (it must not be registered), then use\n"
+			"CHANGENICK. Your password, address and every channel access\n"
+			"move to the new nick, and the old one is released."));
+		return true;
+	}
+};
+
+/* NS BOTFLAG APPLY <bot> <purpose> | STATUS | CANCEL
+ * staff (Cservice: nova/admin): LIST | APPROVE <bot> [note] | REJECT <bot> <reason> | DEL <bot> [reason]
+ * An approved bot shows [BOT] in NS INFO and gets the bot mode (+B) when it logs in. */
+class CommandGalaxyBotFlag : public Command
+{
+	static Anope::string Rest(const std::vector<Anope::string> &params, unsigned from)
+	{
+		Anope::string out;
+		for (unsigned i = from; i < params.size(); ++i)
+			out += (out.empty() ? "" : " ") + params[i];
+		return out;
+	}
+
+ public:
+	CommandGalaxyBotFlag(Module *c) : Command(c, "galaxynet/botflag", 1, 20)
+	{
+		this->SetDesc(_("Apply for a bot flag"));
+		this->SetSyntax(_("APPLY \037bot nick\037 \037what it does\037"));
+		this->SetSyntax(_("STATUS | CANCEL"));
+		this->SetSyntax(_("LIST | APPROVE \037bot\037 [\037note\037] | REJECT \037bot\037 \037reason\037 | DEL \037bot\037 [\037reason\037]  (Cservice)"));
+	}
+
+	void Execute(CommandSource &source, const std::vector<Anope::string> &params) anope_override
+	{
+		const Anope::string sub = params[0].upper();
+		bool staff = source.HasPriv("nova/admin");
+		NickCore *me = source.nc;
+
+		if (sub == "APPLY")
+		{
+			if (params.size() < 3)
+			{
+				this->OnSyntaxError(source, "APPLY");
+				return;
+			}
+			NickAlias *bot = NickAlias::Find(params[1]);
+			if (!bot)
+			{
+				source.Reply(_("Register the bot's nick first, with your own address: \002%s\002 is not registered."), params[1].c_str());
+				return;
+			}
+			if (bot->nc == me)
+			{
+				source.Reply(_("The bot needs its own registered nick, not one of yours."));
+				return;
+			}
+			if (!bot->nc->email.equals_ci(me->email))
+			{
+				source.Reply(_("Register \002%s\002 with your own address (%s) so it is yours."), bot->nick.c_str(), me->email.c_str());
+				return;
+			}
+			if (ext->botflag.HasExt(bot->nc))
+			{
+				source.Reply(_("\002%s\002 already has a bot flag."), bot->nick.c_str());
+				return;
+			}
+			for (nickcore_map::const_iterator it = NickCoreList->begin(); it != NickCoreList->end(); ++it)
+			{
+				Anope::string *f = ext->botflag.Get(it->second);
+				Anope::string keeper;
+				if (f && spacesepstream(*f).GetToken(keeper) && keeper.equals_ci(me->display))
+				{
+					source.Reply(_("You already have a bot (\002%s\002): one bot per person."), it->second->display.c_str());
+					return;
+				}
+			}
+			if (ext->botapp.HasExt(me))
+			{
+				source.Reply(_("You already have an application pending. CANCEL it first."));
+				return;
+			}
+			ext->botapp.Set(me, bot->nc->display + " " + stringify(Anope::CurTime) + " " + Rest(params, 2));
+			Log(LOG_COMMAND, source, this) << "APPLY for " << bot->nc->display;
+			source.Reply(_("Your application for a bot flag on \002%s\002 has been sent to Cservice."), bot->nc->display.c_str());
+		}
+		else if (sub == "STATUS" || sub == "CANCEL")
+		{
+			Anope::string *app = ext->botapp.Get(me);
+			if (sub == "CANCEL")
+			{
+				if (!app)
+					source.Reply(_("You have no pending application."));
+				else
+				{
+					ext->botapp.Unset(me);
+					source.Reply(_("Your application has been withdrawn."));
+				}
+				return;
+			}
+			if (app)
+			{
+				Anope::string bot;
+				spacesepstream(*app).GetToken(bot);
+				source.Reply(_("Your application for \002%s\002 is pending review."), bot.c_str());
+			}
+			for (nickcore_map::const_iterator it = NickCoreList->begin(); it != NickCoreList->end(); ++it)
+			{
+				Anope::string *f = ext->botflag.Get(it->second);
+				Anope::string keeper;
+				if (f && spacesepstream(*f).GetToken(keeper) && keeper.equals_ci(me->display))
+					source.Reply(_("\002%s\002 is your bot, flagged."), it->second->display.c_str());
+			}
+			if (!app)
+				source.Reply(_("No application pending."));
+		}
+		else if (sub == "LIST" && staff)
+		{
+			unsigned n = 0, b = 0;
+			for (nickcore_map::const_iterator it = NickCoreList->begin(); it != NickCoreList->end(); ++it)
+			{
+				Anope::string *app = ext->botapp.Get(it->second);
+				if (app)
+				{
+					Anope::string bot, t, purpose;
+					spacesepstream ss(*app);
+					ss.GetToken(bot); ss.GetToken(t); purpose = ss.GetRemaining();
+					source.Reply(_(" %2u. %-15s for %-15s on %s: %s"), ++n, bot.c_str(), it->second->display.c_str(),
+						Anope::strftime(ToTime(t), source.nc, true).c_str(), purpose.c_str());
+				}
+			}
+			for (nickcore_map::const_iterator it = NickCoreList->begin(); it != NickCoreList->end(); ++it)
+			{
+				Anope::string *f = ext->botflag.Get(it->second);
+				if (f)
+				{
+					Anope::string keeper, t, by;
+					spacesepstream ss(*f);
+					ss.GetToken(keeper); ss.GetToken(t); ss.GetToken(by);
+					source.Reply(_("     %-15s [BOT] of %s, approved by %s"), it->second->display.c_str(), keeper.c_str(), by.c_str());
+					++b;
+				}
+			}
+			source.Reply(_("End of list - %u application(s), %u flagged bot(s)."), n, b);
+		}
+		else if ((sub == "APPROVE" || sub == "REJECT" || sub == "DEL") && staff && params.size() > 1)
+		{
+			NickAlias *bot = NickAlias::Find(params[1]);
+			if (!bot)
+			{
+				source.Reply(NICK_X_NOT_REGISTERED, params[1].c_str());
+				return;
+			}
+			if (sub == "DEL")
+			{
+				Anope::string *f = ext->botflag.Get(bot->nc);
+				if (!f)
+				{
+					source.Reply(_("\002%s\002 has no bot flag."), bot->nick.c_str());
+					return;
+				}
+				Anope::string keeper;
+				spacesepstream(*f).GetToken(keeper);
+				ext->botflag.Unset(bot->nc);
+				for (std::list<User *>::const_iterator it = bot->nc->users.begin(); it != bot->nc->users.end(); ++it)
+					(*it)->RemoveMode(source.service, "BOT");
+				NickCore *onc = NickCore::Find(keeper);
+				Anope::string why = Rest(params, 2);
+				if (onc)
+					TellAccount(onc, source.service->nick, "The bot flag of " + bot->nc->display + " was removed" + (why.empty() ? "." : ": " + why));
+				Log(LOG_ADMIN, source, this) << "DEL " << bot->nc->display << (why.empty() ? "" : " (" + why + ")");
+				source.Reply(_("Bot flag removed from \002%s\002."), bot->nc->display.c_str());
+				return;
+			}
+			NickCore *keeper = NULL;
+			for (nickcore_map::const_iterator it = NickCoreList->begin(); it != NickCoreList->end() && !keeper; ++it)
+			{
+				Anope::string *app = ext->botapp.Get(it->second), b;
+				if (app && spacesepstream(*app).GetToken(b) && b.equals_ci(bot->nc->display))
+					keeper = it->second;
+			}
+			if (!keeper)
+			{
+				source.Reply(_("No pending application for \002%s\002."), bot->nick.c_str());
+				return;
+			}
+			ext->botapp.Unset(keeper);
+			Anope::string note = Rest(params, 2);
+			if (sub == "REJECT")
+			{
+				if (note.empty())
+				{
+					source.Reply(_("Give a reason: REJECT \037bot\037 \037reason\037"));
+					ext->botapp.Set(keeper, bot->nc->display + " " + stringify(Anope::CurTime));
+					return;
+				}
+				TellAccount(keeper, source.service->nick, "Your bot flag application for " + bot->nc->display + " was not accepted: " + note);
+				Log(LOG_ADMIN, source, this) << "REJECT " << bot->nc->display << " (" << note << ")";
+				source.Reply(_("Application for \002%s\002 rejected."), bot->nc->display.c_str());
+				return;
+			}
+			ext->botflag.Set(bot->nc, keeper->display + " " + stringify(Anope::CurTime) + " " + source.GetNick());
+			for (std::list<User *>::const_iterator it = bot->nc->users.begin(); it != bot->nc->users.end(); ++it)
+				(*it)->SetMode(source.service, "BOT");
+			TellAccount(keeper, source.service->nick, "Your bot " + bot->nc->display + " has its bot flag" + (note.empty() ? "." : ": " + note));
+			Log(LOG_ADMIN, source, this) << "APPROVE " << bot->nc->display << " for " << keeper->display;
+			source.Reply(_("\002%s\002 is now a flagged bot of \002%s\002."), bot->nc->display.c_str(), keeper->display.c_str());
+		}
+		else
+			this->OnSyntaxError(source, sub);
+	}
+
+	bool OnHelp(CommandSource &source, const Anope::string &) anope_override
+	{
+		this->SendSyntax(source);
+		source.Reply(" ");
+		source.Reply(_("A bot needs a bot flag. Register the bot's nick with your own\n"
+			"address, then apply, saying what it does. Cservice decides.\n"
+			"One bot per person. A flagged bot shows [BOT] in NS INFO."));
+		return true;
+	}
+};
+
 /* A bot's UID must start with the SID of the server it sits on; User keeps
  * the UID protected, so reach it through a derived class. */
 struct UidAccess : User
@@ -1712,6 +2250,10 @@ class GalaxyNet : public Module
 	CommandGalaxySet cmd_set;
 	CommandGalaxyStatus cmd_status;
 	CommandGalaxyPerm cmd_perm;
+	CommandGalaxyLostPass cmd_lostpass;
+	CommandGalaxyEmail cmd_email;
+	CommandGalaxyChangeNick cmd_changenick;
+	CommandGalaxyBotFlag cmd_botflag;
 
  public:
 	GalaxyNet(const Anope::string &modname, const Anope::string &creator) : Module(modname, creator, THIRD),
@@ -1720,6 +2262,7 @@ class GalaxyNet : public Module
 		cmd_aop(this, false), cmd_avoice(this, true), cmd_deopnu(this), cmd_cycle(this), cmd_clear(this, "all"), cmd_clearbans(this, "bans"),
 		cmd_clearops(this, "ops"), cmd_clearvoice(this, "voices"), cmd_clearmodes(this, "modes"),
 		cmd_chansup(this), cmd_pass(this), cmd_nova(this), cmd_channotelvl(this), cmd_set(this), cmd_status(this), cmd_perm(this),
+		cmd_lostpass(this), cmd_email(this), cmd_changenick(this), cmd_botflag(this),
 		standin_timer(this)
 	{
 		this->SetAuthor("galaxynet-revival");
@@ -1866,6 +2409,24 @@ class GalaxyNet : public Module
 	{
 		if (c->ci && u == c->ci->bi)
 			CheckStandIns();
+	}
+
+	/* the [BOT] marker: NS INFO / WHOAMI, and the bot mode when the bot logs in */
+	void OnNickInfo(CommandSource &source, NickAlias *na, InfoFormatter &info, bool) anope_override
+	{
+		Anope::string *f = ext->botflag.Get(na->nc);
+		if (f)
+		{
+			Anope::string owner;
+			spacesepstream(*f).GetToken(owner);
+			info[_("Bot")] = "[BOT] of " + owner;
+		}
+	}
+
+	void OnNickIdentify(User *u) anope_override
+	{
+		if (u->Account() && ext->botflag.HasExt(u->Account()))
+			u->SetMode(Config->GetClient("NickServ"), "BOT");
 	}
 
 	void OnServerConnect() anope_override

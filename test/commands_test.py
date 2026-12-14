@@ -92,7 +92,7 @@ def staff_login():
     c.drain(2)
     c.send(f"USERIP {c.nick}")
     ip = (c.wait(r" 340 ", 5) or "").rsplit("@", 1)[-1].strip()
-    ask(c, "OS", f"EXCEPTION ADD +1h {ip} 50 commands test", r"added|already|set to")
+    ask(c, "OS", f"EXCEPTION ADD +1h {ip} 50 commands test", r"added|already|set to|updated")
     return c
 
 
@@ -322,7 +322,7 @@ n = m.group(1) if m else "1"
 rec("MS READ", ling, "MS", f"READ {n}", r"Jom makan")
 rec("MS ERASE", ling, "MS", f"ERASE {n}", r"deleted")
 rec("MS NOTE channel", mei, "MS", f"NOTE {chan} Quiz moves to 9pm this Friday", r"sent")
-rec("MS EMAIL", mei, "MS", f"EMAIL mei{RUN}@singnet.com.sg", r"address|e-?mail|set|changed")
+rec("MS EMAIL", mei, "MS", f"EMAIL mei{RUN}@starhub.net.sg", r"code has been sent|cannot send mail")
 rec("MS SET EMAILFWD", mei, "MS", "SET EMAILFWD ON", r"informed|forward|e-?mail")
 rec("MS SET SHOWEMAIL", mei, "MS", "SET SHOWEMAIL ON", r"on|show")
 rec("MS SET SHOWEMAIL off", mei, "MS", "SET SHOWEMAIL OFF", r"off|hid")

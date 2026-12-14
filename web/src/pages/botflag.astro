@@ -4,13 +4,11 @@ import { net } from "../lib/network";
 import SubNav from "../components/SubNav.astro";
 import { cservice } from "../lib/sections";
 
-const fields = ["Bot nick:", "Your own registered nick:", "What the bot does:", "Channels it will sit in, with their owners' OK (yes/no):"];
-const mailto = `mailto:${net.cserviceEmail}?subject=${encodeURIComponent("Bot flag request")}&body=${encodeURIComponent(fields.join("\n"))}`;
 const send = [
-  { title: "The bot’s nick", line: "Registered with NS first." },
-  { title: "Your own nick", line: "The person who answers for it." },
-  { title: "What it does", line: "A sentence or two." },
-  { title: "Where it sits", line: "Channels whose owners agree." },
+  { title: "Register the bot", line: "From the bot’s nick, with your own address.", code: "/msg NS REGISTER <your address>" },
+  { title: "Apply, as yourself", line: "Logged in, say what it does.", code: "/msg NS BOTFLAG APPLY <bot> <what it does>" },
+  { title: "Check on it", line: "Cservice decides; you get a memo.", code: "/msg NS BOTFLAG STATUS" },
+  { title: "Flagged", line: "NS INFO shows [BOT], and it gets the bot mode when it logs in." },
 ];
 const rules = [
   { name: "One bot nick", line: "Per person." },
@@ -24,17 +22,17 @@ const rules = [
       <SubNav items={cservice} current="/botflag/" label="Cservice" />
       <header class="doc-head">
         <h1>Request a bot flag</h1>
-        <p class="lead">Register the bot’s nick, then tell Cservice what it does.</p>
+        <p class="lead">Register the bot’s nick, then apply to Cservice through NS.</p>
         <div class="actions">
-          <a class="btn btn--primary" href={mailto}>Write to Cservice</a>
+          <a class="btn btn--primary" href={`ircs://${net.irc}:${net.tlsPort}`}>Connect and apply</a>
           <a class="btn btn--ghost" href={`ircs://${net.irc}:${net.tlsPort}/${encodeURIComponent(net.helpChannel)}`}>Ask in {net.helpChannel}</a>
         </div>
       </header>
 
       <section class="doc-section" aria-labelledby="send">
-        <h2 id="send">What to send</h2>
+        <h2 id="send">How</h2>
         <ol class="steps-across">
-          {send.map((s) => (<li><h3>{s.title}</h3><p>{s.line}</p></li>))}
+          {send.map((s) => (<li><h3>{s.title}</h3><p>{s.line}</p>{s.code && <code>{s.code}</code>}</li>))}
         </ol>
       </section>
 

@@ -183,6 +183,8 @@ network admins only.
 | Suspend / unsuspend a channel | `/msg Q SET #chan SUSPEND reason` &nbsp; `/msg Q SET #chan UNSUSPEND` |
 | Services operator commands | `/msg OS HELP` (AKILL, SESSION, EXCEPTION, NEWS, JUPE, SERVER, ...) |
 | Announce to everyone | `/msg Global GLOBAL message` |
+| Bot flag applications, and flagged bots | `/msg NS BOTFLAG LIST` |
+| Approve / reject / remove a bot flag | `/msg NS BOTFLAG APPROVE bot [note]` &nbsp; `/msg NS BOTFLAG REJECT bot reason` &nbsp; `/msg NS BOTFLAG DEL bot [reason]` (the owner gets a memo) |
 | Nick applications to never expire | `/msg NS PERM LIST` (pending applications and permanent nicks) |
 | Approve / reject one | `/msg NS PERM APPROVE nick [note]` &nbsp; `/msg NS PERM REJECT nick reason` (the user gets a memo) |
 | Make any nick permanent, or normal again | `/msg NS PERM ADD nick [reason]` &nbsp; `/msg NS PERM DEL nick [reason]` |

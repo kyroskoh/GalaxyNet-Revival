@@ -176,4 +176,4 @@ docker compose --profile test run --rm test     # smoke and edge tests
 | Both services stopped | the database is unreachable: `docker compose logs db` (or `./scripts/db-cluster.sh status`), and check `DB_HOST` and `DB_PASSWORD` |
 | A cluster node does not join | `docker compose logs db2`: the other nodes' addresses (`DB_NODE_<ID>_ADDRESS`) and ports must be reachable from it |
 | Nobody gets mail | `MAIL_MODE` in `secrets/galaxynet.env`; test with the bundled inbox, `./test/mail_test.sh` |
-| A user lost their password | there is no command for it yet: resetting by mail is next on the [ROADMAP](../ROADMAP.md) |
+| A user lost their password | `/msg NS LOSTPASS <nick>` mails a code to the registered address (it needs mail: `MAIL_MODE`); if they lost that mailbox too, staff decide case by case |

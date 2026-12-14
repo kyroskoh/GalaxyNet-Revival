@@ -20,7 +20,8 @@ channel staff approve it.
 5. When staff approve it, NOVA tells you and you get the **registration letter** by e-mail, with the Cservice Quick
    Start Guide. Q joins your channel and you have **level 500** (owner).
 
-If it is rejected, NOVA gives the reason. Fix it and apply again.
+If it is rejected, NOVA gives the reason. Fix it and apply again **after 14 days**: until then nobody may apply for
+that channel. `/msg NOVA STATUS` shows the reason and the date.
 
 ## 2. Access levels
 
