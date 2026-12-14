@@ -28,7 +28,7 @@ from irctest import *  # noqa: E402
 wait_for_services()
 
 shots = []        # what each command looked like
-SERVICES_NICKS = ("NS", "Q", "MS", "NOVA", "NS2", "Q2", "MS2", "NOVA2")
+SERVICES_NICKS = ("NS", "Q", "MS", "NOVA", "OS", "NS2", "Q2", "MS2", "NOVA2")
 
 
 def rec(key, c, svc, text, expect, target=None, secs=1.5):
@@ -341,6 +341,20 @@ rec("Q SPAM", oper, "Q", f"SPAM {chan}", r"WARN.*NOOP")
 rec("Q SPAM LIST", oper, "Q", "SPAM LIST", re.escape(chan))
 rec("Q SPAM LIFT", oper, "Q", f"SPAM {chan} LIFT cleaned up", r"lifted")
 mei.drain(1)
+
+print("== OS TRAINING and OS SERVER TRIAL")
+rec("OS TRAINING ADD", oper, "OS", f"TRAINING ADD wei{RUN} {oper.nick}", r"in training with")
+rec("OS TRAINING NOTE", oper, "OS", f"TRAINING NOTE wei{RUN} answered three NS questions well", r"Noted")
+rec("OS TRAINING RESULT PROBATION", oper, "OS", f"TRAINING RESULT wei{RUN} PROBATION more practice with Q", r"probation until")
+rec("OS TRAINING LIST", oper, "OS", "TRAINING LIST", rf"wei{RUN}.*probation")
+rec("OS TRAINING RESULT", oper, "OS", f"TRAINING RESULT wei{RUN} PASS ready", r"oper.sh add")
+rec("OS TRAINING INFO", oper, "OS", f"TRAINING INFO wei{RUN}", r"passed")
+rec("OS TRAINING DEL", oper, "OS", f"TRAINING DEL wei{RUN}", r"deleted")
+rec("OS SERVER TRIAL", oper, "OS", "SERVER TRIAL +14d sg9.example.net school server", r"on trial until")
+rec("OS SERVER CHECK trial", oper, "OS", "SERVER CHECK sg9.example.net", r"on trial until")
+rec("OS SERVER TRIAL FAIL", oper, "OS", "SERVER TRIAL FAIL sg9.example.net open proxy found", r"deny list")
+oper.msg("OS", "SERVER DEL sg9.example.net")
+oper.drain(1)
 
 # ---------------------------------------------------------------- the end
 print("== Q FORGET and NS UNREGISTER")
