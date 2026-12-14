@@ -28,7 +28,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "Your password is iJ52RrGs - authenticate with: /msg NS@services.galaxynet.org AUTH Mei iJ52RrGs"
+     "text": "Your password is 7uTYqviT - authenticate with: /msg NS@services.galaxynet.org AUTH Mei 7uTYqviT"
     }
    ]
   },
@@ -49,7 +49,7 @@
    "key": "NS AUTH",
    "who": "Mei",
    "to": "NS@services.galaxynet.org",
-   "send": "AUTH Mei iJ52RrGs",
+   "send": "AUTH Mei 7uTYqviT",
    "replies": [
     {
      "from": "NS",
@@ -82,12 +82,12 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "      Online from: Mei@GalaxyNet-C9D96976.singnet.com.sg"
+     "text": "      Online from: Mei@GalaxyNet-6EEE36CA.singnet.com.sg"
     },
     {
      "from": "NS",
      "kind": "notice",
-     "text": "       Registered: Dec 14 01:14:34 2026 UTC (7 seconds ago)"
+     "text": "       Registered: Dec 14 02:28:15 2026 UTC (7 seconds ago)"
     },
     {
      "from": "NS",
@@ -130,12 +130,12 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "      Online from: Mei@GalaxyNet-C9D96976.singnet.com.sg"
+     "text": "      Online from: Mei@GalaxyNet-6EEE36CA.singnet.com.sg"
     },
     {
      "from": "NS",
      "kind": "notice",
-     "text": "       Registered: Dec 14 01:14:34 2026 UTC (9 seconds ago)"
+     "text": "       Registered: Dec 14 02:28:15 2026 UTC (8 seconds ago)"
     },
     {
      "from": "NS",
@@ -158,7 +158,7 @@
    "key": "NS PASS",
    "who": "Mei",
    "to": "NS",
-   "send": "PASS iJ52RrGs KopiPeng",
+   "send": "PASS 7uTYqviT KopiPeng",
    "replies": [
     {
      "from": "NS",
@@ -194,7 +194,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "Your password is 7QHCyxxw - authenticate with: /msg NS@services.galaxynet.org AUTH Wei 7QHCyxxw"
+     "text": "Your password is 2OuAGMcf - authenticate with: /msg NS@services.galaxynet.org AUTH Wei 2OuAGMcf"
     }
    ]
   },
@@ -212,7 +212,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "Your password is TniipWmW - authenticate with: /msg NS@services.galaxynet.org AUTH Ling TniipWmW"
+     "text": "Your password is EJNkNviX - authenticate with: /msg NS@services.galaxynet.org AUTH Ling EJNkNviX"
     }
    ]
   },
@@ -225,7 +225,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "  Mei             expires on Mar 14 01:14:43 2027 UTC unless you AUTH before then"
+     "text": "  Mei             expires on Mar 14 02:28:23 2027 UTC unless you AUTH before then"
     }
    ]
   },
@@ -238,7 +238,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "Your application for Mei to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 01:14:43 2027 UTC unless you AUTH before then."
+     "text": "Your application for Mei to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 02:28:23 2027 UTC unless you AUTH before then."
     }
    ]
   },
@@ -256,7 +256,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "  Mei             expires on Mar 14 01:14:43 2027 UTC unless you AUTH before then"
+     "text": "  Mei             expires on Mar 14 02:28:23 2027 UTC unless you AUTH before then"
     }
    ]
   },
@@ -282,7 +282,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "Your application for Mei to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 01:14:43 2027 UTC unless you AUTH before then."
+     "text": "Your application for Mei to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 02:28:23 2027 UTC unless you AUTH before then."
     }
    ]
   },
@@ -295,7 +295,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "Your application for Ling to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 01:14:59 2027 UTC unless you AUTH before then."
+     "text": "Your application for Ling to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 02:28:40 2027 UTC unless you AUTH before then."
     }
    ]
   },
@@ -313,27 +313,27 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "  1. mei9248              on Dec 14 00:48:13 2026 UTC, last AUTH Dec 14 00:51:28 2026 UTC: I host the Friday quiz in #Singapore"
+     "text": "  1. mei84399             on Dec 13 17:54:05 2026 UTC, last AUTH Dec 13 17:53:37 2026 UTC: I host the Friday quiz in #Singapore"
     },
     {
      "from": "NS",
      "kind": "notice",
-     "text": "  2. Ling            on Dec 14 01:15:09 2026 UTC, last AUTH Dec 14 01:14:59 2026 UTC: Gazette editor"
+     "text": "  2. ling84399            on Dec 13 17:54:06 2026 UTC, last AUTH Dec 13 17:53:55 2026 UTC: Gazette editor"
     },
     {
      "from": "NS",
      "kind": "notice",
-     "text": "  3. Mei             on Dec 14 01:15:07 2026 UTC, last AUTH Dec 14 01:14:43 2026 UTC: I host the Friday quiz in #Singapore"
+     "text": "  3. Ling            on Dec 14 02:28:50 2026 UTC, last AUTH Dec 14 02:28:40 2026 UTC: Gazette editor"
     },
     {
      "from": "NS",
      "kind": "notice",
-     "text": "  4. mei84399             on Dec 13 17:54:05 2026 UTC, last AUTH Dec 13 17:53:37 2026 UTC: I host the Friday quiz in #Singapore"
+     "text": "  4. mei9248              on Dec 14 00:48:13 2026 UTC, last AUTH Dec 14 00:51:28 2026 UTC: I host the Friday quiz in #Singapore"
     },
     {
      "from": "NS",
      "kind": "notice",
-     "text": "  5. ling84399            on Dec 13 17:54:06 2026 UTC, last AUTH Dec 13 17:53:55 2026 UTC: Gazette editor"
+     "text": "  5. Mei             on Dec 14 02:28:48 2026 UTC, last AUTH Dec 14 02:28:23 2026 UTC: I host the Friday quiz in #Singapore"
     },
     {
      "from": "NS",
@@ -343,7 +343,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "  mei9901              by cstaff14975 on Dec 14 00:59:13 2026 UTC: Quiz host"
+     "text": "  mei10589             by cstaff30178 on Dec 14 01:10:40 2026 UTC: Quiz host"
     },
     {
      "from": "NS",
@@ -353,12 +353,17 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "  mei10589             by cstaff30178 on Dec 14 01:10:40 2026 UTC: Quiz host"
+     "text": "  mei9901              by cstaff14975 on Dec 14 00:59:13 2026 UTC: Quiz host"
     },
     {
      "from": "NS",
      "kind": "notice",
-     "text": "End of list - 5 application(s), 3 permanent nick(s)."
+     "text": "  mei10861             by cstaff1011 on Dec 14 01:15:12 2026 UTC: Quiz host"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "End of list - 5 application(s), 4 permanent nick(s)."
     }
    ]
   },
@@ -410,7 +415,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "Wei expires normally again: it expires on Mar 14 01:15:17 2027 UTC unless you AUTH before then."
+     "text": "Wei expires normally again: it expires on Mar 14 02:28:58 2027 UTC unless you AUTH before then."
     }
    ]
   },
@@ -459,7 +464,7 @@
    "key": "NS REMOVE",
    "who": "Owner",
    "to": "NS",
-   "send": "REMOVE Farah UEium0zE",
+   "send": "REMOVE Farah TYnZpo1I",
    "replies": [
     {
      "from": "NS",
@@ -526,17 +531,17 @@
     {
      "from": "NOVA",
      "kind": "notice",
-     "text": "  1. #sg9248              by mei9248         on Dec 14 00:48:58 2026 UTC  supporters: sup1x9248 sup2x9248 sup3x9248 sup4x9248 sup5x9248 sup6x9248"
+     "text": "  1. #sg84399             by mei84399        on Dec 13 17:54:50 2026 UTC  supporters: sup1x84399 sup2x84399 sup3x84399 sup4x84399 sup5x84399 sup6x84399"
     },
     {
      "from": "NOVA",
      "kind": "notice",
-     "text": "  2. #Singapore             by Mei        on Dec 14 01:15:53 2026 UTC  supporters: Ahmad Bee Chong Devi Eng Farah"
+     "text": "  2. #kopi84399           by ling84399       on Dec 13 17:55:06 2026 UTC  supporters: sup1x84399 sup2x84399 sup3x84399 sup4x84399 sup5x84399 sup6x84399"
     },
     {
      "from": "NOVA",
      "kind": "notice",
-     "text": "  3. #sg84399             by mei84399        on Dec 13 17:54:50 2026 UTC  supporters: sup1x84399 sup2x84399 sup3x84399 sup4x84399 sup5x84399 sup6x84399"
+     "text": "  3. #sg9248              by mei9248         on Dec 14 00:48:58 2026 UTC  supporters: sup1x9248 sup2x9248 sup3x9248 sup4x9248 sup5x9248 sup6x9248"
     },
     {
      "from": "NOVA",
@@ -546,7 +551,7 @@
     {
      "from": "NOVA",
      "kind": "notice",
-     "text": "  5. #kopi84399           by ling84399       on Dec 13 17:55:06 2026 UTC  supporters: sup1x84399 sup2x84399 sup3x84399 sup4x84399 sup5x84399 sup6x84399"
+     "text": "  5. #Singapore             by Mei        on Dec 14 02:29:34 2026 UTC  supporters: Ahmad Bee Chong Devi Eng Farah"
     },
     {
      "from": "NOVA",
@@ -665,12 +670,12 @@
     {
      "from": "Q",
      "kind": "notice",
-     "text": " Registered: Dec 14 01:15:57 2026 UTC (14 seconds ago)"
+     "text": " Registered: Dec 14 02:29:38 2026 UTC (14 seconds ago)"
     },
     {
      "from": "Q",
      "kind": "notice",
-     "text": "  Last used: Dec 14 01:15:57 2026 UTC (14 seconds ago)"
+     "text": "  Last used: Dec 14 02:29:38 2026 UTC (14 seconds ago)"
     },
     {
      "from": "Q",
@@ -1042,7 +1047,7 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: -b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "text": "Q sets mode: -b *!*@GalaxyNet-6EEE36CA.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
@@ -1075,7 +1080,7 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: +b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "text": "Q sets mode: +b *!*@GalaxyNet-6EEE36CA.singnet.com.sg",
      "chan": "#Singapore"
     }
    ]
@@ -1126,13 +1131,13 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: +b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "text": "Q sets mode: +b *!*@GalaxyNet-6EEE36CA.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: -b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "text": "Q sets mode: -b *!*@GalaxyNet-6EEE36CA.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
@@ -1144,7 +1149,7 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: +b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "text": "Q sets mode: +b *!*@GalaxyNet-6EEE36CA.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
@@ -1214,7 +1219,7 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-6EEE36CA.singnet.com.sg",
      "chan": "#Singapore"
     }
    ]
@@ -1292,7 +1297,7 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-6EEE36CA.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
@@ -1525,13 +1530,13 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: +b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "text": "Q sets mode: +b *!*@GalaxyNet-6EEE36CA.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: -b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "text": "Q sets mode: -b *!*@GalaxyNet-6EEE36CA.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
@@ -1543,13 +1548,13 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: +b *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "text": "Q sets mode: +b *!*@GalaxyNet-6EEE36CA.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-C9D96976.singnet.com.sg",
+     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-6EEE36CA.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
@@ -1698,7 +1703,7 @@
     {
      "from": "Q",
      "kind": "notice",
-     "text": "  Registered  : Dec 14 01:15:57 2026 UTC (1 minute ago)"
+     "text": "  Registered  : Dec 14 02:29:38 2026 UTC (1 minute ago)"
     }
    ]
   },
@@ -1871,7 +1876,7 @@
    "key": "NS AUTH memo waiting",
    "who": "Ling",
    "to": "NS@services.galaxynet.org",
-   "send": "AUTH Ling TniipWmW",
+   "send": "AUTH Ling EJNkNviX",
    "replies": [
     {
      "from": "NS",
@@ -1881,7 +1886,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "nick, type /msg NS IDENTIFY password.  Otherwise,"
+     "text": "nick, type /msg NS AUTH nick password.  Otherwise,"
     },
     {
      "from": "NS",
@@ -1924,17 +1929,17 @@
     {
      "from": "MS",
      "kind": "notice",
-     "text": "* 1     NS        Dec 14 01:15:13 2026 UTC (2 minutes ago)"
+     "text": "* 1     NS        Dec 14 02:28:54 2026 UTC (2 minutes ago)"
     },
     {
      "from": "MS",
      "kind": "notice",
-     "text": "* 2     NOVA      Dec 14 01:16:05 2026 UTC (1 minute ago)"
+     "text": "* 2     NOVA      Dec 14 02:29:46 2026 UTC (1 minute ago)"
     },
     {
      "from": "MS",
      "kind": "notice",
-     "text": "* 3     Mei  Dec 14 01:17:54 2026 UTC (4 seconds ago)"
+     "text": "* 3     Mei  Dec 14 02:31:35 2026 UTC (4 seconds ago)"
     }
    ]
   },
@@ -1947,7 +1952,7 @@
     {
      "from": "MS",
      "kind": "notice",
-     "text": "Memo 3 from Mei (Dec 14 01:17:54 2026 UTC (5 seconds ago))."
+     "text": "Memo 3 from Mei (Dec 14 02:31:35 2026 UTC (5 seconds ago))."
     },
     {
      "from": "MS",

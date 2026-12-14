@@ -50,6 +50,8 @@ OPER_PASSWORD=$OPER_PW
 # each leaf's own admin (/oper serveradmin on that leaf only):
 $(for id in $(topo_leaves); do echo "SERVER_$(topo_upper "$id")_ADMIN_PASSWORD=$(rnd "$alnum" 16)"; done)
 DIE_PASSWORD=$DIE_PW
+# the services' shared database (SERVICES_DB=mysql in .env, services failover):
+DB_PASSWORD=$(rnd "$alnum" 24)
 CLOAK_KEY_1=$(cloak)
 CLOAK_KEY_2=$(cloak)
 CLOAK_KEY_3=$(cloak)

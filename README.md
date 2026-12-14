@@ -7,7 +7,7 @@
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 [![Licence](https://img.shields.io/badge/licence-GPL--2.0-blue)](LICENSE)
 
-**Status:** Pre-release, Phase 6 (website sections) · **Author:** [Kyros Koh](https://github.com/kyroskoh) ·
+**Status:** Pre-release, Phase 7 (services2 and failover) · **Author:** [Kyros Koh](https://github.com/kyroskoh) ·
 **Repository:** [kyroskoh/GalaxyNet-Revival](https://github.com/kyroskoh/GalaxyNet-Revival) ·
 **Changelog:** [CHANGELOG.md](./CHANGELOG.md)
 
@@ -33,6 +33,7 @@ users typed them in the 2000s:
 | Nick expiry after 90 days, permanent nicks on request | ✅ |
 | Registration mail, with a Mailpit test inbox | ✅ |
 | Website: connect, commands with real replies, Cservice, Spam-Com, School, Gazette | ✅ |
+| services2, and failover on MySQL, MariaDB or PostgreSQL | ✅ |
 | Cservice by services: lost passwords, transfers, email and nick changes, bot flags | 🗓️ Planned ([ROADMAP.md](ROADMAP.md)) |
 
 ## Features
@@ -57,7 +58,9 @@ users typed them in the 2000s:
 ## Network layout
 
 ```
-                 services.galaxynet.org   (Anope: Q, NS, MS, NOVA, OS, BS, Global)
+                 services2.galaxynet.org  (MS, NOVA)
+                          |
+                 services.galaxynet.org   (Anope: Q, NS, OS, BS, Global)
                           |  port 7001, TLS (to the first hub in SERVICES_HUBS that is up)
                    hub.galaxynet.org      (the core hub; more hubs, e.g. per region, link to it)
                    /               \      port 7000, TLS, certificate-pinned
@@ -73,6 +76,9 @@ users typed them in the 2000s:
 * Leaves link only to hubs. Only a network admin may link two leaves, and only while every hub is down; linkd moves
   them back to a hub when one returns.
 * Services link only to hubs, never to a leaf.
+* **Two services servers**, as on the old network: `services.<domain>` carries NS, Q, OS and Global, and
+  `services2.<domain>` carries MS and NOVA (`SERVICES2_BOTS`). One services process shows both. With a shared database
+  a second process can take over when the first one stops ([Services failover](#services-failover)).
 * Servers recognise each other by **certificate fingerprint** (UnrealIRCd `spkifp`), not by a shared password. A server
   with the right name but a different certificate is refused.
 * Network admins decide **which servers may join** (deny and allow lists: `/msg OS SERVER`).
@@ -270,6 +276,35 @@ This runs two suites against sg1 and sg2:
 Run the tests with `MAIL_MODE=off`, because they read the password from NS's reply on IRC. Run them **before** you register your own nick: the test registers the `setup.sh` nick itself. If you already registered it, put
 its password in `OPER_NICK_PASS=` in `secrets/galaxynet.env`. The test leaves its test nicks in the services database.
 
+### Services failover
+
+By default one services process keeps its data in a file (`SERVICES_DB=flatfile`). With a shared database, a second
+process (the `services2` container) stands by and takes over within about 30 seconds when the first one stops, with
+every nick, channel and memo. Only one runs at a time: they share a lease in the database, renewed every 5 seconds.
+Whichever runs links as its own name and shows the other name behind it, so NS stays on `services.<domain>` and MS
+on `services2.<domain>` either way.
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `SERVICES_DB` | `flatfile`, `mysql` (MySQL or MariaDB) or `pgsql` (PostgreSQL) | `flatfile` |
+| `COMPOSE_PROFILES` | `failover` starts `services2`; `db` runs the bundled database | none |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | The database server; `DB_PASSWORD` goes in `secrets/galaxynet.env` | `db`, 3306 or 5432, `anope`, `anope` |
+| `SERVICES_PREFERRED` | The process that runs when both are up | `services` |
+| `SERVICES_FAILBACK` | `yes`: the preferred one takes over again when it returns | `yes` |
+| `SERVICES_LEASE_TTL` | Seconds without a renewal before the other one takes over | `20` |
+
+1. **Add a database password** to `secrets/galaxynet.env` (new installs get one from `setup.sh`):
+   `echo "DB_PASSWORD=$(openssl rand -hex 16)" >> secrets/galaxynet.env`
+2. **Choose the database** in `.env`: `SERVICES_DB=mysql` or `SERVICES_DB=pgsql`, and
+   `COMPOSE_PROFILES=failover,db`. To use your own MySQL, MariaDB or PostgreSQL server instead of the bundled one, set
+   `COMPOSE_PROFILES=failover` and `DB_HOST`, and create the database and user there.
+3. **Start it:** `docker compose up -d --build`. The first time, `services` copies its existing data file into the
+   database; `services2` waits until that is done.
+
+The bundled database is built from Ubuntu like the other images (`db/`), MariaDB or PostgreSQL by `SERVICES_DB`, with
+its files in the `services-db` volume. For `services2` on another machine, see the
+[server owners guide](docs/SERVER-OWNERS.md#services2-on-another-machine).
+
 ### Linking and policy tests
 
 ```sh
@@ -281,6 +316,7 @@ docker compose run --rm --entrypoint python3 test /test/link_test.py \
 ./test/perm_test.sh         # nick expiry (2-minute test timer) and NS PERM; EMPTY services database too
 ./test/mail_test.sh         # mail through the bundled Mailpit inbox
 ./test/commands_test.sh     # every Q, NS, MS and NOVA command, with screenshots (below)
+./test/failover_test.sh mysql   # services2 takes over and hands back (also: pgsql); a test network
 ```
 
 ### Every command, recorded
@@ -357,7 +393,11 @@ Pages rebuilds when `.env` changes on `main`).
   the core hub goes down, services included; everything moves back when it returns; emergency leaf-to-leaf links by a
   network admin only (a server admin is refused), undone by linkd once the hubs are back; hub admin scope, helper
   rights, WALLOPS from a helper; turning a leaf into a hub with `reload.sh`, without restarts.
-* Every services command (`commands_test.sh`, 105 checks): each Q, NS, MS and NOVA command in the reference, as a
+* Services failover (`failover_test.sh`, 29 checks, on MariaDB and on PostgreSQL): the old data file is imported, MS
+  and NOVA sit on services2 and NS and Q on services, services2 takes over 19 to 24 seconds after services stops with
+  the same nicks and memos, and services takes back over when it returns. Every services command also passed with the
+  data on PostgreSQL.
+* Every services command (`commands_test.sh`, 111 checks): each Q, NS, MS and NOVA command in the reference, as a
   user, a channel owner, someone with too little access and a network admin. It found three faults, now fixed: `NS PASS`
   ignored the old password, network and hub admins were refused `NOVA LIST`, `APPROVE` and `REJECT` (only Services
   Root could use them), and `Q CLEARMODES` answered nothing.
@@ -491,7 +531,7 @@ The same scripts work on a plain Linux box, one UnrealIRCd per server:
 ```
 .env                          network name, domain, servers (HUBS / LEAVES / SERVER_*), linking, policy, e-mail
 setup.sh                      secrets generator (run once)
-docker-compose.yml            hub + sg1 + sg2 + services (+ test profile)
+docker-compose.yml            hub + sg1 + sg2 + services (+ services2 and db for failover, test, mail, web)
 scripts/topology.sh           the servers from .env (ids, names, addresses, regions, SIDs)
 scripts/gen-unreal-topology.sh  per-server UnrealIRCd config: me, listeners, links, its own admin
 scripts/gen-unreal-opers.sh   oper blocks from secrets/opers.conf, plus the hub admins' link scopes
@@ -511,6 +551,9 @@ anope/modules/galaxynet.cpp   custom module: NS REGISTER, Q ACCESS/OPME/AOP/...,
 anope/modules/galaxynet_serverpolicy.cpp   OS SERVER: allow / deny lists, flood/bot detection
 anope/conf/galaxynet.conf     the GalaxyNet command map (Q/NS/MS/NOVA -> Anope) and the registration mail texts
 anope/sendmail.sh             delivers Anope's mail (MAIL_MODE file / smtp)
+anope/failover.sh             runs services only while this process holds the lease (SERVICES_DB mysql / pgsql)
+anope/modules/m_pgsql.cpp     PostgreSQL for Anope's SQL modules (Anope 2.0 has MySQL and SQLite only)
+db/                           the bundled shared database: MariaDB or PostgreSQL
 anope/conf/*.conf             Anope configs, services renamed to Q/NS/MS/BS/OS
 test/smoke_test.py            end-to-end test of the normal flow
 test/edge_test.py             permission checks, bad input, rarely used commands
@@ -521,6 +564,7 @@ test/policy_test.sh           OS SERVER allow / deny policy
 test/perm_test.sh             nick expiry and NS PERM
 test/mail_test.sh             mail sending and receiving through Mailpit
 test/commands_test.sh         every services command, checked and recorded for the website
+test/failover_test.sh         services2 takes over from services and hands back
 docs/screenshots/             one picture per services command (web/scripts/shots.mjs)
 web/                          the website (Astro + TypeScript); web/src/lib/network.ts reads .env
 .github/workflows/pages.yml   builds the website and publishes it on GitHub Pages
