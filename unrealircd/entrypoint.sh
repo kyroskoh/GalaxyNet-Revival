@@ -26,8 +26,10 @@ done
 echo "$NETWORK_NAME: starting $SERVER_ID = $(topo_name "$SERVER_ID") ($(topo_role "$SERVER_ID"))"
 
 C=/opt/unrealircd/conf
-cp /galaxynet/conf/common.conf "$C/common.conf"
-cp /galaxynet/conf/server.conf "$C/unrealircd.conf"
+# the repository's unrealircd/conf (mounted in Docker; GALAXYNET_CONF without Docker)
+G=${GALAXYNET_CONF:-/galaxynet/conf}
+cp "$G/common.conf" "$C/common.conf"
+cp "$G/server.conf" "$C/unrealircd.conf"
 # secrets/ on the host is private (mode 600), so copy as root, then hand over
 cp "/galaxynet/secrets/tls/$SERVER_ID.cert.pem" "$C/tls/server.cert.pem"
 cp "/galaxynet/secrets/tls/$SERVER_ID.key.pem"  "$C/tls/server.key.pem"

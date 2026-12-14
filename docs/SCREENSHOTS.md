@@ -7,10 +7,10 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 
 | Service | Screenshots |
 |---|---|
-| [NS, nickname services](#ns-nickname-services) | 22 |
-| [Q, channel services](#q-channel-services) | 56 |
+| [NS, nickname services](#ns-nickname-services) | 23 |
+| [Q, channel services](#q-channel-services) | 58 |
 | [MS, memo services](#ms-memo-services) | 9 |
-| [NOVA, channel registration](#nova-channel-registration) | 9 |
+| [NOVA, channel registration](#nova-channel-registration) | 10 |
 
 ## NS, nickname services
 
@@ -26,7 +26,7 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 
 ![NS AUTH wrong](screenshots/ns-auth-wrong.png)
 
-**NS AUTH:** `/msg NS@services.galaxynet.org AUTH Mei 7uTYqviT`
+**NS AUTH:** `/msg NS@services.galaxynet.org AUTH Mei E7potpSU`
 
 ![NS AUTH](screenshots/ns-auth.png)
 
@@ -38,7 +38,7 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 
 ![NS INFO](screenshots/ns-info.png)
 
-**NS PASS:** `/msg NS PASS 7uTYqviT KopiPeng`
+**NS PASS:** `/msg NS PASS E7potpSU KopiPeng`
 
 ![NS PASS](screenshots/ns-pass.png)
 
@@ -90,11 +90,15 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 
 ![NS PERM STATUS approved](screenshots/ns-perm-status-approved.png)
 
-**NS REMOVE:** `/msg NS REMOVE Farah TYnZpo1I`
+**NS REMOVE:** `/msg NS REMOVE Farah 68nqV6Pc`
 
 ![NS REMOVE](screenshots/ns-remove.png)
 
-**NS AUTH memo waiting:** `/msg NS@services.galaxynet.org AUTH Ling EJNkNviX`
+**NS2 WHOAMI:** `/msg NS2 WHOAMI`
+
+![NS2 WHOAMI](screenshots/ns2-whoami.png)
+
+**NS AUTH memo waiting:** `/msg NS@services.galaxynet.org AUTH Ling 5xt75NlJ`
 
 ![NS AUTH memo waiting](screenshots/ns-auth-memo-waiting.png)
 
@@ -320,6 +324,14 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 
 ![Q REMOVEME](screenshots/q-removeme.png)
 
+**Q2 CHANINFO:** `/msg Q2 CHANINFO #Singapore`
+
+![Q2 CHANINFO](screenshots/q2-chaninfo.png)
+
+**Q2 ACCESS:** `/msg Q2 ACCESS #Singapore`
+
+![Q2 ACCESS](screenshots/q2-access.png)
+
 **Q FORGET denied:** `/msg Q FORGET #Singapore`
 
 ![Q FORGET denied](screenshots/q-forget-denied.png)
@@ -403,3 +415,7 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 **NOVA LIST user denied:** `/msg NOVA LIST`
 
 ![NOVA LIST user denied](screenshots/nova-list-user-denied.png)
+
+**NOVA2 STATUS:** `/msg NOVA2 STATUS`
+
+![NOVA2 STATUS](screenshots/nova2-status.png)

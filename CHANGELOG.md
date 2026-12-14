@@ -10,6 +10,9 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **services2:** as on the old network, two services servers are shown: `services.<domain>` with NS, Q, OS and Global,
   and `services2.<domain>` with MS and NOVA (`SERVICES2_NAME`, `SERVICES2_BOTS`). `/msg MS@services2.<domain>` works
   like `/msg NS@services.<domain>`. One services process shows both; empty `SERVICES2_BOTS` keeps a single server.
+- **Twins:** NS2, Q2, MS2 and NOVA2 answer every command their bot does, each from the other services server, so
+  `/msg Q2 OPME #chan` works like `/msg Q OPME #chan`. Q2 also stands in for Q in a registered channel Q is not in,
+  and leaves when Q is back (`SERVICES_TWINS`, `SERVICES_TWIN_SUFFIX`; the IRC servers reserve the twins' nicks).
 - **Services failover:** with `SERVICES_DB=mysql` or `pgsql`, a second services process (the `services2` container)
   shares the data and takes over within about 30 seconds when the first one stops, and hands back when it returns
   (`SERVICES_PREFERRED`, `SERVICES_FAILBACK`, `SERVICES_LEASE_TTL`). Only one runs at a time, through a lease in the
@@ -18,8 +21,27 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`). `anope/modules/m_pgsql.cpp` adds PostgreSQL to Anope
   2.0, which has MySQL and SQLite only. `setup.sh` now writes a `DB_PASSWORD`.
 - **Tests:** `test/failover_test.sh mysql|pgsql`; `commands_test.sh` checks which server each bot sits on.
+- **Database clusters:** `DB_CLUSTER=cluster` runs the shared database on three nodes: PostgreSQL with Patroni and
+  etcd, which promotes a standby when the primary dies (synchronous with `DB_SYNC=yes`), or MariaDB Galera. Services
+  reach it through `dbproxy` (HAProxy), which follows the node that takes writes. `scripts/db-cluster.sh` sets it up
+  (`init`, `up`, `node`, `status`, `switchover`, `bootstrap`); compose profiles `dbcluster` (three nodes on one
+  machine), `dbnode` (one per machine) and `dbproxy`.
+- **Services ride out a database failover:** with a cluster the lease is 30 seconds, and when the database is back
+  after an outage services write everything again, so changes made meanwhile are kept.
+- **Deployment and maintenance guides:** `docs/DEPLOYMENT.md` (the recommended layout, its settings, and quick starts
+  with and without Docker) and `docs/MAINTENANCE.md` (everyday commands, failover, backups, certificates, upgrades,
+  troubleshooting).
+- **Without Docker:** `scripts/install-native.sh ircd|services|db|dbnode|dbproxy` builds UnrealIRCd or Anope into
+  `/opt` as the images do, or sets up the database, a cluster node or dbproxy, and adds the systemd units
+  `galaxynet-ircd@<id>`, `galaxynet-services@services|services2`, `galaxynet-db` and `galaxynet-dbproxy`.
+- **Helpers:** `scripts/services-status.sh` (which services process runs, and the lease) and `scripts/backup.sh` (the
+  services data as a file copy or database dump, and `secrets/`).
+- **Settings:** `DB_MYSQL_PUBLISH` and `DB_PGSQL_PUBLISH` publish the bundled database for services2 on another
+  machine (127.0.0.1 by default). `DB_HOST` now defaults to `db`, or `dbproxy` with a cluster, and
+  `SERVICES_LEASE_TTL` to 20 seconds, or 30 with a cluster.
 
 ### Changed
+- `scripts/reload.sh` also reloads `services2`, and the systemd units when run without Docker.
 - NS's reminder on a registered nick says `/msg NS AUTH nick password`, as GalaxyNet did, instead of `IDENTIFY`
   (which still works).
 

@@ -78,6 +78,9 @@ export const net = {
   cserviceEmail: or("CSERVICE_EMAIL", `cservice@${NETWORK_DOMAIN}`),
   website: WEBSITE_URL,
   nickExpireDays: days(or("NICK_EXPIRE", "90d")),
+  /** the twins (Q2, NS2 ...) that answer like their bots; empty when SERVICES_TWINS is empty */
+  twins: (process.env.SERVICES_TWINS ?? fileEnv.SERVICES_TWINS ?? "NS Q MS NOVA").split(/\s+/).filter(Boolean)
+    .map((b) => b + or("SERVICES_TWIN_SUFFIX", "2")),
   supporters: 6,
   plainPort: 6667,
   tlsPort: 6697,

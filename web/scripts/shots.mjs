@@ -74,11 +74,11 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 
 | Service | Screenshots |
 |---|---|
-${Object.entries(groups).map(([k, v]) => `| [${v}](#${slug(v)}) | ${shots.filter((c) => c.key.split(" ")[0] === k).length} |`).join("\n")}
+${Object.entries(groups).map(([k, v]) => `| [${v}](#${slug(v)}) | ${shots.filter((c) => c.key.split(" ")[0].replace(/\d+$/, "") === k).length} |`).join("\n")}
 `;
 for (const [k, v] of Object.entries(groups)) {
   md += `\n## ${v}\n`;
-  for (const c of shots.filter((s) => s.key.split(" ")[0] === k)) {
+  for (const c of shots.filter((s) => s.key.split(" ")[0].replace(/\d+$/, "") === k)) {
     md += `\n**${c.key}:** \`/msg ${c.to} ${c.send}\`\n\n![${c.key}](screenshots/${slug(c.key)}.png)\n`;
   }
 }

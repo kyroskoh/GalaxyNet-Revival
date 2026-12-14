@@ -12,7 +12,7 @@ const count = services.reduce((n, s) => n + s.commands.length, 0);
     <div class="container">
       <header class="doc-head">
         <h1>Every services command</h1>
-        <p class="lead">Message a service: <code>/msg Q OPME #yourchannel</code>. Open any command to see what services answer.</p>
+        <p class="lead">Message a service: <code>/msg Q OPME #yourchannel</code>. Open any command to see what services answer.{net.twins.length > 0 && ` Their twins, ${net.twins.length > 1 ? `${net.twins.slice(0, -1).join(", ")} and ${net.twins.at(-1)}` : net.twins[0]}, answer the same.`}</p>
       </header>
 
       <form class="finder" role="search" onsubmit="return false" hidden>

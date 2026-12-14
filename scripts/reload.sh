@@ -15,6 +15,14 @@
 # Servers on other machines: copy the changed files there and run this there too.
 set -eu
 cd "$(dirname "$0")/.."
+# without Docker (scripts/install-native.sh): reload the systemd units running here
+if command -v systemctl >/dev/null 2>&1; then
+	units=$(systemctl list-units --type=service --state=active --plain --no-legend 'galaxynet-*' 2>/dev/null | awk '{print $1}')
+	if [ -n "$units" ]; then
+		for u in $units; do systemctl reload "$u" && echo "reloaded $u" || echo "FAILED on $u: see journalctl -u $u" >&2; done
+		exit 0
+	fi
+fi
 command -v docker >/dev/null || { echo "docker not found: restart the servers to apply"; exit 1; }
 set -a; ENVFILE="${GALAXYNET_ENV:-./.env}"; [ -f "$ENVFILE" ] && . "$ENVFILE"; . ./scripts/network-defaults.sh; . ./scripts/topology.sh; set +a
 topo_check
@@ -27,7 +35,10 @@ for id in $(topo_all); do
 		echo "FAILED on $id: see docker compose logs $id" >&2
 	fi
 done
-if echo "$running" | grep -qx services; then
-	docker compose exec -T services sh -c '/galaxynet/scripts/gen-anope.sh /opt/anope/conf && chown anope /opt/anope/conf/*.conf && kill -HUP $(cat /opt/anope/data/services.pid)' \
-		&& echo "reloaded services"
-fi
+for svc in services services2; do
+	echo "$running" | grep -qx "$svc" || continue
+	# a standing-by services2 has no Anope running: it reads the config when it takes over
+	docker compose exec -T "$svc" sh -c '/galaxynet/scripts/gen-anope.sh /opt/anope/conf && chown anope /opt/anope/conf/*.conf \
+		&& if pgrep -x services >/dev/null; then kill -HUP $(cat /opt/anope/data/services.pid); fi' \
+		&& echo "reloaded $svc"
+done

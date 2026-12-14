@@ -7,7 +7,7 @@
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 [![Licence](https://img.shields.io/badge/licence-GPL--2.0-blue)](LICENSE)
 
-**Status:** Pre-release, Phase 7 (services2 and failover) · **Author:** [Kyros Koh](https://github.com/kyroskoh) ·
+**Status:** Pre-release, Phase 8 (Cservice by services) · **Author:** [Kyros Koh](https://github.com/kyroskoh) ·
 **Repository:** [kyroskoh/GalaxyNet-Revival](https://github.com/kyroskoh/GalaxyNet-Revival) ·
 **Changelog:** [CHANGELOG.md](./CHANGELOG.md)
 
@@ -58,9 +58,9 @@ users typed them in the 2000s:
 ## Network layout
 
 ```
-                 services2.galaxynet.org  (MS, NOVA)
+                 services2.galaxynet.org  (MS, NOVA, and the twins NS2, Q2)
                           |
-                 services.galaxynet.org   (Anope: Q, NS, OS, BS, Global)
+                 services.galaxynet.org   (Anope: Q, NS, OS, BS, Global, and the twins MS2, NOVA2)
                           |  port 7001, TLS (to the first hub in SERVICES_HUBS that is up)
                    hub.galaxynet.org      (the core hub; more hubs, e.g. per region, link to it)
                    /               \      port 7000, TLS, certificate-pinned
@@ -79,11 +79,19 @@ users typed them in the 2000s:
 * **Two services servers**, as on the old network: `services.<domain>` carries NS, Q, OS and Global, and
   `services2.<domain>` carries MS and NOVA (`SERVICES2_BOTS`). One services process shows both. With a shared database
   a second process can take over when the first one stops ([Services failover](#services-failover)).
+* **Twins:** NS2, Q2, MS2 and NOVA2 answer every command their bot does, from the other services server
+  (`/msg Q2 OPME #chan` works like `/msg Q OPME #chan`). Q2 also stands in for Q: if Q is still not in a registered channel
+  that has people in it at a check (every 15 seconds), Q2 joins it, and leaves when Q is back or the channel empties. Set `SERVICES_TWINS` (empty for none) and
+  `SERVICES_TWIN_SUFFIX` in `.env`.
 * Servers recognise each other by **certificate fingerprint** (UnrealIRCd `spkifp`), not by a shared password. A server
   with the right name but a different certificate is refused.
 * Network admins decide **which servers may join** (deny and allow lists: `/msg OS SERVER`).
 
 ## Quick start (Docker, on a Linux VM)
+
+The short version is below. For the recommended production layout, settings for several machines, and a quick start
+**without Docker** (systemd), see the [deployment guide](docs/DEPLOYMENT.md); for everyday commands, backups and
+upgrades, the [maintenance guide](docs/MAINTENANCE.md).
 
 You need Docker with the compose plugin, on Ubuntu or Debian. A small Linux VM works best. Docker on Windows Server is awkward for this.
 The images are based on Ubuntu 24.04.
@@ -302,7 +310,9 @@ on `services2.<domain>` either way.
    database; `services2` waits until that is done.
 
 The bundled database is built from Ubuntu like the other images (`db/`), MariaDB or PostgreSQL by `SERVICES_DB`, with
-its files in the `services-db` volume. For `services2` on another machine, see the
+its files in the `services-db` volume. For no single point at all, run the database as a three-node **cluster** (PostgreSQL with
+Patroni and etcd, or MariaDB Galera) behind `dbproxy`: `./scripts/db-cluster.sh init`, then see the deployment
+guide's [Database cluster](docs/DEPLOYMENT.md#database-cluster). For `services2` on another machine, see the
 [server owners guide](docs/SERVER-OWNERS.md#services2-on-another-machine).
 
 ### Linking and policy tests
@@ -317,6 +327,7 @@ docker compose run --rm --entrypoint python3 test /test/link_test.py \
 ./test/mail_test.sh         # mail through the bundled Mailpit inbox
 ./test/commands_test.sh     # every Q, NS, MS and NOVA command, with screenshots (below)
 ./test/failover_test.sh mysql   # services2 takes over and hands back (also: pgsql); a test network
+./test/dbcluster_test.sh pgsql  # a 3-node database cluster loses the node that takes writes (also: mysql)
 ```
 
 ### Every command, recorded
@@ -397,7 +408,11 @@ Pages rebuilds when `.env` changes on `main`).
   and NOVA sit on services2 and NS and Q on services, services2 takes over 19 to 24 seconds after services stops with
   the same nicks and memos, and services takes back over when it returns. Every services command also passed with the
   data on PostgreSQL.
-* Every services command (`commands_test.sh`, 111 checks): each Q, NS, MS and NOVA command in the reference, as a
+* Database clusters (`dbcluster_test.sh`, on PostgreSQL with Patroni and on MariaDB Galera): three nodes and
+  dbproxy; the node taking writes was killed while services ran, the cluster promoted another (db3 to db2 on
+  PostgreSQL, db1 to db2 on Galera), services carried on and saved everything again, services2 then took over from
+  the cluster with every nick and memo, and the dead node rejoined and caught up.
+* Every services command (`commands_test.sh`, 115 checks, twins included): each Q, NS, MS and NOVA command in the reference, as a
   user, a channel owner, someone with too little access and a network admin. It found three faults, now fixed: `NS PASS`
   ignored the old password, network and hub admins were refused `NOVA LIST`, `APPROVE` and `REJECT` (only Services
   Root could use them), and `Q CLEARMODES` answered nothing.
@@ -504,27 +519,15 @@ docker compose up -d sg3 && ./scripts/reload.sh
 
 ## Running without Docker
 
-The same scripts work on a plain Linux box, one UnrealIRCd per server:
+`scripts/install-native.sh` builds UnrealIRCd or Anope from source into `/opt`, exactly as the Docker images do, and
+adds systemd units that generate the same configs from `.env` and `secrets/`:
 
-1. Build UnrealIRCd 6 with `./Config`, copying `unrealircd/modules/*.c` into `src/modules/third/` first. Build Anope 2.0
-   with `./Config`: copy `anope/modules/*.cpp` into `modules/third/` first, run `./extras` and enable `m_ssl_openssl`
-   (services need TLS to link to a hub).
-2. For each server, load the settings and generate its config, as `unrealircd/entrypoint.sh` does in Docker:
-   ```sh
-   set -a; . ./.env; . secrets/galaxynet.env; . scripts/network-defaults.sh; . scripts/topology.sh; set +a
-   export SERVER_ID=sg1
-   cp unrealircd/conf/common.conf $U/conf/; cp unrealircd/conf/server.conf $U/conf/unrealircd.conf
-   cp secrets/tls/sg1.cert.pem $U/conf/tls/server.cert.pem; cp secrets/tls/sg1.key.pem $U/conf/tls/server.key.pem
-   scripts/gen-unreal-topology.sh sg1 > $U/conf/topology.conf
-   scripts/gen-unreal-opers.sh sg1 secrets/opers.conf $U/conf/galaxynet-linkpolicy.txt > $U/conf/opers.conf
-   ```
-   The generated config uses `/opt/unrealircd/data/rpc.socket` for linkd: adjust the path, or install under
-   `/opt/unrealircd`. Start UnrealIRCd, and `python3 scripts/linkd.py` next to it for automatic linking (set
-   `TOPOLOGY_JSON` when generating the topology so linkd finds the server list).
-3. Copy `anope/conf/*.conf` into Anope's `conf/`, run `scripts/gen-anope.sh conf` (uplinks and oper rights), then fill
-   in the placeholders with the same environment plus `MAIL_ENABLED=yes` or `no`: `scripts/render-conf.sh conf/*.conf`.
-   Copy `secrets/anope-secrets.conf` to `conf/secrets.conf`.
-4. Several servers on one machine need different client ports in each `listen` block.
+```sh
+sudo ./scripts/install-native.sh ircd && sudo systemctl enable --now galaxynet-ircd@sg1
+sudo ./scripts/install-native.sh services && sudo systemctl enable --now galaxynet-services@services
+```
+
+The [deployment guide](docs/DEPLOYMENT.md#quick-start-without-docker) has the details, and the database for failover.
 
 ## Repository layout
 
@@ -536,9 +539,14 @@ scripts/topology.sh           the servers from .env (ids, names, addresses, regi
 scripts/gen-unreal-topology.sh  per-server UnrealIRCd config: me, listeners, links, its own admin
 scripts/gen-unreal-opers.sh   oper blocks from secrets/opers.conf, plus the hub admins' link scopes
 scripts/gen-anope.sh          services uplinks (SERVICES_HUBS) and oper rights
+scripts/gen-twins.sh          the twins NS2, Q2, MS2 and NOVA2 (SERVICES_TWINS)
 scripts/linkd.py              automatic linking: best hub, failover, back to the core, emergency links
 scripts/oper.sh               grant / remove oper roles (netadmin, hubadmin, serveradmin, helper)
-scripts/reload.sh             apply .env / secrets / opers changes to running servers and services
+scripts/reload.sh             apply .env / secrets / opers changes to running servers and services (Docker or systemd)
+scripts/services-status.sh    which services process runs, and the failover lease
+scripts/backup.sh             saves the services data (file or database dump) and secrets/
+scripts/install-native.sh     installs UnrealIRCd, Anope, the database, a cluster node or dbproxy without Docker
+scripts/db-cluster.sh         the database cluster: init, up, node, status, switchover, bootstrap
 scripts/regen.sh, load-env.sh used inside the containers by the scripts above
 scripts/network-defaults.sh   defaults for empty .env values
 scripts/render-conf.sh        fills {{NAME}} placeholders in the Anope configs
@@ -553,7 +561,8 @@ anope/conf/galaxynet.conf     the GalaxyNet command map (Q/NS/MS/NOVA -> Anope) 
 anope/sendmail.sh             delivers Anope's mail (MAIL_MODE file / smtp)
 anope/failover.sh             runs services only while this process holds the lease (SERVICES_DB mysql / pgsql)
 anope/modules/m_pgsql.cpp     PostgreSQL for Anope's SQL modules (Anope 2.0 has MySQL and SQLite only)
-db/                           the bundled shared database: MariaDB or PostgreSQL
+db/                           the bundled shared database: MariaDB or PostgreSQL, one server or a cluster node
+dbproxy/                      HAProxy in front of a database cluster
 anope/conf/*.conf             Anope configs, services renamed to Q/NS/MS/BS/OS
 test/smoke_test.py            end-to-end test of the normal flow
 test/edge_test.py             permission checks, bad input, rarely used commands
@@ -565,6 +574,7 @@ test/perm_test.sh             nick expiry and NS PERM
 test/mail_test.sh             mail sending and receiving through Mailpit
 test/commands_test.sh         every services command, checked and recorded for the website
 test/failover_test.sh         services2 takes over from services and hands back
+test/dbcluster_test.sh        services on a 3-node database cluster that loses a node
 docs/screenshots/             one picture per services command (web/scripts/shots.mjs)
 web/                          the website (Astro + TypeScript); web/src/lib/network.ts reads .env
 .github/workflows/pages.yml   builds the website and publishes it on GitHub Pages
@@ -578,6 +588,8 @@ docs/                         guides for users, channel owners and server owners
 - [docs/CHANNEL-OWNERS.md](docs/CHANNEL-OWNERS.md): channel owners: NOVA, Q levels, settings, keeping order
 - [OPERS.md](OPERS.md): opers: roles and how to grant them, linking, server policy, WALLOPS, services
 - [docs/SERVER-OWNERS.md](docs/SERVER-OWNERS.md): adding servers on this or another machine, hubs, firewall
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): the recommended setup, and quick starts with and without Docker
+- [docs/MAINTENANCE.md](docs/MAINTENANCE.md): everyday commands, failover, backups, certificates, upgrades
 - [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md): what every services command looks like
 - [ROADMAP.md](ROADMAP.md): delivery phases
 - [CHANGELOG.md](CHANGELOG.md): notable changes
