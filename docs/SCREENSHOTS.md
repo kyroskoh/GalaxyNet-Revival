@@ -8,7 +8,7 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 | Service | Screenshots |
 |---|---|
 | [NS, nickname services](#ns-nickname-services) | 23 |
-| [Q, channel services](#q-channel-services) | 58 |
+| [Q, channel services](#q-channel-services) | 68 |
 | [MS, memo services](#ms-memo-services) | 9 |
 | [NOVA, channel registration](#nova-channel-registration) | 10 |
 
@@ -26,7 +26,7 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 
 ![NS AUTH wrong](screenshots/ns-auth-wrong.png)
 
-**NS AUTH:** `/msg NS@services.galaxynet.org AUTH Mei Bx4jIuoR`
+**NS AUTH:** `/msg NS@services.galaxynet.org AUTH Mei OCGAvGGF`
 
 ![NS AUTH](screenshots/ns-auth.png)
 
@@ -38,7 +38,7 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 
 ![NS INFO](screenshots/ns-info.png)
 
-**NS PASS:** `/msg NS PASS Bx4jIuoR KopiPeng`
+**NS PASS:** `/msg NS PASS OCGAvGGF KopiPeng`
 
 ![NS PASS](screenshots/ns-pass.png)
 
@@ -90,7 +90,7 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 
 ![NS PERM STATUS approved](screenshots/ns-perm-status-approved.png)
 
-**NS REMOVE:** `/msg NS REMOVE Farah Ry4YgW03`
+**NS REMOVE:** `/msg NS REMOVE Farah Y77EisFn`
 
 ![NS REMOVE](screenshots/ns-remove.png)
 
@@ -98,7 +98,7 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 
 ![NS2 WHOAMI](screenshots/ns2-whoami.png)
 
-**NS AUTH memo waiting:** `/msg NS@services.galaxynet.org AUTH Ling BfmFQjO2`
+**NS AUTH memo waiting:** `/msg NS@services.galaxynet.org AUTH Ling hE7GLEHU`
 
 ![NS AUTH memo waiting](screenshots/ns-auth-memo-waiting.png)
 
@@ -331,6 +331,46 @@ The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are service
 **Q2 ACCESS:** `/msg Q2 ACCESS #Singapore`
 
 ![Q2 ACCESS](screenshots/q2-access.png)
+
+**Q TRANSFER too new:** `/msg Q TRANSFER #Singapore Wei`
+
+![Q TRANSFER too new](screenshots/q-transfer-too-new.png)
+
+**Q TRANSFER not owner:** `/msg Q TRANSFER #Singapore Wei`
+
+![Q TRANSFER not owner](screenshots/q-transfer-not-owner.png)
+
+**Q TRANSFER LIST:** `/msg Q TRANSFER LIST`
+
+![Q TRANSFER LIST](screenshots/q-transfer-list.png)
+
+**Q SPAM denied:** `/msg Q SPAM #Singapore WARN spam`
+
+![Q SPAM denied](screenshots/q-spam-denied.png)
+
+**Q SPAM WARN:** `/msg Q SPAM #Singapore WARN advertising in #Singapore`
+
+![Q SPAM WARN](screenshots/q-spam-warn.png)
+
+**Q SPAM NOOP:** `/msg Q SPAM #Singapore NOOP advertising again`
+
+![Q SPAM NOOP](screenshots/q-spam-noop.png)
+
+**Q SET NOOP locked:** `/msg Q SET #Singapore NOOP OFF`
+
+![Q SET NOOP locked](screenshots/q-set-noop-locked.png)
+
+**Q SPAM:** `/msg Q SPAM #Singapore`
+
+![Q SPAM](screenshots/q-spam.png)
+
+**Q SPAM LIST:** `/msg Q SPAM LIST`
+
+![Q SPAM LIST](screenshots/q-spam-list.png)
+
+**Q SPAM LIFT:** `/msg Q SPAM #Singapore LIFT cleaned up`
+
+![Q SPAM LIFT](screenshots/q-spam-lift.png)
 
 **Q FORGET denied:** `/msg Q FORGET #Singapore`
 

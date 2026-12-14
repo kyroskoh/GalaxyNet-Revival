@@ -39,6 +39,7 @@ root=$(sed -n 's/^[[:space:]]*name = "\(.*\)".*/\1/p' "$C/secrets.conf" | head -
 			case "$role" in
 				netadmin) type="Services Administrator" ;;
 				hubadmin) type="Services Operator" ;;
+				spamcom) type="Spam-Com" ;;
 				serveradmin|helper) type="Helper" ;;
 				*) continue ;;
 			esac

@@ -60,7 +60,7 @@ Nobody can change or remove someone at their own level or above.
 | `DEFMODE +ntk key` | set the modes Q keeps (`STRICTMODE ON`, the default) |
 | `DEFTOPIC <text>` + `STRICTTOPIC ON` | keep a fixed topic |
 | `STRICTOPS ON` | only people on Q's list may be opped |
-| `NOOP ON` | nobody may be opped (Q does everything) |
+| `NOOP ON` | nobody may be opped (Q does everything). If Spam-Com turned it on, only Spam-Com can turn it off |
 | `CHANNOTELVL 200` / `NOCHANNOTES ON` | who may send channel notes, or none |
 
 ## 4. Keeping order
@@ -76,8 +76,17 @@ Nobody can change or remove someone at their own level or above.
 
 Floods, spam bots or takeover attempts you cannot handle: ask in **#Cservice**, or report in **#Outerlimits**.
 
+Your channel answers for spam sent to promote it. Spam-Com first warns you by memo, then can stop Q giving ops
+(NOOP) or suspend the channel. Ask in **#Spam** to have it lifted.
+
 ## 5. Handing over or giving up
 
-* To hand the channel to someone else, add them at **499** (`/msg Q ADD #MyChannel nick 499`), then both of you ask
-  in #Cservice. The channel must have been yours for at least 60 days; staff move the 500 to the new owner.
+* To hand the channel to someone else, once it has been registered for at least 60 days:
+  1. Add them at **499**: `/msg Q ADD #MyChannel nick 499`.
+  2. Ask Q: `/msg Q TRANSFER #MyChannel nick`. They get a memo.
+  3. They accept: `/msg Q TRANSFER #MyChannel ACCEPT`.
+  4. Cservice staff approve it. The new owner gets 500, and you keep 499.
+
+  Either of you can check with `TRANSFER #MyChannel STATUS`, or stop it with `TRANSFER #MyChannel CANCEL`, until
+  staff decide.
 * `/msg Q FORGET #MyChannel` drops the registration (owner only). Everyone's access is gone.

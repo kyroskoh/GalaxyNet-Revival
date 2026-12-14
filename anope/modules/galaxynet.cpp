@@ -176,6 +176,9 @@ struct GalaxyExt
 	SerializableExtensibleItem<Anope::string> emailchg; /* NickCore: EMAIL change waiting for its code "address code time" */
 	SerializableExtensibleItem<Anope::string> botapp;   /* NickCore (owner): pending BOTFLAG application "bot time purpose" */
 	SerializableExtensibleItem<Anope::string> botflag;  /* NickCore (bot): "owner time approver" */
+	SerializableExtensibleItem<Anope::string> transfer; /* ChannelInfo: pending TRANSFER "newowner time accepted" */
+	SerializableExtensibleItem<bool> spamnoop;          /* ChannelInfo: NOOP set by Spam-Com (owners cannot lift it) */
+	SerializableExtensibleItem<Anope::string> spamlog;  /* ChannelInfo: Spam-Com actions, newest last, "time|by|action|reason" lines */
 
 	GalaxyExt(Module *m)
 		: aop(m, "GALAXY_AOP"), avoice(m, "GALAXY_AVOICE"),
@@ -183,7 +186,8 @@ struct GalaxyExt
 		  noop(m, "GALAXY_NOOP"), loosemode(m, "GALAXY_LOOSEMODE"), defmode(m, "GALAXY_DEFMODE"),
 		  notelvl(m, "GALAXY_NOTELVL"), permapp(m, "GALAXY_PERM_APP"), permnote(m, "GALAXY_PERM_NOTE"),
 		  novarej(m, "GALAXY_NOVA_REJECTED"), lostpass(m, "GALAXY_LOSTPASS"), emailchg(m, "GALAXY_EMAIL_CHANGE"),
-		  botapp(m, "GALAXY_BOT_APP"), botflag(m, "GALAXY_BOT_FLAG") { }
+		  botapp(m, "GALAXY_BOT_APP"), botflag(m, "GALAXY_BOT_FLAG"),
+		  transfer(m, "GALAXY_TRANSFER"), spamnoop(m, "GALAXY_SPAM_NOOP"), spamlog(m, "GALAXY_SPAM_LOG") { }
 };
 
 static GalaxyExt *ext = NULL;
@@ -1127,6 +1131,26 @@ class CommandGalaxyNova : public Command
 /* Q CHANNOTELVL <#chan> <level>  (499; who may MS NOTE the channel)  */
 /* ------------------------------------------------------------------ */
 
+/* NOOP ON: Q gives no ops, and takes away the ops there are */
+static void SetNoop(ChannelInfo *ci, bool on)
+{
+	if (!on)
+	{
+		ext->noop.Unset(ci);
+		return;
+	}
+	ext->noop.Set(ci, true);
+	if (ci->c)
+	{
+		std::vector<User *> ops;
+		for (Channel::ChanUserList::iterator it = ci->c->users.begin(); it != ci->c->users.end(); ++it)
+			if (!it->first->server->IsULined() && ci->c->HasUserStatus(it->first, "OP"))
+				ops.push_back(it->first);
+		for (unsigned i = 0; i < ops.size(); ++i)
+			ci->c->RemoveMode(ci->WhoSends(), "OP", ops[i]->GetUID());
+	}
+}
+
 static bool SetNoteLevel(CommandSource &source, ChannelInfo *ci, const Anope::string &value)
 {
 	int lvl = 0;
@@ -1295,21 +1319,13 @@ class CommandGalaxySet : public Command
 		{
 			if (!OnOff(source, val, on))
 				return;
-			if (on)
+			if (!on && ext->spamnoop.HasExt(ci))
 			{
-				ext->noop.Set(ci, true);
-				if (ci->c)
-				{
-					std::vector<User *> ops;
-					for (Channel::ChanUserList::iterator it = ci->c->users.begin(); it != ci->c->users.end(); ++it)
-						if (!it->first->server->IsULined() && ci->c->HasUserStatus(it->first, "OP"))
-							ops.push_back(it->first);
-					for (unsigned i = 0; i < ops.size(); ++i)
-						ci->c->RemoveMode(ci->WhoSends(), "OP", ops[i]->GetUID());
-				}
+				source.Reply(_("Spam-Com turned NoOp on for \002%s\002: only Spam-Com can lift it. Ask in %s."), chan.c_str(),
+					Config->GetModule("galaxynet")->Get<const Anope::string>("spam_channel", "#Spam").c_str());
+				return;
 			}
-			else
-				ext->noop.Unset(ci);
+			SetNoop(ci, on);
 			source.Reply(_("NoOp for \002%s\002 is now \002%s\002."), chan.c_str(), on ? "ON" : "OFF");
 		}
 		else if (opt == "NOCHANNOTES")
@@ -2222,6 +2238,409 @@ class CommandGalaxyBotFlag : public Command
 	}
 };
 
+/* ------------------------------------------------------------------ */
+/* Cservice by services (phase 8b): channel transfers, Spam-Com       */
+/* ------------------------------------------------------------------ */
+
+/* gives nc exactly this level on the channel (0: no access) */
+static void SetAccessLevel(ChannelInfo *ci, NickCore *nc, int level, const Anope::string &creator)
+{
+	for (unsigned i = ci->GetAccessCount(); i > 0; --i)
+		if (ci->GetAccess(i - 1)->GetAccount() == nc)
+			delete ci->EraseAccess(i - 1);
+	if (level <= 0)
+		return;
+	ServiceReference<AccessProvider> provider("AccessProvider", "access/access");
+	if (!provider)
+		return;
+	ChanAccess *a = provider->Create();
+	a->SetMask(nc->display, ci);
+	a->creator = creator;
+	a->last_seen = 0;
+	a->created = Anope::CurTime;
+	a->AccessUnserialize(stringify(level));
+	ci->AddAccess(a);
+}
+
+static Anope::string RestFrom(const std::vector<Anope::string> &params, unsigned from)
+{
+	Anope::string out;
+	for (unsigned i = from; i < params.size(); ++i)
+		out += (out.empty() ? "" : " ") + params[i];
+	return out;
+}
+
+/* Q TRANSFER #chan <new owner>        the owner asks; the new owner must have 499 and the
+ *                                     channel 60 days with this owner (galaxynet.conf)
+ * Q TRANSFER #chan ACCEPT|CANCEL|STATUS
+ * staff (Cservice: nova/admin): TRANSFER LIST | TRANSFER #chan APPROVE | REJECT <reason> */
+class CommandGalaxyTransfer : public Command
+{
+	struct Pending { NickCore *to; time_t when; bool accepted; };
+
+	static bool Get(ChannelInfo *ci, Pending &p)
+	{
+		Anope::string *t = ext->transfer.Get(ci);
+		if (!t)
+			return false;
+		Anope::string to, when, acc;
+		spacesepstream ss(*t);
+		ss.GetToken(to); ss.GetToken(when); ss.GetToken(acc);
+		p.to = NickCore::Find(to);
+		p.when = ToTime(when);
+		p.accepted = acc == "1";
+		if (!p.to)
+		{
+			ext->transfer.Unset(ci);   /* the new owner's nick is gone */
+			return false;
+		}
+		return true;
+	}
+
+ public:
+	CommandGalaxyTransfer(Module *c) : Command(c, "galaxynet/transfer", 1, 3)
+	{
+		this->SetDesc(_("Hand your channel to a new owner"));
+		this->SetSyntax(_("\037#channel\037 \037new owner\037"));
+		this->SetSyntax(_("\037#channel\037 ACCEPT | CANCEL | STATUS"));
+		this->SetSyntax(_("LIST | \037#channel\037 APPROVE | \037#channel\037 REJECT \037reason\037  (Cservice)"));
+	}
+
+	void Execute(CommandSource &source, const std::vector<Anope::string> &params) anope_override
+	{
+		Configuration::Block *conf = Config->GetModule(this->owner);
+		bool staff = source.HasPriv("nova/admin");
+		const int level = conf->Get<int>("transfer_level", "499");
+		const time_t min_age = conf->Get<time_t>("transfer_min_age", "60d");
+
+		if (params[0].equals_ci("LIST"))
+		{
+			if (!staff)
+			{
+				source.Reply(ACCESS_DENIED);
+				return;
+			}
+			unsigned n = 0;
+			for (registered_channel_map::const_iterator it = RegisteredChannelList->begin(); it != RegisteredChannelList->end(); ++it)
+			{
+				Pending p;
+				if (!Get(it->second, p))
+					continue;
+				source.Reply(_(" %2u. %-20s from %-15s to %-15s %s"), ++n, it->second->name.c_str(),
+					it->second->GetFounder() ? it->second->GetFounder()->display.c_str() : "-", p.to->display.c_str(),
+					p.accepted ? "accepted, waiting for Cservice" : "waiting for the new owner");
+			}
+			source.Reply(_("End of list - %u transfer(s)."), n);
+			return;
+		}
+
+		ChannelInfo *ci = ChannelInfo::Find(params[0]);
+		if (!ci)
+		{
+			source.Reply(CHAN_X_NOT_REGISTERED, params[0].c_str());
+			return;
+		}
+		NickCore *founder = ci->GetFounder();
+		if (params.size() < 2)
+		{
+			this->OnSyntaxError(source, "");
+			return;
+		}
+		const Anope::string what = params[1].upper();
+		Pending p;
+		bool pending = Get(ci, p);
+		NickCore *me = source.GetAccount();
+
+		if (what == "ACCEPT" || what == "CANCEL" || what == "STATUS")
+		{
+			if (!pending)
+			{
+				source.Reply(_("No transfer is pending for \002%s\002."), ci->name.c_str());
+				return;
+			}
+			bool is_new = me == p.to, is_owner = me == founder;
+			if (!is_new && !is_owner && !staff)
+			{
+				source.Reply(ACCESS_DENIED);
+				return;
+			}
+			if (what == "STATUS")
+				source.Reply(_("\002%s\002 goes from %s to %s: %s."), ci->name.c_str(), founder ? founder->display.c_str() : "-",
+					p.to->display.c_str(), p.accepted ? "accepted, waiting for Cservice" : "waiting for the new owner to ACCEPT");
+			else if (what == "CANCEL")
+			{
+				ext->transfer.Unset(ci);
+				TellAccount(is_new ? founder : p.to, source.service->nick, "The transfer of " + ci->name + " was cancelled by " + source.GetNick() + ".");
+				source.Reply(_("The transfer of \002%s\002 is cancelled."), ci->name.c_str());
+			}
+			else if (!is_new)
+				source.Reply(_("Only %s can accept it."), p.to->display.c_str());
+			else
+			{
+				ext->transfer.Set(ci, p.to->display + " " + stringify(p.when) + " 1");
+				Log(LOG_COMMAND, source, this) << "ACCEPT " << ci->name;
+				if (founder)
+					TellAccount(founder, source.service->nick, p.to->display + " accepted " + ci->name + ". Cservice will review the transfer.");
+				source.Reply(_("You accepted \002%s\002. Cservice will review the transfer."), ci->name.c_str());
+			}
+			return;
+		}
+
+		if (what == "APPROVE" || what == "REJECT")
+		{
+			if (!staff)
+			{
+				source.Reply(ACCESS_DENIED);
+				return;
+			}
+			if (!pending || !p.accepted)
+			{
+				source.Reply(_("No accepted transfer is pending for \002%s\002."), ci->name.c_str());
+				return;
+			}
+			if (what == "REJECT")
+			{
+				Anope::string why = RestFrom(params, 2);
+				if (why.empty())
+				{
+					source.Reply(_("Give a reason: \002%s REJECT \037reason\037\002"), ci->name.c_str());
+					return;
+				}
+				ext->transfer.Unset(ci);
+				Anope::string msg = "The transfer of " + ci->name + " to " + p.to->display + " was not approved: " + why;
+				TellAccount(p.to, source.service->nick, msg);
+				if (founder)
+					TellAccount(founder, source.service->nick, msg);
+				Log(LOG_ADMIN, source, this) << "REJECT " << ci->name << " (" << why << ")";
+				source.Reply(_("Transfer of \002%s\002 rejected."), ci->name.c_str());
+				return;
+			}
+			ext->transfer.Unset(ci);
+			ci->SetFounder(p.to);
+			SetAccessLevel(ci, p.to, 0, source.GetNick());             /* the owner's 500 needs no entry */
+			if (founder && founder != p.to)
+				SetAccessLevel(ci, founder, level, source.GetNick());   /* the old owner keeps 499 */
+			Log(LOG_ADMIN, source, this) << "APPROVE " << ci->name << " from " << (founder ? founder->display : "-") << " to " << p.to->display;
+			TellAccount(p.to, source.service->nick, "You are the owner of " + ci->name + " now.");
+			if (founder)
+				TellAccount(founder, source.service->nick, ci->name + " belongs to " + p.to->display + " now; you have level " + stringify(level) + ".");
+			source.Reply(_("\002%s\002 now belongs to \002%s\002."), ci->name.c_str(), p.to->display.c_str());
+			return;
+		}
+
+		/* the owner asks */
+		if (!me || me != founder)
+		{
+			source.Reply(_("Only the owner of \002%s\002 can hand it on."), ci->name.c_str());
+			return;
+		}
+		if (pending)
+		{
+			source.Reply(_("A transfer to %s is already pending. CANCEL it first."), p.to->display.c_str());
+			return;
+		}
+		NickAlias *na = NickAlias::Find(params[1]);
+		if (!na)
+		{
+			source.Reply(NICK_X_NOT_REGISTERED, params[1].c_str());
+			return;
+		}
+		if (na->nc == founder)
+		{
+			source.Reply(_("You already own \002%s\002."), ci->name.c_str());
+			return;
+		}
+		if (ci->time_registered + min_age > Anope::CurTime)
+		{
+			source.Reply(_("A channel can be handed on once it has been registered for %s: \002%s\002 can be from %s."),
+				Anope::Duration(min_age, source.nc).c_str(), ci->name.c_str(), Anope::strftime(ci->time_registered + min_age, source.nc, true).c_str());
+			return;
+		}
+		if (GalaxyLevel(ci, na->nc) != level)
+		{
+			source.Reply(_("Add \002%s\002 at level %d first: /msg %s ADD %s %s %d"), na->nick.c_str(), level,
+				source.service->nick.c_str(), ci->name.c_str(), na->nick.c_str(), level);
+			return;
+		}
+		ext->transfer.Set(ci, na->nc->display + " " + stringify(Anope::CurTime) + " 0");
+		Log(LOG_COMMAND, source, this) << "to hand " << ci->name << " to " << na->nc->display;
+		TellAccount(na->nc, source.service->nick, source.GetNick() + " wants to hand " + ci->name + " to you. To accept: /msg " +
+			source.service->nick + " TRANSFER " + ci->name + " ACCEPT");
+		source.Reply(_("\002%s\002 has been asked to accept \002%s\002. Then Cservice reviews it."), na->nc->display.c_str(), ci->name.c_str());
+	}
+
+	bool OnHelp(CommandSource &source, const Anope::string &) anope_override
+	{
+		this->SendSyntax(source);
+		source.Reply(" ");
+		source.Reply(_("Hands your channel to a new owner. The channel must have been\n"
+			"registered for 60 days, and the new owner must already have\n"
+			"level 499. The new owner ACCEPTs, then Cservice approves; you\n"
+			"keep level 499."));
+		return true;
+	}
+};
+
+/* Q SPAM #chan WARN | NOOP | SUSPEND <reason>     Spam-Com (spamcom/admin)
+ * Q SPAM #chan LIFT [reason]                       lifts NOOP and SUSPEND
+ * Q SPAM #chan                                     the channel's Spam-Com history
+ * Q SPAM LIST                                      channels Spam-Com acted on */
+class CommandGalaxySpam : public Command
+{
+	static void Note(ChannelInfo *ci, const Anope::string &by, const Anope::string &action, const Anope::string &reason)
+	{
+		Anope::string log = ext->spamlog.HasExt(ci) ? *ext->spamlog.Get(ci) : "";
+		log += stringify(Anope::CurTime) + "|" + by + "|" + action + "|" + reason.replace_all_cs("\n", " ") + "\n";
+		/* keep the last 20 */
+		unsigned lines = 0;
+		for (unsigned i = 0; i < log.length(); ++i)
+			lines += log[i] == '\n';
+		while (lines-- > 20)
+			log = log.substr(log.find('\n') + 1);
+		ext->spamlog.Set(ci, log);
+	}
+
+ public:
+	CommandGalaxySpam(Module *c) : Command(c, "galaxynet/spam", 1, 3)
+	{
+		this->SetDesc(_("Spam-Com: act on a channel that spams"));
+		this->SetSyntax(_("\037#channel\037 WARN | NOOP | SUSPEND \037reason\037"));
+		this->SetSyntax(_("\037#channel\037 LIFT [\037reason\037]"));
+		this->SetSyntax(_("\037#channel\037 | LIST"));
+	}
+
+	void Execute(CommandSource &source, const std::vector<Anope::string> &params) anope_override
+	{
+		if (!source.HasPriv("spamcom/admin"))
+		{
+			source.Reply(ACCESS_DENIED);
+			return;
+		}
+		if (params[0].equals_ci("LIST"))
+		{
+			unsigned n = 0;
+			for (registered_channel_map::const_iterator it = RegisteredChannelList->begin(); it != RegisteredChannelList->end(); ++it)
+			{
+				ChannelInfo *ci = it->second;
+				if (!ext->spamlog.HasExt(ci))
+					continue;
+				Anope::string state = ci->HasExt("CS_SUSPENDED") ? "suspended" : ext->spamnoop.HasExt(ci) ? "NoOp" : "lifted or warned";
+				source.Reply(_(" %2u. %-20s %s"), ++n, ci->name.c_str(), state.c_str());
+			}
+			source.Reply(_("End of list - %u channel(s)."), n);
+			return;
+		}
+		ChannelInfo *ci = ChannelInfo::Find(params[0]);
+		if (!ci)
+		{
+			source.Reply(CHAN_X_NOT_REGISTERED, params[0].c_str());
+			return;
+		}
+		if (params.size() < 2)
+		{
+			Anope::string *log = ext->spamlog.Get(ci);
+			if (!log)
+			{
+				source.Reply(_("Spam-Com has not acted on \002%s\002."), ci->name.c_str());
+				return;
+			}
+			source.Reply(_("Spam-Com on \002%s\002:"), ci->name.c_str());
+			Anope::string line;
+			for (sepstream ss(*log, '\n'); ss.GetToken(line);)
+			{
+				Anope::string t, by, action, reason;
+				sepstream ls(line, '|');
+				ls.GetToken(t); ls.GetToken(by); ls.GetToken(action); reason = ls.GetRemaining();
+				source.Reply(_("  %s  %-8s by %-12s %s"), Anope::strftime(ToTime(t), source.nc, true).c_str(), action.c_str(), by.c_str(), reason.c_str());
+			}
+			return;
+		}
+
+		const Anope::string what = params[1].upper(), reason = RestFrom(params, 2);
+		NickCore *founder = ci->GetFounder();
+		const Anope::string ask = " Ask in " + Config->GetModule(this->owner)->Get<const Anope::string>("spam_channel", "#Spam") + ".";
+		if (what == "LIFT")
+		{
+			bool any = false;
+			if (ext->spamnoop.HasExt(ci))
+			{
+				ext->spamnoop.Unset(ci);
+				SetNoop(ci, false);
+				any = true;
+			}
+			if (ci->HasExt("CS_SUSPENDED"))
+			{
+				ServiceReference<Command> unsuspend("Command", "chanserv/unsuspend");
+				if (unsuspend)
+				{
+					std::vector<Anope::string> p(1, ci->name);
+					unsuspend->Execute(source, p);
+				}
+				any = true;
+			}
+			if (!any)
+			{
+				source.Reply(_("Spam-Com has nothing to lift on \002%s\002."), ci->name.c_str());
+				return;
+			}
+			Note(ci, source.GetNick(), "LIFT", reason);
+			if (founder)
+				TellAccount(founder, source.service->nick, "Spam-Com lifted its measures on " + ci->name + (reason.empty() ? "." : ": " + reason));
+			Log(LOG_ADMIN, source, this) << "LIFT " << ci->name;
+			source.Reply(_("Spam-Com's measures on \002%s\002 are lifted."), ci->name.c_str());
+			return;
+		}
+		if (what != "WARN" && what != "NOOP" && what != "SUSPEND")
+		{
+			this->OnSyntaxError(source, what);
+			return;
+		}
+		if (reason.empty())
+		{
+			source.Reply(_("Give a reason: \002%s %s \037reason\037\002 (the owner is told)"), ci->name.c_str(), what.c_str());
+			return;
+		}
+		if (what == "NOOP")
+		{
+			ext->spamnoop.Set(ci, true);
+			SetNoop(ci, true);
+		}
+		else if (what == "SUSPEND")
+		{
+			ServiceReference<Command> suspend("Command", "chanserv/suspend");
+			if (!suspend)
+			{
+				source.Reply(_("Suspending is not available."));
+				return;
+			}
+			std::vector<Anope::string> p;
+			p.push_back(ci->name);
+			p.push_back("Spam-Com: " + reason);
+			suspend->Execute(source, p);
+		}
+		Note(ci, source.GetNick(), what, reason);
+		const Anope::string msg = what == "WARN" ? "Spam-Com warns " + ci->name + ": " + reason + ". Next time Q may stop serving it." :
+			what == "NOOP" ? "Spam-Com stopped Q giving ops in " + ci->name + ": " + reason + "." + ask :
+			"Spam-Com suspended " + ci->name + ": " + reason + "." + ask;
+		if (founder)
+			TellAccount(founder, source.service->nick, msg);
+		Log(LOG_ADMIN, source, this) << what << " " << ci->name << " (" << reason << ")";
+		if (what != "SUSPEND")
+			source.Reply(_("\002%s\002: %s done, the owner is told."), ci->name.c_str(), what.c_str());
+	}
+
+	bool OnHelp(CommandSource &source, const Anope::string &) anope_override
+	{
+		this->SendSyntax(source);
+		source.Reply(" ");
+		source.Reply(_("Spam-Com's tools for channels that spam. WARN tells the owner;\n"
+			"NOOP stops Q giving ops there (the owner cannot undo it);\n"
+			"SUSPEND suspends the channel. LIFT undoes NOOP and SUSPEND.\n"
+			"Every action is kept in the channel's history."));
+		return true;
+	}
+};
+
 /* A bot's UID must start with the SID of the server it sits on; User keeps
  * the UID protected, so reach it through a derived class. */
 struct UidAccess : User
@@ -2254,6 +2673,8 @@ class GalaxyNet : public Module
 	CommandGalaxyEmail cmd_email;
 	CommandGalaxyChangeNick cmd_changenick;
 	CommandGalaxyBotFlag cmd_botflag;
+	CommandGalaxyTransfer cmd_transfer;
+	CommandGalaxySpam cmd_spam;
 
  public:
 	GalaxyNet(const Anope::string &modname, const Anope::string &creator) : Module(modname, creator, THIRD),
@@ -2263,6 +2684,7 @@ class GalaxyNet : public Module
 		cmd_clearops(this, "ops"), cmd_clearvoice(this, "voices"), cmd_clearmodes(this, "modes"),
 		cmd_chansup(this), cmd_pass(this), cmd_nova(this), cmd_channotelvl(this), cmd_set(this), cmd_status(this), cmd_perm(this),
 		cmd_lostpass(this), cmd_email(this), cmd_changenick(this), cmd_botflag(this),
+		cmd_transfer(this), cmd_spam(this),
 		standin_timer(this)
 	{
 		this->SetAuthor("galaxynet-revival");

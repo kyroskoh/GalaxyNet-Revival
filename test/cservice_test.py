@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-GalaxyNet revival - Cservice by services (phase 8a): NS LOSTPASS, EMAIL,
-CHANGENICK, BOTFLAG and NOVA's wait after a rejection.
+GalaxyNet revival - Cservice by services: NS LOSTPASS, EMAIL, CHANGENICK,
+BOTFLAG and NOVA's wait after a rejection (phase 8a); Q TRANSFER and Spam-Com's
+Q SPAM (phase 8b).
 
 Run by test/cservice_test.sh, which turns mail to files (MAIL_MODE=file) and
 gives this test the services' outbox at /outbox, so it reads the codes and
@@ -50,6 +51,18 @@ def staff_login():
     c.send(f"USERIP {c.nick}")
     ip = (c.wait(r" 340 ", 5) or "").rsplit("@", 1)[-1].strip()
     ask(c, "OS", f"EXCEPTION ADD +1h {ip} 60 cservice test", r"added|already|set to|updated")
+    return c
+
+
+def oper_login(env):
+    """a Spam-Com oper (scripts/oper.sh add <name> spamcom)"""
+    name = os.environ[env + "_NAME"]
+    c = Client(name, args.hub_tls or hp(args.hub)[0] + ":6697", tls=True)    # /oper needs TLS
+    c.msg("NS", f"REGISTER {name}.{RUN}@{DOMAIN}")
+    c.drain(1.5)
+    c.send(f"OPER {name} {os.environ[env + '_PASS']}")
+    check(f"spamcom: /oper {name}", c.wait(r" 381 ", 5) is not None)
+    c.drain(1)
     return c
 
 
@@ -175,5 +188,86 @@ check("the applicant is told when to apply again", ru.wait(r"apply again from", 
 ask(ru, "NOVA", "STATUS", r"was rejected: Supporters must use the channel.*apply for it again from")
 ask(ru, "NOVA", f"REGISTER {rchan} " + " ".join(s.nick for s in sups), r"was rejected on .*applied for again from")
 ask(cu, "NOVA", f"REGISTER {rchan} " + " ".join(s.nick for s in sups), r"was rejected on")    # anyone, not just the applicant
+
+# ------------------------------------------------------------------ TRANSFER
+AGE = int(os.environ.get("TEST_TRANSFER_AGE", "20"))
+print(f"== Q TRANSFER: a channel {AGE}s old (60 days on the network), to someone at 499")
+to = Client("to" + RUN, args.leaf)                       # the owner
+reg(to, f"to{RUN}@singnet.com.sg")
+tn = Client("tn" + RUN, args.leaf)                       # the new owner
+reg(tn, f"tn{RUN}@starhub.net.sg")
+tchan = "#tr" + RUN
+to.send(f"JOIN {tchan}"); to.wait(r" 366 ")
+ask(to, "NOVA", f"REGISTER {tchan} " + " ".join(s.nick for s in sups), r"has been submitted")
+ask(staff, "NOVA", f"APPROVE {tchan}", r"registered to")
+t_reg = time.time()
+to.drain(1)
+ask(to, "Q", f"TRANSFER {tchan} tn{RUN}", r"once it has been registered for")
+ask(tn, "Q", f"TRANSFER {tchan} to{RUN}", r"Only the owner")
+
+# ------------------------------------------------------------------ SPAM
+print("== Q SPAM: Spam-Com warns, stops ops, suspends and lifts")
+sp = oper_login("TEST_SPAM")
+schan = "#sp" + RUN
+so = Client("so" + RUN, args.leaf)
+reg(so, f"so{RUN}@singnet.com.sg")
+so.send(f"JOIN {schan}"); so.wait(r" 366 ")
+ask(so, "NOVA", f"REGISTER {schan} " + " ".join(s.nick for s in sups), r"has been submitted")
+ask(staff, "NOVA", f"APPROVE {schan}", r"registered to")
+so.send(f"PART {schan}"); so.drain(1)
+so.send(f"JOIN {schan}"); so.wait(r" 366 "); so.drain(2)
+ask(so, "Q", f"SPAM {schan} WARN flooding", r"Access denied|Unknown command|denied")   # not for users
+ask(sp, "Q", f"SPAM {schan}", r"has not acted on")
+ask(sp, "Q", f"SPAM {schan} WARN", r"Give a reason")
+ask(sp, "Q", f"SPAM {schan} WARN mass advertising in #Singapore", r"WARN done")
+check("the owner is told at once", so.wait(r"Spam-Com warns", 5) is not None)
+ask(so, "MS", "LIST", r"Spam-Com|Q")                                # and by memo
+ask(sp, "Q", f"SPAM {schan} NOOP advertising again", rf"MODE {schan} -o .*so{RUN}|NOOP done")
+ask(so, "Q", f"SET {schan} NOOP OFF", r"only Spam-Com can lift it.*#")
+ask(so, "Q", f"OP {schan}", r"NoOp|denied|not|cannot|can't")
+ask(sp, "Q", f"SPAM {schan} SUSPEND still advertising", r"suspended")
+ask(sp, "Q", "SPAM LIST", rf"{schan}.*suspended")
+ask(sp, "Q", f"SPAM {schan}", r"WARN.*NOOP.*SUSPEND")
+ask(staff, "Q", f"SPAM {schan}", r"WARN")                           # network admins are on Spam-Com too
+ask(sp, "Q", f"SPAM {schan} LIFT owner has cleaned up", r"lifted")
+ask(so, "Q", f"SET {schan} NOOP ON", r"NoOp .*ON")                   # the owner has it back
+ask(so, "Q", f"SET {schan} NOOP OFF", r"NoOp .*OFF")
+ask(sp, "Q", f"SPAM {schan} LIFT", r"nothing to lift")
+
+print("== Q TRANSFER, continued")
+left = AGE + 1 - (time.time() - t_reg)
+if left > 0:
+    time.sleep(left)
+ask(to, "Q", f"TRANSFER {tchan} tn{RUN}", rf"Add \x02?tn{RUN}\x02? at level 499 first")
+ask(to, "Q", f"ADD {tchan} tn{RUN} 499", r"added|level")
+ask(to, "Q", f"TRANSFER {tchan} to{RUN}", r"already own")
+ask(to, "Q", f"TRANSFER {tchan} tn{RUN}", r"asked to accept")
+check("the new owner is asked", tn.wait(rf"TRANSFER {tchan} ACCEPT", 5) is not None)
+ask(to, "Q", f"TRANSFER {tchan} tn{RUN}", r"already pending")
+ask(staff, "Q", f"TRANSFER {tchan} APPROVE", r"No accepted transfer")    # not before the new owner says yes
+ask(sups[0], "Q", f"TRANSFER {tchan} STATUS", r"Access denied")
+ask(to, "Q", f"TRANSFER {tchan} ACCEPT", rf"Only tn{RUN}")
+ask(tn, "Q", f"TRANSFER {tchan} CANCEL", r"cancelled")
+check("the owner is told", to.wait(r"was cancelled by", 5) is not None)
+ask(to, "Q", f"TRANSFER {tchan} tn{RUN}", r"asked to accept")
+ask(tn, "Q", f"TRANSFER {tchan} ACCEPT", r"Cservice will review")
+check("the owner is told", to.wait(r"accepted .*Cservice will review", 5) is not None)
+ask(to, "Q", f"TRANSFER {tchan} STATUS", r"accepted, waiting for Cservice")
+ask(tn, "Q", "TRANSFER LIST", r"Access denied")
+ask(staff, "Q", "TRANSFER LIST", rf"{tchan}.*to{RUN}.*tn{RUN}.*accepted")
+ask(staff, "Q", f"TRANSFER {tchan} REJECT", r"Give a reason")
+ask(staff, "Q", f"TRANSFER {tchan} REJECT the owner must ask in person", r"rejected")
+check("both are told why", tn.wait(r"not approved: the owner must ask", 5) is not None and
+      to.wait(r"not approved", 5) is not None)
+ask(to, "Q", f"TRANSFER {tchan} tn{RUN}", r"asked to accept")
+ask(tn, "Q", f"TRANSFER {tchan} ACCEPT", r"Cservice will review")
+ask(staff, "Q", f"TRANSFER {tchan} APPROVE", rf"now belongs to \x02?tn{RUN}")
+check("the new owner is told", tn.wait(r"You are the owner of", 5) is not None)
+ask(tn, "Q", f"STATUS {tchan}", rf"Owner +: tn{RUN}")
+ask(tn, "Q", f"ACCESS {tchan}", r"\b500\b")
+ask(tn, "Q", f"ACCESS {tchan} to{RUN}", r"\b499\b")                     # the old owner keeps 499
+check("the new owner has no 499 entry left",
+      f"tn{RUN}" not in ask(tn, "Q", f"XACCESS {tchan} LIST", rf"to{RUN}"))
+ask(to, "Q", f"TRANSFER {tchan} tn{RUN}", r"Only the owner")
 
 finish()

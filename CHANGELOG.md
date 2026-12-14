@@ -19,6 +19,12 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - **NOVA:** a rejected channel may be applied for again after 14 days (`nova_reapply_wait`), and `STATUS` says why
     and from when.
   - Mail texts `lostpass_*`, `newemail_*` and `oldemail_*` in `galaxynet.conf`; `test/cservice_test.sh`.
+  - **`Q TRANSFER <#chan> <nick>`** hands a channel on: the channel must be 60 days old (`TRANSFER_MIN_AGE`) and the
+    new owner already at 499 (`TRANSFER_LEVEL`). The new owner accepts, staff approve or reject (`TRANSFER LIST`),
+    and the old owner keeps 499.
+  - **`Q SPAM`** for Spam-Com: `WARN`, `NOOP` (the owner can't turn it off), `SUSPEND` and `LIFT`, each with a memo
+    to the owner pointing to `SPAM_CHANNEL`; `Q SPAM <#chan>` shows a channel's record and `SPAM LIST` every channel
+    acted on. A new oper role, `spamcom` (`scripts/oper.sh`), gives it to helpers; hub and network admins have it.
 - **services2:** as on the old network, two services servers are shown: `services.<domain>` with NS, Q, OS and Global,
   and `services2.<domain>` with MS and NOVA (`SERVICES2_NAME`, `SERVICES2_BOTS`). `/msg MS@services2.<domain>` works
   like `/msg NS@services.<domain>`. One services process shows both; empty `SERVICES2_BOTS` keeps a single server.

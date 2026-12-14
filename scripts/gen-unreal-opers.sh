@@ -6,7 +6,7 @@
 # third/galaxynet_linkpolicy module reads (hub names + hub admins' scopes).
 #
 # opers.conf lines:  <name> <role> <servers> <password or $argon2 hash>
-#   role     netadmin | hubadmin | serveradmin | helper
+#   role     netadmin | hubadmin | serveradmin | helper | spamcom
 #   servers  * or ids from HUBS/LEAVES, comma separated (hubadmin: their hubs,
 #            serveradmin: their servers)
 set -eu
@@ -56,6 +56,7 @@ while read -r name role servers password rest; do
 		             # only on their own servers
 		             [ "$servers" = "*" ] || topo_in "$ME" "$servers" || continue ;;
 		helper)      class=helper;   vhost=""; swhois="is a $NETWORK_NAME Helper" ;;
+		spamcom)     class=helper;   vhost=""; swhois="is on $NETWORK_NAME Spam-Com" ;;
 		*) echo "opers.conf: $name: unknown role '$role'" >&2; continue ;;
 	esac
 	cat <<OPER

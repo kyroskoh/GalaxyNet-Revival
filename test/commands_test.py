@@ -327,6 +327,21 @@ rec("MS SET EMAILFWD", mei, "MS", "SET EMAILFWD ON", r"informed|forward|e-?mail"
 rec("MS SET SHOWEMAIL", mei, "MS", "SET SHOWEMAIL ON", r"on|show")
 rec("MS SET SHOWEMAIL off", mei, "MS", "SET SHOWEMAIL OFF", r"off|hid")
 
+# ---------------------------------------------------------------- transfers, Spam-Com
+print("== Q TRANSFER and Q SPAM")
+rec("Q TRANSFER too new", mei, "Q", f"TRANSFER {chan} wei{RUN}", r"once it has been registered for")
+rec("Q TRANSFER not owner", wei, "Q", f"TRANSFER {chan} wei{RUN}", r"Only the owner")
+rec("Q TRANSFER LIST", oper, "Q", "TRANSFER LIST", r"End of list")
+rec("Q SPAM denied", mei, "Q", f"SPAM {chan} WARN spam", r"denied")
+rec("Q SPAM WARN", oper, "Q", f"SPAM {chan} WARN advertising in #Singapore", r"WARN done")
+rec("Q SPAM NOOP", oper, "Q", f"SPAM {chan} NOOP advertising again", r"NOOP done")
+mei.drain(1)
+rec("Q SET NOOP locked", mei, "Q", f"SET {chan} NOOP OFF", r"only Spam-Com can lift it")
+rec("Q SPAM", oper, "Q", f"SPAM {chan}", r"WARN.*NOOP")
+rec("Q SPAM LIST", oper, "Q", "SPAM LIST", re.escape(chan))
+rec("Q SPAM LIFT", oper, "Q", f"SPAM {chan} LIFT cleaned up", r"lifted")
+mei.drain(1)
+
 # ---------------------------------------------------------------- the end
 print("== Q FORGET and NS UNREGISTER")
 rec("Q FORGET denied", wei, "Q", f"FORGET {chan}", r"denied")

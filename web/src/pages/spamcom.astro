@@ -17,11 +17,12 @@ const report = [
 const channel = [
   { name: "Owners answer for it", line: "Spam sent to promote a channel counts against that channel." },
   { name: "First, a warning", line: "Spam-Com warns the owner by memo and notice." },
-  { name: "Then, no Q", line: "Q stops serving the channel until Spam-Com lifts it." },
+  { name: "Then, no ops", line: "Q stops giving ops in the channel (NOOP). The owner can’t switch it back." },
+  { name: "Then, suspended", line: "Q stops serving the channel until Spam-Com lifts it." },
 ];
 const faq = [
   { q: "Is one invite to a friend spam?", a: "No. Invites people asked for are fine." },
-  { q: "My channel lost its Q. What now?", a: `Ask Spam-Com in ${net.spamChannel}. Show what changed, and they decide.` },
+  { q: "My channel lost its ops or its Q. What now?", a: `Ask Spam-Com in ${net.spamChannel}. Show what changed, and they decide. Every warning and action is kept on the channel’s record.` },
   { q: "Someone is spamming in my channel.", a: "Ban them with Q, then report them in the spam channel." },
 ];
 ---
