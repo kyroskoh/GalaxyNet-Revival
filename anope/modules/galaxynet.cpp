@@ -877,6 +877,91 @@ class CommandGalaxyNova : public Command
 			}
 	}
 
+	static ChannelInfo *Register(const Anope::string &chan, NickCore *nc, const Anope::string &desc)
+	{
+		ChannelInfo *ci = new ChannelInfo(chan);
+		ci->SetFounder(nc);
+		ci->desc = desc;
+		Channel *c = Channel::Find(chan);
+		if (c && !c->topic.empty())
+		{
+			ci->last_topic = c->topic;
+			ci->last_topic_setter = c->topic_setter;
+			ci->last_topic_time = c->topic_time;
+		}
+		FOREACH_MOD(OnChanRegistered, (ci));
+		if (c)
+			c->CheckModes();
+		return ci;
+	}
+
+	/* FORCEREGISTER <#chan> [#chan ...] <rnick>: network admins register channels
+	 * (also #a,#b) to a registered nick at once, with no application, supporters,
+	 * or the limits on pending and rejected applications */
+	void DoForce(CommandSource &source, const std::vector<Anope::string> &params)
+	{
+		if (!source.HasCommand("nova/forceregister"))
+		{
+			source.Reply(ACCESS_DENIED);
+			return;
+		}
+		if (params.size() < 3)
+		{
+			source.Reply(_("Syntax: \002FORCEREGISTER \037#channel\037 [\037#channel\037 ...] \037rnick\037\002"));
+			return;
+		}
+		const Anope::string &rnick = params.back();
+		NickAlias *na = NickAlias::Find(rnick);
+		if (!na)
+		{
+			source.Reply(NICK_X_NOT_REGISTERED, rnick.c_str());
+			return;
+		}
+		NickCore *nc = na->nc;
+		std::vector<Anope::string> chans;
+		for (unsigned i = 1; i + 1 < params.size(); ++i)
+		{
+			commasepstream cs(params[i]);
+			Anope::string c;
+			while (cs.GetToken(c))
+				if (!c.empty())
+					chans.push_back(c);
+		}
+		unsigned done = 0;
+		for (unsigned i = 0; i < chans.size(); ++i)
+		{
+			const Anope::string &chan = chans[i];
+			if (chan[0] != '#' || !IRCD->IsChannelValid(chan))
+			{
+				source.Reply(CHAN_X_INVALID, chan.c_str());
+				continue;
+			}
+			if (ChannelInfo::Find(chan))
+			{
+				source.Reply(_("Channel \002%s\002 is already registered."), chan.c_str());
+				continue;
+			}
+			/* a pending application for it is closed, and its applicant told */
+			NickCore *applicant = FindApp(chan);
+			if (applicant)
+			{
+				ext->novaapp.Unset(applicant);
+				if (applicant != nc)
+					Notify(applicant->display, source.service->nick, "Your application for " + chan +
+						" was closed: the network admins registered the channel to " + nc->display + ".");
+			}
+			ChannelInfo *ci = Register(chan, nc, "Registered by the network admins");
+			Log(LOG_ADMIN, source, this) << "FORCEREGISTER " << chan << " for " << nc->display;
+			SendTemplate(this->owner, "chanreg", nc, "", ci->name);
+			Notify(nc->display, source.service->nick, "The network admins registered " + chan +
+				" to you. You are now its owner (level 500) on Q.");
+			source.Reply(_("Channel \002%s\002 registered to \002%s\002."), chan.c_str(), nc->display.c_str());
+			++done;
+		}
+		if (chans.size() > 1)
+			source.Reply(_("%u of %u channel(s) registered to \002%s\002."), done, static_cast<unsigned>(chans.size()), nc->display.c_str());
+	}
+
 	void DoRegister(CommandSource &source, const std::vector<Anope::string> &params)
 	{
 		unsigned need = Config->GetModule(this->owner)->Get<unsigned>("nova_supporters", "6");
@@ -1005,6 +1090,7 @@ class CommandGalaxyNova : public Command
 		this->SetSyntax(_("STATUS"));
 		this->SetSyntax(_("CANCEL"));
 		this->SetSyntax(_("LIST | APPROVE \037#channel\037 | REJECT \037#channel\037 [\037reason\037]  (staff)"));
+		this->SetSyntax(_("FORCEREGISTER \037#channel\037 [\037#channel\037 ...] \037rnick\037  (network admins)"));
 	}
 
 	void Execute(CommandSource &source, const std::vector<Anope::string> &params) anope_override
@@ -1091,25 +1177,14 @@ class CommandGalaxyNova : public Command
 				return;
 			}
 
-			ChannelInfo *ci = new ChannelInfo(params[1]);
-			ci->SetFounder(nc);
-			ci->desc = "Registered via NOVA";
-			Channel *c = Channel::Find(params[1]);
-			if (c && !c->topic.empty())
-			{
-				ci->last_topic = c->topic;
-				ci->last_topic_setter = c->topic_setter;
-				ci->last_topic_time = c->topic_time;
-			}
-			FOREACH_MOD(OnChanRegistered, (ci));
-			if (c)
-				c->CheckModes();
-
+			ChannelInfo *ci = Register(params[1], nc, "Registered via NOVA");
 			Log(LOG_ADMIN, source, this) << "APPROVE " << params[1] << " for " << nc->display;
 			SendTemplate(this->owner, "chanreg", nc, "", ci->name);
 			Notify(nc->display, source.service->nick, "Congratulations! Your channel " + params[1] + " has been registered. You are now its owner (level 500) on Q.");
 			source.Reply(_("Channel \002%s\002 registered to \002%s\002."), params[1].c_str(), nc->display.c_str());
 		}
+		else if (sub.equals_ci("FORCEREGISTER"))
+			DoForce(source, params);
 		else
 			this->OnSyntaxError(source, "");
 	}
@@ -1124,7 +1199,10 @@ class CommandGalaxyNova : public Command
 			"each supporter nickname must be registered with NS.\n"
 			"Supporters can refuse with /MSG Q CHANSUP OFF.\n"
 			" \n"
-			"Example: /MSG NOVA REGISTER #mychan nick1 nick2 nick3 nick4 nick5 nick6"));
+			"Example: /MSG NOVA REGISTER #mychan nick1 nick2 nick3 nick4 nick5 nick6\n"
+			" \n"
+			"Network admins register channels to a registered nick at once, with\n"
+			"no application or supporters: \002FORCEREGISTER \037#channel\037 \037rnick\037\002"));
 		return true;
 	}
 };

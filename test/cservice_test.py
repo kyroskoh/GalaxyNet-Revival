@@ -300,4 +300,28 @@ ask(sp, "OS", f"TRAINING DEL tr{RUN}", r"Access denied")
 ask(staff, "OS", f"TRAINING DEL tr{RUN}", r"deleted")
 ask(staff, "OS", f"TRAINING INFO tr{RUN}", r"not a trainee")
 
+print("== NOVA FORCEREGISTER: network admins register channels to a nick, no supporters")
+fo = Client("fo" + RUN, args.leaf)                       # the nick the channels go to
+reg(fo, f"fo{RUN}@singnet.com.sg")
+fa = Client("fa" + RUN, args.leaf)                       # someone who applied for one of them
+reg(fa, f"fa{RUN}@singnet.com.sg")
+fchan, fchan2, fchan3 = "#fa" + RUN, "#fb" + RUN, "#fc" + RUN
+fa.send(f"JOIN {fchan}"); fa.wait(r" 366 ")
+ask(fa, "NOVA", f"REGISTER {fchan} " + " ".join(s.nick for s in sups), r"has been submitted")
+ask(fo, "NOVA", f"FORCEREGISTER {fchan3} fo{RUN}", r"Access denied")         # not for users
+ask(sp, "NOVA", f"FORCEREGISTER {fchan3} fo{RUN}", r"Access denied")         # nor for other opers
+ask(staff, "NOVA", f"FORCEREGISTER {fchan3} nobody{RUN}", r"isn't registered")
+ask(staff, "NOVA", f"FORCEREGISTER fo{RUN}", r"Syntax")
+ask(staff, "NOVA", f"FORCEREGISTER {fchan3} fo{RUN}", rf"{re.escape(fchan3)}\x02 registered to \x02fo{RUN}")
+check("the owner is told", fo.wait(rf"registered {re.escape(fchan3)} to you", 5) is not None)
+out = ask(staff, "NOVA", f"FORCEREGISTER {fchan},{fchan2} {chan} {rchan} nochan fo{RUN}", r"of 5 channel\(s\) registered")
+check("pending application: registered anyway", f"{fchan}\x02 registered to" in out, out[-500:])
+check("rejected 14-day wait: registered anyway", f"{rchan}\x02 registered to" in out, out[-500:])
+check("comma list", f"{fchan2}\x02 registered to" in out, out[-500:])
+check("a registered channel is left alone", f"{chan}\x02 is already registered" in out, out[-500:])
+check("an invalid name is refused, the rest done", "nochan" in out and "3 of 5" in out, out[-500:])
+check("the applicant is told", fa.wait(rf"application for {re.escape(fchan)} was closed", 5) is not None)
+ask(fa, "NOVA", "STATUS", r"no pending application")
+ask(fo, "Q", f"CHANINFO {fchan}", rf"fo{RUN}")
+
 finish()

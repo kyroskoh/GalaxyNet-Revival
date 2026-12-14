@@ -612,6 +612,42 @@
    ]
   },
   {
+   "key": "NOVA FORCEREGISTER",
+   "who": "Staff",
+   "to": "NOVA",
+   "send": "FORCEREGISTER #fz #fy Wei",
+   "replies": [
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "Channel #fz registered to Wei."
+    },
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "Channel #fy registered to Wei."
+    },
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "2 of 2 channel(s) registered to Wei."
+    }
+   ]
+  },
+  {
+   "key": "NOVA FORCEREGISTER user denied",
+   "who": "Mei",
+   "to": "NOVA",
+   "send": "FORCEREGISTER #fx Mei",
+   "replies": [
+    {
+     "from": "NOVA",
+     "kind": "notice",
+     "text": "Access denied."
+    }
+   ]
+  },
+  {
    "key": "Q CHANINFO",
    "who": "Ling",
    "to": "Q",

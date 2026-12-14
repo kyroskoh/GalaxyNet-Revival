@@ -104,6 +104,7 @@ export const services: Service[] = [
       { syntax: "LIST", what: "Pending applications.", staff: true },
       { syntax: "APPROVE <#chan>", what: "Registers the channel to the applicant.", staff: true },
       { syntax: "REJECT <#chan> [reason]", what: "Turns it down.", staff: true },
+      { syntax: "FORCEREGISTER <#chan> [#chan ...] <rnick>", what: "Network admins: registers channels to a registered nick at once, with no application or supporters. A pending application for one is closed, and its applicant told.", staff: true },
     ],
   },
 ];

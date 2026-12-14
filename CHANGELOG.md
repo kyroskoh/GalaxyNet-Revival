@@ -14,6 +14,11 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the old primary then waits until `db-cluster.sh rejoin`. `db-cluster.sh migrate` copies the single database into
   the cluster, and `db-cluster.sh add <node> <address>` grows it to three nodes, which fail over by themselves.
   `.env` now describes the real network this way. A machine with a node and no IRC server needs no server ids.
+- **`NOVA FORCEREGISTER <#chan> [#chan ...] <rnick>`:** network admins (Services Administrator,
+  `nova/forceregister`) register one or more channels to a registered nick at once, with no application,
+  supporters, or limits on pending and rejected applications. The owner gets a memo and the
+  registration mail; a pending application for one of the channels is closed and its applicant told. Registered and
+  invalid channels are reported and skipped.
 - **Servers from `.env`, on any number of machines:** `scripts/compose-servers.sh` writes the server containers
   (`docker-compose.override.yml`) for the servers in `HUBS`/`LEAVES` that run on this machine, with any ids
   (`hub-na`, `toronto`, ...), and says in `.env.local` which of services, services2 and the database run here

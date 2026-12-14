@@ -210,6 +210,8 @@ ling.drain(1.5)
 rec("NOVA REJECT", oper, "NOVA", f"REJECT {chan3} Supporters must use the channel", r"rejected")
 rec("NOVA STATUS rejected", ling, "NOVA", "STATUS", r"reject|no (pending )?application|none")
 rec("NOVA LIST user denied", mei, "NOVA", "LIST", r"denied|permission|not allowed|privilege")
+rec("NOVA FORCEREGISTER", oper, "NOVA", f"FORCEREGISTER #fz{RUN} #fy{RUN} wei{RUN}", r"2 of 2 channel\(s\) registered to")
+rec("NOVA FORCEREGISTER user denied", mei, "NOVA", f"FORCEREGISTER #fx{RUN} mei{RUN}", r"denied|permission|not allowed|privilege")
 
 # ---------------------------------------------------------------- Q
 print("== Q")
