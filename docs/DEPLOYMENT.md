@@ -71,6 +71,80 @@ set up, in this order (GitHub's own advice, so no one else can claim the subdoma
 Until step 2, the workflow keeps building for `<user>.github.io/<repo>` and warns that `.env` names another address,
 so the site never breaks on the way. The mails' links (`WEBSITE_URL`, `www.<domain>` by default) work from step 4.
 
+### Mail with Brevo and Porkbun
+
+Services send mail for nick registration, lost passwords, email changes and channel approvals. Sending goes through
+**Brevo**'s free SMTP relay (300 mails a day); mail *to* the domain (`cservice@`, `admin@`) arrives through
+**Porkbun**'s free forwarding. Nothing to run yourself, and both keep working when a server is down.
+
+| Direction | Service | What it does |
+|---|---|---|
+| Out: services to users | Brevo SMTP relay | Signs every mail with DKIM for `galaxynet.cc`, so Gmail, Outlook and Yahoo accept it |
+| In: users to the network | Porkbun email forwarding | Up to 20 addresses (`cservice@`, `admin@`, ...) forwarded to inboxes you already have; no catch-all |
+
+**1. Brevo: the sending domain**
+
+1. Sign up at [brevo.com](https://www.brevo.com) (the free plan needs no card).
+2. On Brevo's **Domains** page, add `galaxynet.cc`. Brevo can add the records at
+   Porkbun itself if you log in from there; otherwise add them by hand:
+
+   | Record | Type | Value |
+   |---|---|---|
+   | `galaxynet.cc` | TXT | `brevo-code:...` (proves the domain is yours) |
+   | `brevo1._domainkey.galaxynet.cc`, `brevo2._domainkey.galaxynet.cc` | CNAME | the two DKIM targets Brevo shows (or one TXT `mail._domainkey`) |
+   | `_dmarc.galaxynet.cc` | TXT | `v=DMARC1; p=none; rua=mailto:...` (Brevo suggests one) |
+
+   Copy the values from Brevo's page: they are unique to your account. A domain has **one** DMARC record: if you
+   already have one, keep it and don't add a second.
+3. Press *Authenticate this email domain*. DNS can take up to a day; Brevo shows a green tick for each record.
+4. On Brevo's **Senders** page, add `pulsar@galaxynet.cc` (`MAIL_FROM`) as a sender.
+
+No SPF record is needed for Brevo: it sends with its own return address, and DMARC passes through the DKIM
+signature for `galaxynet.cc`. Later, start DMARC at `p=none`, read the reports for a few weeks, then tighten it to
+`p=quarantine`.
+
+**2. Brevo: the SMTP login**
+
+On Brevo's [SMTP settings](https://app.brevo.com/settings/keys/smtp), *SMTP* tab, copy the **login** and generate an
+**SMTP key** (not an API key). Put them in
+`secrets/galaxynet.env`, never in `.env`, which is committed:
+
+```sh
+MAIL_MODE=smtp
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PORT=587          # STARTTLS; 2525 if your host blocks 587
+SMTP_TLS=on
+SMTP_USER=<the login from the SMTP tab>
+SMTP_PASSWORD=<the SMTP key>
+```
+
+`MAIL_FROM` (`pulsar@<domain>` by default) must be on the domain you authenticated. Apply it with
+`docker compose up -d services` (and `services2` too if you run [failover](MAINTENANCE.md#services-failover)), or
+`systemctl restart galaxynet-services@services` without Docker.
+
+**3. Porkbun: mail to the domain**
+
+Porkbun, *Domain Management > galaxynet.cc > Email (envelope icon) > Email Forwarding*: add `cservice`, `admin` and
+any other address, each forwarded to an inbox you read. Porkbun adds its own MX records when its nameservers serve
+the domain. Replies leave from that inbox's own address, not from `@galaxynet.cc`.
+
+**4. Check it**
+
+1. `docker compose logs services | grep -i mail` shows `Mail: smtp (from pulsar@galaxynet.cc)`.
+2. Register a test nick with your own address (`/msg NS REGISTER you@example.com`). The mail arrives within a minute.
+3. In Gmail, *Show original* says `DKIM: PASS` with domain `galaxynet.cc` and `DMARC: PASS`.
+4. Send a mail to `cservice@galaxynet.cc`: it lands in the forwarding inbox.
+
+**When it fails**
+
+| Symptom | Cause |
+|---|---|
+| No mail, and Brevo's transactional logs show nothing | The login fails: `SMTP_USER` is not the SMTP tab's login, or `SMTP_PASSWORD` is an API key, not an SMTP key |
+| Brevo refuses or blocks the mail | `MAIL_FROM` is not a sender on the authenticated domain |
+| Mail lands in spam, `DKIM: FAIL` or `none` | The DKIM records are missing or not yet visible: check Brevo's Domains page |
+| Mail stops for the rest of the day | The free plan's 300 a day is used up; it starts again the next day. SMTP2GO's free plan (1,000 a month) is a second relay: change `SMTP_*` |
+| Nothing reaches `cservice@` | The forward is missing, or the domain's MX records point elsewhere |
+
 ### Settings
 
 The `.env` of the ideal setup. Every machine gets the **same** `.env`; each one only runs its own part.

@@ -276,6 +276,9 @@ login, and copy the host, port (usually 587), login and key from the provider's 
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASSWORD`, with `SMTP_TLS=on`. Then `docker compose up -d services`
 and register a test nick with your own address.
 
+For galaxynet.cc, the [deployment guide](docs/DEPLOYMENT.md#mail-with-brevo-and-porkbun) walks through Brevo (sending,
+with DKIM and DMARC) and Porkbun's free forwarding (receiving), with the DNS records and checks.
+
 ### Smoke test
 
 ```sh
