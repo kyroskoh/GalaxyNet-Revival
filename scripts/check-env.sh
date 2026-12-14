@@ -5,9 +5,9 @@
 #   scripts/check-env.sh        exit 0 = in step
 set -eu
 cd "$(dirname "$0")/.."
-# per-server settings (SERVER_<ID>_*, and the example network's HUB_* / LEAF<n>_*
+# per-server settings (SERVER_<ID>_*, DB_NODE_<NODE>_ADDRESS, and the example network's HUB_* / LEAF<n>_*
 # ports) describe each network's own servers, so they may differ
-keys() { sed -n 's/^\([A-Z][A-Z0-9_]*\)=.*/\1/p' "$1" | grep -Ev '^(SERVER_[A-Z0-9_]+|HUB_(SERVER|SERVICES)_PORT|LEAF[0-9]+_(PORT|TLS_PORT|SERVER_PORT|NAME|ADDRESS))$'; }
+keys() { sed -n 's/^\([A-Z][A-Z0-9_]*\)=.*/\1/p' "$1" | grep -Ev '^(SERVER_[A-Z0-9_]+|DB_NODE_[A-Z0-9_]+_ADDRESS|HUB_(SERVER|SERVICES)_PORT|LEAF[0-9]+_(PORT|TLS_PORT|SERVER_PORT|NAME|ADDRESS))$'; }
 if [ "$(keys .env)" = "$(keys .env.example)" ]; then
 	echo ".env and .env.example list the same $(keys .env | wc -l) settings"
 	exit 0

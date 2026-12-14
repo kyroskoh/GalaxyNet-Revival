@@ -11,7 +11,9 @@ set -eu
 ENGINE=${SERVICES_DB:-mysql}
 NODES=$(echo "${DB_NODES:-db1,db2,db3}" | tr ',' ' ')
 up() { echo "$1" | tr 'a-z.-' 'A-Z__'; }
-addr() { eval "a=\${DB_NODE_$(up "$1")_ADDRESS:-}"; echo "${a:-$1}"; }
+addr() {   # this machine's own node (DB_NODE_HERE=yes and DB_NODE_ID, from .env.local) is reached inside Docker
+	if [ "${DB_NODE_HERE:-no}" = yes ] && [ "$1" = "${DB_NODE_ID:-}" ]; then echo dbnode; return; fi
+	eval "a=\${DB_NODE_$(up "$1")_ADDRESS:-}"; echo "${a:-$1}"; }
 case "$ENGINE" in
 	pgsql) port=5432; check="option httpchk OPTIONS /primary"; cport=8008 ;;
 	mysql) port=3306; check="option httpchk GET /"; cport=9200 ;;

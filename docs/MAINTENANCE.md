@@ -75,6 +75,10 @@ Good to know:
 |---|---|
 | The nodes, who takes writes, and where dbproxy sends services | `./scripts/db-cluster.sh status` |
 | PostgreSQL: move the primary (before maintenance on it) | `./scripts/db-cluster.sh switchover db2` |
+| Two nodes, the primary's machine is lost: the copy takes over | `./scripts/db-cluster.sh takeover` (on the copy) |
+| The old primary is back after a takeover | `./scripts/db-cluster.sh rejoin` (on it); it prints how to move the primary home |
+| Copy the single database into the cluster | `./scripts/db-cluster.sh migrate` |
+| Add a node | `./scripts/db-cluster.sh add <node> <address>` on every machine |
 | Take a node down for maintenance | `docker compose stop db1` (or `dbnode`); the others carry on |
 | Bring it back | `docker compose start db1`: it catches up by itself |
 | dbproxy's status page | `http://127.0.0.1:8404/` (`DBPROXY_STATS`) |
@@ -82,6 +86,9 @@ Good to know:
 
 Good to know:
 
+- **Two nodes (Toronto and Utah):** Toronto holds the cluster state. Utah down: nothing to do, it catches up when
+  back. Toronto down: Utah has everything but waits for `takeover`; see
+  [Two machines](DEPLOYMENT.md#two-machines-a-primary-and-a-live-copy).
 - **Two of three must be up.** With only one node left, PostgreSQL stops taking writes and Galera stops answering
   (so a split network cannot end up with two databases). Services stop when their lease runs out, and carry on by
   themselves when a second node is back.

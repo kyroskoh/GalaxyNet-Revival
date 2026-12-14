@@ -139,7 +139,8 @@ the other.
 |---|---|---|
 | Hub | `hub-na`, the core | `hub-na2`, takes over as core if `hub-na` is down |
 | Leaf | `toronto` (`toronto.galaxynet.cc`) | `utah` (`utah.galaxynet.cc`) |
-| Services | `services`, and the PostgreSQL database | `services2`: takes over when `services` stops |
+| Services | `services` | `services2`: takes over when `services` stops |
+| Database | `db-toronto`, the PostgreSQL primary | `db-utah`, a live copy that can take over |
 
 `.env` is the **same file on both machines**. It names every server by its public DNS name
 (`SERVER_<ID>_ADDRESS=hub-na.galaxynet.cc`, ...): that is how the other machine reaches it. Servers on the same machine
@@ -148,12 +149,13 @@ reach each other inside Docker. What runs where is each machine's own `.env.loca
 ```sh
 # Toronto (the main machine): once
 ./setup.sh <your-nick>
-./scripts/compose-servers.sh --services services --db hub-na toronto
-docker compose up -d --build
+./scripts/db-cluster.sh init
+./scripts/compose-servers.sh --services services --no-db --db-node db-toronto hub-na toronto
+docker compose up -d --build --remove-orphans
 
 # Salt Lake City: the same .env, secrets/ from Toronto (below), then
-./scripts/compose-servers.sh --services services2 hub-na2 utah
-docker compose up -d --build
+./scripts/compose-servers.sh --services services2 --no-db --db-node db-utah hub-na2 utah
+docker compose up -d --build --remove-orphans
 ```
 
 Copy Toronto's `secrets/` to Salt Lake City over SSH (`scp -r secrets/ user@utah:GalaxyNet-Revival/`), never by
@@ -165,13 +167,16 @@ mail or IRC. services2 needs all of it: the link password, `DB_PASSWORD` and `an
 | `hub-na2`, `utah` | Salt Lake City's IP |
 | `irc` | both IPs (round-robin: users land on either leaf) |
 
-Firewall, on each machine, to the **other** machine's IP only: 7000 and 7001 (hubs), and on Toronto 5432 (the
-database, for services2). 6667 and 6697 stay open to everyone. Database traffic between the machines is not
-encrypted: a WireGuard tunnel between them is better, with `DB_HOST` and the hub addresses on the tunnel.
+Firewall, on each machine, to the **other** machine's IP only: 7000 and 7001 (hubs), and 5432, 8008, 2379
+and 2380 (the database). 6667 and 6697 stay open to everyone. Database traffic between the machines is not
+encrypted: a WireGuard tunnel between them is better, with the database and hub addresses on the tunnel.
 
 If Toronto's services process or its link fails, services2 takes over within about 30 seconds, and hands back when
-`services` returns. If the whole Toronto machine is down, the database is down too, so services2 cannot run; a copy
-of the database in Salt Lake City is the [roadmap](../ROADMAP.md)'s next step.
+`services` returns. Each machine's services reach the database through its own dbproxy, which finds the primary.
+If the whole Toronto machine is down, Utah's copy has every write: `./scripts/db-cluster.sh takeover` in Utah makes
+it the primary, and services2 runs on it. When Toronto is back, `rejoin` there, then move the primary home; see
+[Two machines](DEPLOYMENT.md#two-machines-a-primary-and-a-live-copy). A machine that already ran the single
+database (`--db`): `./scripts/db-cluster.sh migrate` in Toronto copies it into the cluster.
 
 ## Turn a leaf into a hub (or back)
 
