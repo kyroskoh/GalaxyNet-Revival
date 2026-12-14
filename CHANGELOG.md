@@ -90,6 +90,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the services2 name. Nothing else changes until you set `SERVICES_DB`.
 
 ### Fixed
+- The website workflow builds a custom domain's links with `https://` and no longer warns that `http://www.<domain>`
+  differs from `SITE_URL`: Pages reports `http://` until HTTPS is enforced.
 - A renewed certificate is applied by `scripts/reload.sh`: `regen.sh` now copies it into the server, only when it
   matches its key, and reloads TLS. Before, a server kept its old certificate until it restarted.
 
