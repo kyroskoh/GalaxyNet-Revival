@@ -1,0 +1,171 @@
+# Deployment guide
+
+How to run the network for real: the recommended layout, its settings, and a quick start with Docker and without it.
+For day-to-day commands (status, logs, reloads, backups, upgrades) see the [maintenance guide](MAINTENANCE.md); for
+the network's roles and IRC commands, the [oper guide](../OPERS.md).
+
+## The ideal setup
+
+| Machine | Runs | Size | Open ports |
+|---|---|---|---|
+| **hub** | the core hub (`hub`) | 1 vCPU, 1 GB | 7000 to the other servers, 7001 to both services machines |
+| **leaf 1, leaf 2** | a leaf each (`sg1`, `sg2`), in different data centres | 1 vCPU, 1 GB | 6667 and 6697 to everyone |
+| **services A** | `services` and the shared database (`db`, PostgreSQL or MariaDB) | 1 vCPU, 2 GB | 5432 or 3306 to services B only |
+| **services B** | `services2`, standing by | 1 vCPU, 1 GB | none in |
+| optional | a second hub in another region (`ushub`) with its own leaves | 1 vCPU, 1 GB | as the hub |
+
+```
+                services A: services ── db ── services B: services2 (stands by)
+                         \ port 7001             /
+                          hub.galaxynet.org  ───┘        (ushub in another region, optional)
+                         /                \  port 7000
+            sg1.galaxynet.org          sg2.galaxynet.org     <- users: irc.galaxynet.org
+```
+
+Why this layout:
+
+- **Users never reach the hub or services.** Hubs take no clients; services only connect out to a hub.
+- **Two leaves:** users keep chatting while one leaf is down, and `irc.<domain>` sends them to the other.
+- **Two services machines:** if services A dies, services B takes over within about 30 seconds with every nick and
+  channel ([Services failover](../README.md#services-failover)). The database lives on A, so back it up nightly
+  ([Backups](MAINTENANCE.md#backups)); for no single point at all, use a managed PostgreSQL or MySQL instead.
+- **TLS everywhere:** a network CA (`CERT_MODE=ca`) for the links, and a public certificate for `irc.<domain>` if users
+  should see no warning (`CERT_MODE=external`).
+
+On a budget, **one machine** running everything with Docker works well for a small network; you can split it later
+without changing any names.
+
+### DNS
+
+| Record | Points to |
+|---|---|
+| `irc.<domain>` | every leaf (several A records, or GeoDNS by region) |
+| `sg1.<domain>`, `sg2.<domain>` | each leaf |
+| `hub.<domain>` | the hub (only the other servers use it) |
+| `www.<domain>` | the website (GitHub Pages or your web server) |
+
+`services.<domain>` and `services2.<domain>` need no DNS: services connect out to the hub.
+
+### Settings
+
+The `.env` of the ideal setup. Every machine gets the **same** `.env`; each one only runs its own part.
+
+```sh
+NETWORK_NAME=GalaxyNet
+NETWORK_DOMAIN=galaxynet.org
+NETWORK_LOCATION=Singapore
+
+HUBS=hub
+LEAVES=sg1,sg2
+SERVER_HUB_ADDRESS=203.0.113.10       # where the other servers reach each one
+SERVER_SG1_ADDRESS=203.0.113.11
+SERVER_SG2_ADDRESS=198.51.100.12
+SERVER_HUB_REGION=sg
+SERVER_SG1_REGION=sg
+SERVER_SG2_REGION=sg
+
+# services and services2 share PostgreSQL on services A
+SERVICES_DB=pgsql
+DB_HOST=203.0.113.20                  # services A; "db" when everything is on one machine
+SERVICES_PREFERRED=services
+SERVICES_FAILBACK=yes
+
+ADMIN_EMAIL=admin@galaxynet.org
+MAIL_FROM=pulsar@galaxynet.org
+WEBSITE_URL=www.galaxynet.org
+
+CERT_MODE=ca                           # your network CA; external for a public certificate
+```
+
+And in `secrets/galaxynet.env` (made by `setup.sh`, never committed): the passwords, `DB_PASSWORD`, and real mail
+through a provider: `MAIL_MODE=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (see the README's
+[E-mail](../README.md#e-mail-optional)).
+
+## Quick start with Docker
+
+On Ubuntu 24.04 or Debian 12 or newer, with Docker and its compose plugin
+(`curl -fsSL https://get.docker.com | sh`).
+
+**One machine, everything:**
+
+```sh
+git clone https://github.com/kyroskoh/GalaxyNet-Revival.git && cd GalaxyNet-Revival
+nano .env                          # at least NETWORK_NAME, NETWORK_DOMAIN, CERT_MODE (before setup.sh)
+./setup.sh yournick                # secrets, certificates, your /oper password (printed once)
+docker compose up -d --build       # hub, sg1, sg2 and services; the first build takes a few minutes
+./scripts/services-status.sh       # services running?
+```
+
+Then connect to port 6697 of this machine and register your nick (see the README's
+[First steps as the admin](../README.md#first-steps-as-the-admin)).
+
+**With services failover on the same machine:** in `.env` set `SERVICES_DB=pgsql` (or `mysql`) and
+`COMPOSE_PROFILES=failover,db`, then `docker compose up -d --build` again. `setup.sh` already wrote a `DB_PASSWORD`;
+on an older install add one: `echo "DB_PASSWORD=$(openssl rand -hex 16)" >> secrets/galaxynet.env`.
+
+**Several machines:** run `./setup.sh` once, on the hub, then copy the project folder with `.env` and `secrets/` to
+each machine and start only what runs there:
+
+| Machine | Command |
+|---|---|
+| hub | `docker compose up -d --build hub` |
+| leaf | `docker compose up -d --build sg1` |
+| services A | `COMPOSE_PROFILES=db docker compose up -d --build db services` |
+| services B | `COMPOSE_PROFILES=failover docker compose up -d --build --no-deps services2` |
+
+Each machine publishes its own ports; set these in that machine's `.env` (the defaults keep them on 127.0.0.1):
+
+| Machine | In `.env` |
+|---|---|
+| hub | `HUB_SERVER_PORT=7000`, `HUB_SERVICES_PORT=7001` |
+| leaf 2 (on its own machine) | `LEAF2_PORT=6667`, `LEAF2_TLS_PORT=6697` (the defaults 6668 and 6698 are for two leaves on one machine) |
+| services A | `DB_PGSQL_PUBLISH=5432` (or `DB_MYSQL_PUBLISH=3306`), firewalled to services B |
+| services B | `DB_HOST=<services A's address>`, `DB_PORT=5432` (or 3306) |
+
+A leaf or hub on another machine only needs part of `secrets/`: see the
+[server owners guide](SERVER-OWNERS.md#add-a-server-on-another-machine), which also covers ports and firewalls.
+
+## Quick start without Docker
+
+The same software, built from source into `/opt` and run by systemd, on Ubuntu 24.04 or Debian 12 or newer.
+`scripts/install-native.sh` installs the build tools, builds UnrealIRCd or Anope exactly as the Docker images do, and
+adds the systemd units.
+
+```sh
+git clone https://github.com/kyroskoh/GalaxyNet-Revival.git && cd GalaxyNet-Revival
+nano .env
+./setup.sh yournick                               # once, on one machine; copy .env and secrets/ to the others
+
+# a hub or leaf
+sudo ./scripts/install-native.sh ircd
+sudo systemctl enable --now galaxynet-ircd@hub    # or @sg1, @sg2: the ids in HUBS and LEAVES
+
+# services (and, on another machine, services2)
+sudo ./scripts/install-native.sh services
+sudo systemctl enable --now galaxynet-services@services     # @services2 on the standby
+```
+
+| What | Where |
+|---|---|
+| Programs | `/opt/unrealircd`, `/opt/anope` (users `ircd` and `anope`) |
+| Settings | the project folder: `.env`, `secrets/`, `unrealircd/conf/`, `anope/conf/`, through `/galaxynet` links |
+| Units | `galaxynet-ircd@<id>`, `galaxynet-services@services`, `galaxynet-services@services2` |
+| Logs | `journalctl -u galaxynet-ircd@sg1 -f`, `journalctl -u galaxynet-services@services -f` |
+
+Without Docker there is no bundled database: for failover, install PostgreSQL or MariaDB from the distribution
+(`apt install postgresql`), create the database and user, and set `DB_HOST`:
+
+```sh
+sudo -u postgres psql -c "CREATE ROLE anope LOGIN PASSWORD 'the DB_PASSWORD'" -c "CREATE DATABASE anope OWNER anope"
+```
+
+Leave the services machines' database port closed to everything but the two services machines.
+
+## After installing
+
+1. **Register your nick and become Services Root**, then give other people their own oper logins
+   (`./scripts/oper.sh add alice netadmin`): [OPERS.md](../OPERS.md).
+2. **Set up mail** so NS can send passwords ([E-mail](../README.md#e-mail-optional)).
+3. **Publish the website** on GitHub Pages or your own server ([Website](../README.md#website)).
+4. **Schedule backups:** `./scripts/backup.sh` from cron ([Backups](MAINTENANCE.md#backups)).
+5. **Run the tests** on a test copy first if you changed anything ([Verification](../README.md#verification)).

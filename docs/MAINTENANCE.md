@@ -1,0 +1,151 @@
+# Maintenance guide
+
+The commands for running the network day to day, with Docker and without it
+([install-native.sh](DEPLOYMENT.md#quick-start-without-docker)). Run them in the project folder. For setting the
+network up, see the [deployment guide](DEPLOYMENT.md); for IRC commands as an oper, the [oper guide](../OPERS.md).
+
+## Everyday
+
+| Task | With Docker | Without Docker |
+|---|---|---|
+| What is running | `docker compose ps` | `systemctl list-units 'galaxynet-*'` |
+| Which services process runs, and the failover lease | `./scripts/services-status.sh` | same |
+| Follow a log | `docker compose logs -f sg1` | `journalctl -u galaxynet-ircd@sg1 -f` |
+| Services' log | `docker compose logs -f services` | `journalctl -u galaxynet-services@services -f` |
+| Start everything | `docker compose up -d` | `systemctl start galaxynet-ircd@sg1 galaxynet-services@services` |
+| Stop one server | `docker compose stop sg2` | `systemctl stop galaxynet-ircd@sg2` |
+| Restart one server | `docker compose restart sg2` | `systemctl restart galaxynet-ircd@sg2` |
+| Apply `.env`, secrets or opers changes without restarting | `./scripts/reload.sh` | `./scripts/reload.sh` (it runs `systemctl reload` on each unit) |
+
+`reload.sh` covers links, listeners, opers, regions, `SERVICES_HUBS` and certificates. Ports, `LINK_*` settings and
+the services2 or twin names need a restart: `docker compose up -d` (it recreates what changed), or
+`systemctl restart` without Docker.
+
+## Opers
+
+```sh
+./scripts/oper.sh add alice netadmin            # network admin: prints her password once
+./scripts/oper.sh add bob hubadmin hub          # hub admin of hub
+./scripts/oper.sh add carol serveradmin sg1     # admin of leaf sg1 only
+./scripts/oper.sh add dave helper
+./scripts/oper.sh list
+./scripts/oper.sh del dave
+```
+
+Each change is applied at once (`reload.sh`). Servers on other machines: copy `secrets/opers.conf` there and run
+`./scripts/reload.sh` there too. Roles and rights: [OPERS.md](../OPERS.md#roles).
+
+## Services failover
+
+| Task | Command |
+|---|---|
+| Turn it on | `.env`: `SERVICES_DB=pgsql` (or `mysql`) and `COMPOSE_PROFILES=failover,db`; then `docker compose up -d --build` |
+| See who runs | `./scripts/services-status.sh` |
+| Planned switch to services2 (maintenance on services) | `docker compose stop services`: services2 takes over within about 30 seconds |
+| Switch back | `docker compose start services`: it takes over again (`SERVICES_FAILBACK=yes`) |
+| Keep services2 running after a switch | `SERVICES_FAILBACK=no`, then `docker compose up -d services services2` |
+| Without Docker | the same with `systemctl stop` or `start galaxynet-services@services` |
+
+`services-status.sh` prints something like:
+
+```
+database: pgsql
+services: Up 2 hours, Anope running
+services2: Up 2 hours, standing by
+lease: held by services, 18s left; data imported: yes
+```
+
+Good to know:
+
+- **Only one runs at a time.** The other one waits for the lease to run out (`SERVICES_LEASE_TTL`, 20 seconds) before
+  it starts, so they never answer at once.
+- **The database must stay up.** Services that cannot renew the lease stop when it runs out, rather than risk two
+  running. Back the database up ([Backups](#backups)), or use a managed one.
+- **The first time,** `services` copies its data file into the database, and `services2` waits until it has.
+  Start `services` first.
+- **Turning it off:** set `SERVICES_DB=flatfile` and recreate `services`. It goes back to its data file, as it was
+  before the switch: anything changed while on the database stays in the database, and there is no tool yet to copy
+  it back into the file. Take a backup before you switch.
+
+## Backups
+
+```sh
+./scripts/backup.sh                 # into backups/ (kept out of git)
+./scripts/backup.sh /srv/backups
+```
+
+It saves the services data, as a copy of `anope.db` (`SERVICES_DB=flatfile`) or a compressed dump of the database
+(`mysql`, `pgsql`), and `secrets/` with `.env`. Both files hold passwords: keep them private, and off the server.
+Every night at 03:30, keeping 14 days:
+
+```sh
+30 3 * * * cd /srv/GalaxyNet-Revival && ./scripts/backup.sh /srv/backups && find /srv/backups -mtime +14 -delete
+```
+
+**Restoring.** Stop services first, so nothing writes while you restore.
+
+| `SERVICES_DB` | Restore |
+|---|---|
+| `flatfile` | `docker compose stop services`, then `docker compose cp backups/anope-<time>.db services:/opt/anope/data/anope.db` and `docker compose start services` |
+| `pgsql` | `docker compose stop services services2`, then `gunzip -c backups/anope-<time>.sql.gz \| docker compose exec -T -e PGPASSWORD="$DB_PASSWORD" db psql -h 127.0.0.1 -U anope -q anope`, then start them |
+| `mysql` | `docker compose stop services services2`, then `gunzip -c backups/anope-<time>.sql.gz \| docker compose exec -T -e MYSQL_PWD="$DB_PASSWORD" db mariadb -h 127.0.0.1 -u anope anope`, then start them |
+
+Load `DB_PASSWORD` first: `set -a; . secrets/galaxynet.env; set +a`. The dumps replace the tables they hold. Without
+Docker, run `psql` or `mariadb` against your database server directly, and copy `anope.db` into `/opt/anope/data/`
+(owner `anope`).
+
+## Certificates
+
+```sh
+./scripts/issue-cert.sh sg1 && ./scripts/reload.sh    # renew sg1's certificate, same key: nothing else changes
+./scripts/issue-cert.sh sg3                           # a certificate for a new leaf
+./scripts/cert-fingerprints.sh                        # after replacing certificates by hand (CERT_MODE=external)
+```
+
+Renew before `CERT_DAYS` runs out (825 days by default). A new key changes the server's fingerprint: then restart
+the hub as well. More in the README's [TLS certificates](../README.md#tls-certificates).
+
+## Upgrading
+
+```sh
+git pull
+docker compose build                # new images
+docker compose up -d                # recreates the containers that changed
+```
+
+Without Docker: `git pull`, then `sudo ./scripts/install-native.sh ircd --rebuild` (or `services --rebuild`) and
+`systemctl restart` the units. Read the [CHANGELOG](../CHANGELOG.md) first: its "Upgrading" notes say when a release
+needs more than this.
+
+## The website
+
+| Task | Command |
+|---|---|
+| Rebuild after `.env` or text changes | GitHub Pages rebuilds itself on push; your own server: `docker compose --profile web up -d --build web` |
+| Preview on your computer | `cd web && npm install && npm run dev` |
+| Refresh the services replies and screenshots | `./test/commands_test.sh`, then `cd web && npm run shots` |
+| Team names | `web/src/data/staff.ts` |
+| Next GalaxySchool class | `web/src/data/school.ts` |
+| A new Gazette issue | a Markdown file in `web/src/content/gazette/` |
+
+## Tests
+
+Run them on a test copy of the network: some empty the services database. The list and what each checks is in the
+README's [tests](../README.md#smoke-test) and [Verification](../README.md#verification).
+
+```sh
+docker compose --profile test run --rm test     # smoke and edge tests
+./test/commands_test.sh                         # every services command
+./test/failover_test.sh pgsql                   # services2 takes over (or: mysql)
+```
+
+## Troubleshooting
+
+| Symptom | Look at |
+|---|---|
+| Services do not link | `docker compose logs services`: the hub must be in `SERVICES_HUBS` and reachable on 7001, and `SERVICES_LINK_PASSWORD` the same on both sides |
+| A leaf does not link | `docker compose logs sg1`: a "spkifp mismatch" means its certificate changed; run `./scripts/cert-fingerprints.sh` and `./scripts/reload.sh` |
+| services2 never takes over | `./scripts/services-status.sh`: "data imported: no" means `services` has not run on the database yet; start it once |
+| Both services stopped | the database is unreachable: `docker compose logs db`, and check `DB_HOST` and `DB_PASSWORD` |
+| Nobody gets mail | `MAIL_MODE` in `secrets/galaxynet.env`; test with the bundled inbox, `./test/mail_test.sh` |
+| A user lost their password | there is no command for it yet: resetting by mail is next on the [ROADMAP](../ROADMAP.md) |

@@ -114,6 +114,8 @@ services:
     profiles: [db]
     env_file: ["${GALAXYNET_ENV:-./.env}", ./secrets/galaxynet.env]
     networks: [galaxynet]
+    # for services2 on another machine: publish the port, and firewall it to that machine
+    ports: ["${DB_MYSQL_PUBLISH:-127.0.0.1:13306}:3306", "${DB_PGSQL_PUBLISH:-127.0.0.1:15432}:5432"]
     volumes:
       - services-db:/var/lib/galaxynet-db
 

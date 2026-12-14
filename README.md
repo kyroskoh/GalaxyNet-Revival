@@ -89,6 +89,10 @@ users typed them in the 2000s:
 
 ## Quick start (Docker, on a Linux VM)
 
+The short version is below. For the recommended production layout, settings for several machines, and a quick start
+**without Docker** (systemd), see the [deployment guide](docs/DEPLOYMENT.md); for everyday commands, backups and
+upgrades, the [maintenance guide](docs/MAINTENANCE.md).
+
 You need Docker with the compose plugin, on Ubuntu or Debian. A small Linux VM works best. Docker on Windows Server is awkward for this.
 The images are based on Ubuntu 24.04.
 
@@ -508,27 +512,15 @@ docker compose up -d sg3 && ./scripts/reload.sh
 
 ## Running without Docker
 
-The same scripts work on a plain Linux box, one UnrealIRCd per server:
+`scripts/install-native.sh` builds UnrealIRCd or Anope from source into `/opt`, exactly as the Docker images do, and
+adds systemd units that generate the same configs from `.env` and `secrets/`:
 
-1. Build UnrealIRCd 6 with `./Config`, copying `unrealircd/modules/*.c` into `src/modules/third/` first. Build Anope 2.0
-   with `./Config`: copy `anope/modules/*.cpp` into `modules/third/` first, run `./extras` and enable `m_ssl_openssl`
-   (services need TLS to link to a hub).
-2. For each server, load the settings and generate its config, as `unrealircd/entrypoint.sh` does in Docker:
-   ```sh
-   set -a; . ./.env; . secrets/galaxynet.env; . scripts/network-defaults.sh; . scripts/topology.sh; set +a
-   export SERVER_ID=sg1
-   cp unrealircd/conf/common.conf $U/conf/; cp unrealircd/conf/server.conf $U/conf/unrealircd.conf
-   cp secrets/tls/sg1.cert.pem $U/conf/tls/server.cert.pem; cp secrets/tls/sg1.key.pem $U/conf/tls/server.key.pem
-   scripts/gen-unreal-topology.sh sg1 > $U/conf/topology.conf
-   scripts/gen-unreal-opers.sh sg1 secrets/opers.conf $U/conf/galaxynet-linkpolicy.txt > $U/conf/opers.conf
-   ```
-   The generated config uses `/opt/unrealircd/data/rpc.socket` for linkd: adjust the path, or install under
-   `/opt/unrealircd`. Start UnrealIRCd, and `python3 scripts/linkd.py` next to it for automatic linking (set
-   `TOPOLOGY_JSON` when generating the topology so linkd finds the server list).
-3. Copy `anope/conf/*.conf` into Anope's `conf/`, run `scripts/gen-anope.sh conf` (uplinks and oper rights), then fill
-   in the placeholders with the same environment plus `MAIL_ENABLED=yes` or `no`: `scripts/render-conf.sh conf/*.conf`.
-   Copy `secrets/anope-secrets.conf` to `conf/secrets.conf`.
-4. Several servers on one machine need different client ports in each `listen` block.
+```sh
+sudo ./scripts/install-native.sh ircd && sudo systemctl enable --now galaxynet-ircd@sg1
+sudo ./scripts/install-native.sh services && sudo systemctl enable --now galaxynet-services@services
+```
+
+The [deployment guide](docs/DEPLOYMENT.md#quick-start-without-docker) has the details, and the database for failover.
 
 ## Repository layout
 
@@ -540,9 +532,13 @@ scripts/topology.sh           the servers from .env (ids, names, addresses, regi
 scripts/gen-unreal-topology.sh  per-server UnrealIRCd config: me, listeners, links, its own admin
 scripts/gen-unreal-opers.sh   oper blocks from secrets/opers.conf, plus the hub admins' link scopes
 scripts/gen-anope.sh          services uplinks (SERVICES_HUBS) and oper rights
+scripts/gen-twins.sh          the twins NS2, Q2, MS2 and NOVA2 (SERVICES_TWINS)
 scripts/linkd.py              automatic linking: best hub, failover, back to the core, emergency links
 scripts/oper.sh               grant / remove oper roles (netadmin, hubadmin, serveradmin, helper)
-scripts/reload.sh             apply .env / secrets / opers changes to running servers and services
+scripts/reload.sh             apply .env / secrets / opers changes to running servers and services (Docker or systemd)
+scripts/services-status.sh    which services process runs, and the failover lease
+scripts/backup.sh             saves the services data (file or database dump) and secrets/
+scripts/install-native.sh     builds and installs UnrealIRCd or Anope without Docker, with systemd units
 scripts/regen.sh, load-env.sh used inside the containers by the scripts above
 scripts/network-defaults.sh   defaults for empty .env values
 scripts/render-conf.sh        fills {{NAME}} placeholders in the Anope configs
@@ -582,6 +578,8 @@ docs/                         guides for users, channel owners and server owners
 - [docs/CHANNEL-OWNERS.md](docs/CHANNEL-OWNERS.md): channel owners: NOVA, Q levels, settings, keeping order
 - [OPERS.md](OPERS.md): opers: roles and how to grant them, linking, server policy, WALLOPS, services
 - [docs/SERVER-OWNERS.md](docs/SERVER-OWNERS.md): adding servers on this or another machine, hubs, firewall
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): the recommended setup, and quick starts with and without Docker
+- [docs/MAINTENANCE.md](docs/MAINTENANCE.md): everyday commands, failover, backups, certificates, upgrades
 - [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md): what every services command looks like
 - [ROADMAP.md](ROADMAP.md): delivery phases
 - [CHANGELOG.md](CHANGELOG.md): notable changes

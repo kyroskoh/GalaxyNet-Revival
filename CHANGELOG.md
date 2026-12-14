@@ -21,8 +21,18 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`). `anope/modules/m_pgsql.cpp` adds PostgreSQL to Anope
   2.0, which has MySQL and SQLite only. `setup.sh` now writes a `DB_PASSWORD`.
 - **Tests:** `test/failover_test.sh mysql|pgsql`; `commands_test.sh` checks which server each bot sits on.
+- **Deployment and maintenance guides:** `docs/DEPLOYMENT.md` (the recommended layout, its settings, and quick starts
+  with and without Docker) and `docs/MAINTENANCE.md` (everyday commands, failover, backups, certificates, upgrades,
+  troubleshooting).
+- **Without Docker:** `scripts/install-native.sh ircd|services` builds UnrealIRCd or Anope into `/opt` as the images
+  do and adds the systemd units `galaxynet-ircd@<id>` and `galaxynet-services@services|services2`.
+- **Helpers:** `scripts/services-status.sh` (which services process runs, and the lease) and `scripts/backup.sh` (the
+  services data as a file copy or database dump, and `secrets/`).
+- **Settings:** `DB_MYSQL_PUBLISH` and `DB_PGSQL_PUBLISH` publish the bundled database for services2 on another
+  machine (127.0.0.1 by default).
 
 ### Changed
+- `scripts/reload.sh` also reloads `services2`, and the systemd units when run without Docker.
 - NS's reminder on a registered nick says `/msg NS AUTH nick password`, as GalaxyNet did, instead of `IDENTIFY`
   (which still works).
 

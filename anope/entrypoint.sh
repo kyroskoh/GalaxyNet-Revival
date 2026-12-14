@@ -13,7 +13,8 @@ case "${SERVICES_INSTANCE:-services}" in
 esac
 export SERVICES_SELF
 [ -f /galaxynet/secrets/anope-secrets.conf ] || { echo "Missing secrets - run ./setup.sh first"; exit 1; }
-cp /galaxynet/conf/*.conf "$C/"
+# the repository's anope/conf (mounted in Docker; GALAXYNET_CONF without Docker)
+cp "${GALAXYNET_CONF:-/galaxynet/conf}"/*.conf "$C/"
 # secrets.conf from setup.sh: keep its oper block; uplinks now come from SERVICES_HUBS
 awk '/^uplink/{skip=1} skip&&/^}/{skip=0; next} !skip' /galaxynet/secrets/anope-secrets.conf > "$C/secrets.conf"
 [ -f "$C/services.motd" ] || echo "Welcome to $NETWORK_NAME Services." > "$C/services.motd"
