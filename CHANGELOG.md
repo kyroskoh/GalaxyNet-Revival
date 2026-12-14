@@ -11,7 +11,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   domain) and receiving through Porkbun's free forwarding, with the DNS records, checks, common failures, and what
   Brevo and SMTP2GO need before they send.
 - **`scripts/mail.sh`:** `setup resend|brevo|smtp2go|custom` writes the SMTP settings to `secrets/galaxynet.env`,
-  asking for the key without showing it (or from `--key-file`), and `--apply` restarts services; `test <address>`
+  with the key given after the provider or with `--key`, read from `--key-file`, or asked for without showing it;
+  `--apply` restarts services; `test <address>`
   sends a mail the way services do and says why it was refused; `status` and `off`.
 - **`.env.example`**: every setting at its default, for a new network or another machine; `setup.sh` copies it when
   `.env` is missing, and `scripts/check-env.sh` (a check on every pull request) keeps it in step with `.env`.

@@ -126,7 +126,8 @@ Docker, run `psql` or `mariadb` against your database server directly, and copy 
 ```sh
 ./scripts/mail.sh status                    # the relay in use, the key hidden
 ./scripts/mail.sh test you@example.com      # a test mail through it
-./scripts/mail.sh setup resend --apply      # a new Resend key (rotate it here after revoking the old one)
+./scripts/mail.sh setup resend --apply      # a new Resend key, asked for (rotate it here after revoking the old one)
+ ./scripts/mail.sh setup resend re_... --apply   # or given (the leading space keeps it out of bash's history)
 ./scripts/mail.sh off --apply               # stop sending mail
 ```
 

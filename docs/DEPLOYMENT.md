@@ -110,10 +110,13 @@ shown once). Then, on the machine that runs services:
 ./scripts/mail.sh test you@example.com      # sends a test mail the way services do
 ```
 
-`mail.sh` writes the settings to `secrets/galaxynet.env` (mode 600, never committed): the key never appears on
-screen, on a command line or in `.env`. It refuses a key that does not start with `re_` and the ports that don't
-work here, and `test` says why a mail was refused. For scripts, give the key with `--key-file <file>` or in
-`SMTP_PASSWORD`. `mail.sh status` shows the settings with the key hidden; `mail.sh off` stops sending.
+Or pass the key straight away: `./scripts/mail.sh setup resend re_... --apply` (or `--key re_...`). A key on the
+command line is saved in the shell's history and briefly visible to other users of the machine: start the line with
+a space (bash then skips it, with `HISTCONTROL=ignorespace`), or use the prompt or `--key-file <file>`.
+
+`mail.sh` writes the settings to `secrets/galaxynet.env` (mode 600, never committed) and never prints the key. It
+refuses a key that does not start with `re_` and the ports that don't work here, and `test` says why a mail was
+refused. For scripts, `SMTP_PASSWORD` in the environment works too. `mail.sh status` shows the settings with the key hidden; `mail.sh off` stops sending.
 
 By hand instead, the same lines in `secrets/galaxynet.env` (never in `.env`, which is committed):
 

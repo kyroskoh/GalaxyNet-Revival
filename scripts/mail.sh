@@ -1,9 +1,10 @@
 #!/bin/sh
 # mail.sh - the SMTP relay services send their mails through.
 #
-#   scripts/mail.sh setup resend [--apply]
-#        Resend (smtp.resend.com, login "resend"): asks for the API key without
-#        showing it, and writes MAIL_MODE and SMTP_* to secrets/galaxynet.env.
+#   scripts/mail.sh setup resend [re_... | --key re_...] [--apply]
+#        Resend (smtp.resend.com, login "resend"): the API key given, or asked
+#        for without showing it; writes MAIL_MODE and SMTP_* to
+#        secrets/galaxynet.env.
 #   scripts/mail.sh setup brevo|smtp2go|custom [--host H] [--port P] [--user U] [--tls on|off] [--apply]
 #        the same for another relay (asks for what the options don't give).
 #   scripts/mail.sh test <address>
@@ -13,10 +14,13 @@
 #   scripts/mail.sh off [--apply]
 #        stops sending mail (MAIL_MODE=off).
 #
-# The key is read from the terminal, or from --key-file <file>, or from
-# SMTP_PASSWORD in the environment (for scripts). It is never shown, never
-# passed on a command line, and stays in secrets/ (mode 600), which is never
-# committed. --apply restarts services (and services2, if it runs) so the new
+# The key: given on the command line (after the provider, or --key), from
+# --key-file <file>, from SMTP_PASSWORD in the environment, or asked for on
+# the terminal without showing it. A key on the command line lands in the
+# shell's history and is briefly visible to other users (ps): start the line
+# with a space (bash skips it with HISTCONTROL=ignorespace), or use the
+# prompt or --key-file. The key is never printed, and stays in secrets/
+# (mode 600), which is never committed. --apply restarts services (and services2, if it runs) so the new
 # settings are used; without it, run: docker compose up -d services
 set -eu
 cd "$(dirname "$0")/.."
@@ -71,7 +75,7 @@ setup)
 		custom) ;;
 		*) die "setup resend | brevo | smtp2go | custom" ;;
 	esac
-	gaveuser=no
+	gaveuser=no; keyarg=""; gavekey=no
 	while [ $# -gt 0 ]; do
 		case "$1" in
 			--host) host=$2; shift 2 ;;
@@ -80,7 +84,10 @@ setup)
 			--tls) tls=$2; shift 2 ;;
 			--key-file) keyfile=$2; shift 2 ;;
 			--apply) doapply=yes; shift ;;
-			*) die "unknown option $1" ;;
+			--key) [ $# -ge 2 ] || die "--key needs the key"; [ "$gavekey" = no ] || die "two keys given"
+				keyarg=$2; gavekey=yes; shift 2 ;;
+			-*) die "unknown option $1" ;;
+			*) [ "$gavekey" = no ] || die "two keys given"; keyarg=$1; gavekey=yes; shift ;;
 		esac
 	done
 	ask() { # ask <prompt>: a line from the terminal
@@ -93,8 +100,11 @@ setup)
 	case "$port" in 465|2465) die "port $port uses TLS from the start, which is not supported here: use 587 (or 2587)" ;; esac
 	case "$tls" in on|off) ;; *) die "--tls must be on or off" ;; esac
 
-	# the key: a file, the environment, or the terminal (not echoed)
-	if [ -n "$keyfile" ]; then
+	# the key: the command line, a file, the environment, or the terminal (not echoed)
+	if [ "$gavekey" = yes ]; then
+		[ -z "$keyfile" ] || die "give the key once: on the command line or with --key-file"
+		key=$keyarg
+	elif [ -n "$keyfile" ]; then
 		[ -f "$keyfile" ] || die "no file $keyfile"
 		key=$(head -n 1 "$keyfile" | tr -d '\r\n')
 	elif [ -n "${SMTP_PASSWORD:-}" ]; then
