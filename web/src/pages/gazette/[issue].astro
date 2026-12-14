@@ -1,0 +1,9 @@
+---
+import Issue from "../../layouts/Issue.astro";
+import { issues } from "../../lib/gazette";
+export async function getStaticPaths() {
+  return (await issues()).map((i) => ({ params: { issue: i.id }, props: { issue: i } }));
+}
+const { issue } = Astro.props;
+---
+<Issue issue={issue} />

@@ -1,6 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
 import { net } from "../lib/network";
+import SubNav from "../components/SubNav.astro";
+import { cservice } from "../lib/sections";
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const expiry = net.nickExpireDays ? `${net.nickExpireDays} days` : null;
 
@@ -32,9 +34,10 @@ const groups: { head: string; rules: Rule[] }[] = [
   },
 ];
 ---
-<Base title="User guidelines" description={`The rules for using ${net.name}: nicks, passwords, channels, bots and abuse reports.`} page="guidelines">
+<Base title="User guidelines" description={`The rules for using ${net.name}: nicks, passwords, channels, bots and abuse reports.`} page="cservice">
   <article class="doc">
     <div class="container">
+      <SubNav items={cservice} current="/guidelines/" label="Cservice" />
       <header class="doc-head">
         <h1>User guidelines</h1>
         <p class="lead">A few rules that keep {net.name} safe and friendly.</p>

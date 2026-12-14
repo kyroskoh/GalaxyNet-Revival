@@ -8,7 +8,8 @@ import { net } from "../lib/network";
 interface Props {
   title: string;
   description: string;
-  page?: "home" | "services" | "channels" | "guidelines" | "botflag" | "other";
+  /** which top-level menu item to mark as the current page */
+  page?: "home" | "about" | "services" | "cservice" | "school" | "gazette" | "other";
 }
 const { title, description, page = "other" } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -16,8 +17,20 @@ const href = (p: string) => `${base}${p}`;
 const links = [
   { id: "home", label: "Connect", to: "/#connect" },
   { id: "services", label: "Services", to: "/services/" },
-  { id: "channels", label: "Channels", to: "/channels/" },
-  { id: "guidelines", label: "Guidelines", to: "/guidelines/" },
+  { id: "cservice", label: "Cservice", to: "/cservice/" },
+  { id: "school", label: "School", to: "/school/" },
+  { id: "gazette", label: "Gazette", to: "/gazette/" },
+  { id: "about", label: "Network", to: "/history/" },
+];
+const footer = [
+  { label: "Services", to: "/services/" },
+  { label: "Your channel", to: "/channels/" },
+  { label: "Guidelines", to: "/guidelines/" },
+  { label: "Spam-Com", to: "/spamcom/" },
+  { label: "Servers", to: "/servers/" },
+  { label: "Policy", to: "/policy/" },
+  { label: "Committees", to: "/committees/" },
+  { label: "Support", to: "/support/" },
 ];
 const fullTitle = page === "home" ? title : `${title} | ${net.name}`;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
@@ -58,10 +71,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
       <div class="container">
         <p class="closing">Ask for help any night in {net.helpChannel}.</p>
         <nav aria-label="Footer">
-          <a href={href("/services/")}>Services</a>
-          <a href={href("/channels/")}>Channels</a>
-          <a href={href("/guidelines/")}>Guidelines</a>
-          <a href={href("/botflag/")}>Bot flags</a>
+          {footer.map((l) => <a href={href(l.to)}>{l.label}</a>)}
           <a href={`mailto:${net.adminEmail}`}>{net.adminEmail}</a>
           <a href="https://github.com/kyroskoh/GalaxyNet-Revival">Source on GitHub</a>
         </nav>

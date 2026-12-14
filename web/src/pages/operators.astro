@@ -1,0 +1,26 @@
+---
+import Doc from "../layouts/Doc.astro";
+import Seats from "../components/Seats.astro";
+import { net } from "../lib/network";
+import { about } from "../lib/sections";
+import { operators } from "../data/staff";
+
+const roles = [
+  { name: "Network admin", line: "Every server: links, network bans, services administration." },
+  { name: "Hub admin", line: "Their hub and the servers under it." },
+  { name: "Server admin", line: "Their own leaf: link it, unlink it, ban locally." },
+  { name: "Helper", line: `Answers in ${net.helpChannel}, with services’ help tools.` },
+];
+---
+<Doc title="Operators" description={`Who runs the ${net.name} servers, and what each role may do.`} page="about" heading="Operators" lead="Opers never ask for your password." menu={{ items: about, current: "/operators/", label: "Network" }} mark="about">
+  <section class="doc-section" aria-labelledby="roles">
+    <h2 id="roles">Roles</h2>
+    <ul class="rows">
+      {roles.map((r) => <li><span class="name name--title">{r.name}</span><span class="line">{r.line}</span></li>)}
+    </ul>
+  </section>
+  <section class="doc-section" aria-labelledby="who">
+    <h2 id="who">Who</h2>
+    <Seats members={operators} />
+  </section>
+</Doc>

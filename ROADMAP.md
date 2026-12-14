@@ -1,0 +1,15 @@
+# Roadmap
+
+[CHANGELOG.md](CHANGELOG.md) records what each release delivered. The commands come from the old *GalaxyNet
+HelpDesk* reference, and the website's sections from archived copies of the original sites (2003 to 2004).
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1. Network | Hub and leaves in Docker, TLS with your own or a trusted CA, hubs without clients, the whole network in `.env` | ✅ Done |
+| 2. Services | Q, NS, MS and NOVA with the GalaxyNet commands, registration mail | ✅ Done |
+| 3. Linking and roles | Several hubs, linkd (region, ping, failover), oper roles, server allow and block lists, services failover | ✅ Done |
+| 4. Nicks and mail | Nick expiry after 90 days, permanent nicks on request, Mailpit test inbox | ✅ Done |
+| 5. Website | Connect, register, channels, the command reference, guidelines, bot flags; GitHub Pages or your own server | ✅ Done |
+| 6. Website sections | History, servers, policy, committees, operators, support, Cservice, Spam-Com, helpers, School, Gazette; every command checked and shown with services' real replies | 🚧 In review |
+| 7. Cservice by services | Lost passwords by mail, channel transfers (60 days, new owner at 499), email changes (no free mail), nick changes keeping access, rejected channels (14-day wait), bot flags with a `[BOT]` marker, Spam-Com NOOP and suspensions, helper training, trial links for new servers, `AUTH` in NS's login reminder | 🗓️ Planned |
+| 8. Later | GeoDNS for `irc.<domain>`, a web form for Cservice requests, the Gazette's archive of old issues | 💡 Future |

@@ -8,6 +8,8 @@
 : "${IRC_HOSTNAME:=irc.$NETWORK_DOMAIN}"
 : "${HELP_CHANNEL:=#Cservice}"
 : "${ABUSE_CHANNEL:=#Outerlimits}"
+: "${SPAM_CHANNEL:=#Spam}"
+: "${SCHOOL_CHANNEL:=#GalaxySchool}"
 : "${OPER_CHANNEL:=#opers}"
 : "${ADMIN_EMAIL:=admin@$NETWORK_DOMAIN}"
 : "${CLOAK_PREFIX:=$NETWORK_NAME}"

@@ -1,0 +1,25 @@
+---
+import Doc from "../layouts/Doc.astro";
+import { net } from "../lib/network";
+import { about } from "../lib/sections";
+
+/* Facts from the archived galaxynet.org pages (2003–2004), in our own words. */
+const years = [
+  { year: "1996", line: "On 18 May, three servers left NewNet and started GalaxyNet." },
+  { year: "2002", line: "The network comes through a hard year and writes down its server policy." },
+  { year: "2003", line: "New servers join on a test link first; Net-Com is elected each year." },
+  { year: "2004", line: "Cservice, Spam-Com, GalaxySchool and the monthly Gazette all run." },
+  { year: "2026", line: `${net.name} comes back, on UnrealIRCd and Anope, with the same commands.` },
+];
+---
+<Doc title="History" description={`How ${net.name} started in 1996 and why it is back.`} page="about" heading="Since 1996" lead="The original began in 1996. This revival keeps its commands and its committees." menu={{ items: about, current: "/history/", label: "Network" }} mark="about">
+  <section class="doc-section" aria-labelledby="years">
+    <h2 id="years" class="visually-hidden">Timeline</h2>
+    <ol class="timeline">
+      {years.map((y) => (
+        <li><span class="year">{y.year}</span><p>{y.line}</p></li>
+      ))}
+    </ol>
+    <p class="section-line note">Drawn from archived copies of the original site, 2003 to 2004.</p>
+  </section>
+</Doc>

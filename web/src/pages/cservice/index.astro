@@ -1,0 +1,32 @@
+---
+import Doc from "../../layouts/Doc.astro";
+import Seats from "../../components/Seats.astro";
+import { net } from "../../lib/network";
+import { cservice, cserviceTiles } from "../../lib/sections";
+import { team } from "../../data/staff";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const num = (i: number) => String(i + 1).padStart(2, "0");
+---
+<Doc title="Cservice" description={`Channel and nick services on ${net.name}: transfers, lost passwords, email and nick changes, bot flags.`} page="cservice" heading="Cservice" lead={`Channels, nicks and passwords. Ask in ${net.helpChannel} or mail ${net.cserviceEmail}.`} menu={{ items: cservice, current: "/cservice/", label: "Cservice" }} mark="cservice">
+  <section class="doc-section" aria-labelledby="services">
+    <h2 id="services">Six services</h2>
+    <ol class="tiles">
+      {cserviceTiles.map((t, i) => (
+        <li>
+          <a href={`${base}${t.to}`}>
+            <span class="tile-num">{num(i)}<span class="tile-kind">.service</span></span>
+            <span class="tile-name">{t.label}</span>
+            <span class="tile-line">{t.line}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </section>
+  <section class="doc-section team" aria-labelledby="staff">
+    <div class="team-head">
+      <h2 id="staff">Staff</h2>
+      <p>{team("cservice").does}</p>
+    </div>
+    <Seats members={team("cservice").members} />
+  </section>
+</Doc>

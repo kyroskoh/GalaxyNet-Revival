@@ -1,0 +1,43 @@
+---
+import Doc from "../layouts/Doc.astro";
+import { net, type Server } from "../lib/network";
+import { about } from "../lib/sections";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+/* Leaves grouped by region, numbered .01, .02 as on the old server list. */
+const regions = new Map<string, Server[]>();
+for (const s of net.leaves) {
+  const r = s.region ? s.region.toUpperCase() : "Anywhere";
+  regions.set(r, [...(regions.get(r) ?? []), s]);
+}
+const pad = (n: number) => `.${String(n).padStart(2, "0")}`;
+---
+<Doc title="Servers" description={`The ${net.name} servers you can connect to, by region.`} page="about" heading="Servers" lead={`Connect to ${net.irc} and you land on one of these.`} menu={{ items: about, current: "/servers/", label: "Network" }} mark="about">
+  {[...regions].map(([region, list]) => (
+    <section class="doc-section" aria-label={`Servers in ${region}`}>
+      <h2>{region}</h2>
+      <ol class="numbered">
+        {list.map((s, i) => (
+          <li>
+            <span class="num">{pad(i + 1)}</span>
+            <span class="name name--title">{s.name}</span>
+            <span class="line"><a class="link" href={`ircs://${s.name}:${net.tlsPort}`}>SSL {net.tlsPort}</a> <a class="link" href={`irc://${s.name}:${net.plainPort}`}>Plain {net.plainPort}</a></span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
+  <section class="doc-section" aria-labelledby="hubs">
+    <h2 id="hubs">Hubs</h2>
+    <p class="section-line">Hubs carry the network between leaves. They take servers only, never people.</p>
+    <ol class="numbered">
+      {net.hubs.map((s, i) => (
+        <li><span class="num">{pad(i + 1)}</span><span class="name name--title">{s.name}</span><span class="line">{s.region ? s.region.toUpperCase() : ""}</span></li>
+      ))}
+    </ol>
+  </section>
+  <section class="doc-section" aria-label="Run a server">
+    <p class="statement-line">Want to run a leaf?</p>
+    <p class="section-line">New servers start on a trial link. Read the <a class="link" href={`${base}/policy/`}>server policy</a>, then the <a class="link" href="https://github.com/kyroskoh/GalaxyNet-Revival/blob/main/docs/SERVER-OWNERS.md">server owners guide</a>.</p>
+  </section>
+</Doc>

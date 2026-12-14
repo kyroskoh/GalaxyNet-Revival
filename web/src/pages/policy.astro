@@ -1,0 +1,26 @@
+---
+import Doc from "../layouts/Doc.astro";
+import { net } from "../lib/network";
+import { about } from "../lib/sections";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+const server = [
+  { name: "A reachable admin", line: "Someone who answers for the server, and is online when it links." },
+  { name: "Kept up to date", line: "The network’s own image and its certificates, updated when Net-Com asks." },
+  { name: "No floods, no bot farms", line: "A server whose users flood or bot gets cut off." },
+  { name: "A trial link first", line: "New servers are watched before they join for good." },
+  { name: "Net-Com decides", line: "Net-Com keeps the allow and block lists, and may unlink any server." },
+];
+---
+<Doc title="Policy" description={`What ${net.name} expects of its servers and its users.`} page="about" heading="Policy" lead="Short on purpose: what a linked server owes the network." menu={{ items: about, current: "/policy/", label: "Network" }} mark="about">
+  <section class="doc-section" aria-labelledby="server">
+    <h2 id="server">Servers</h2>
+    <ul class="rows">
+      {server.map((r) => <li><span class="name name--title">{r.name}</span><span class="line">{r.line}</span></li>)}
+    </ul>
+  </section>
+  <section class="doc-section" aria-label="Users">
+    <p class="statement-line">The rules for people are in the guidelines.</p>
+    <p class="section-line"><a class="link" href={`${base}/guidelines/`}>Read the user guidelines</a></p>
+  </section>
+</Doc>

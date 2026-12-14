@@ -1,0 +1,12 @@
+---
+import type { Item } from "../lib/sections";
+interface Props { items: Item[]; current: string; label: string; slant?: boolean }
+const { items, current, label, slant = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const isAnchor = (to: string) => to.startsWith("#");
+---
+<nav class:list={["subnav", { "subnav--slant": slant }]} aria-label={label}>
+  {items.map((i) => (
+    <a href={isAnchor(i.to) ? i.to : `${base}${i.to}`} aria-current={i.to === current ? "page" : undefined}><span>{i.label}</span></a>
+  ))}
+</nav>

@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import { net } from "../lib/network";
 import { services } from "../data/commands";
+import { exchangesFor, variant } from "../lib/replies";
 
 const fill = (s: string) => s.replaceAll("{services}", net.services);
 const count = services.reduce((n, s) => n + s.commands.length, 0);
@@ -11,7 +12,7 @@ const count = services.reduce((n, s) => n + s.commands.length, 0);
     <div class="container">
       <header class="doc-head">
         <h1>Every services command</h1>
-        <p class="lead">Message a service: <code>/msg Q OPME #yourchannel</code>.</p>
+        <p class="lead">Message a service: <code>/msg Q OPME #yourchannel</code>. Open any command to see what services answer.</p>
       </header>
 
       <form class="finder" role="search" onsubmit="return false" hidden>
@@ -34,6 +35,23 @@ const count = services.reduce((n, s) => n + s.commands.length, 0);
                 <code>/msg {s.nick} {c.syntax}</code>
                 <span class="what">{fill(c.what)}</span>
                 <span class="tag">{c.staff ? "Staff" : c.level !== undefined ? `Level ${c.level}` : ""}</span>
+                {exchangesFor(s.nick, c.syntax).length > 0 && (
+                  <details class="reply">
+                    <summary>What services answer</summary>
+                    {exchangesFor(s.nick, c.syntax).map((e) => (
+                      <figure class="transcript transcript--small">
+                        {variant(s.nick, c.syntax, e) && <figcaption>{variant(s.nick, c.syntax, e)}</figcaption>}
+                        <ol>
+                          <li><span class="who">{e.who}</span><span class="you">/msg {e.to} {e.send}</span></li>
+                          {e.replies.map((r) => (
+                            <li class:list={[r.kind === "mode" && "event"]}><span class="who">{r.kind === "mode" ? "*" : `-${r.from}-`}</span><span class="svc">{r.text}</span></li>
+                          ))}
+                          {e.replies.length === 0 && <li><span class="who"></span><span class="svc">(no reply)</span></li>}
+                        </ol>
+                      </figure>
+                    ))}
+                  </details>
+                )}
               </li>
             ))}
           </ul>
@@ -48,7 +66,7 @@ const count = services.reduce((n, s) => n + s.commands.length, 0);
   const input = document.querySelector<HTMLInputElement>("#find");
   const out = document.querySelector<HTMLOutputElement>("#found");
   const none = document.querySelector<HTMLElement>("#none");
-  const rows = Array.from(document.querySelectorAll<HTMLLIElement>(".cmds li"));
+  const rows = Array.from(document.querySelectorAll<HTMLLIElement>(".cmds > li"));
   const blocks = Array.from(document.querySelectorAll<HTMLElement>("[data-svc]"));
   if (form && input && out && none) {
     form.hidden = false;
@@ -60,7 +78,7 @@ const count = services.reduce((n, s) => n + s.commands.length, 0);
         r.hidden = !hit;
         if (hit) shown++;
       }
-      for (const b of blocks) b.hidden = !b.querySelector(".cmds li:not([hidden])");
+      for (const b of blocks) b.hidden = !b.querySelector(".cmds > li:not([hidden])");
       out.value = words.length ? `${shown} of ${rows.length} commands` : `${rows.length} commands`;
       none.hidden = shown > 0;
     };

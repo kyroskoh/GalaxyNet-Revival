@@ -1,6 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
 import { net } from "../lib/network";
+import SubNav from "../components/SubNav.astro";
+import { cservice } from "../lib/sections";
 
 const fields = ["Bot nick:", "Your own registered nick:", "What the bot does:", "Channels it will sit in, with their owners' OK (yes/no):"];
 const mailto = `mailto:${net.cserviceEmail}?subject=${encodeURIComponent("Bot flag request")}&body=${encodeURIComponent(fields.join("\n"))}`;
@@ -16,9 +18,10 @@ const rules = [
   { name: "Behave", line: "A bot that floods or messages people unasked loses its flag." },
 ];
 ---
-<Base title="Bot flags" description={`How to request a bot flag for your bot nick on ${net.name}.`} page="botflag">
+<Base title="Bot flags" description={`How to request a bot flag for your bot nick on ${net.name}.`} page="cservice">
   <article class="doc">
     <div class="container">
+      <SubNav items={cservice} current="/botflag/" label="Cservice" />
       <header class="doc-head">
         <h1>Request a bot flag</h1>
         <p class="lead">Register the bot’s nick, then tell Cservice what it does.</p>

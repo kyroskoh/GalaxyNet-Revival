@@ -1,0 +1,39 @@
+---
+import { render } from "astro:content";
+import Base from "./Base.astro";
+import Masthead from "../components/Masthead.astro";
+import { issues, month, monthYear, type Issue } from "../lib/gazette";
+import { net } from "../lib/network";
+
+interface Props { issue: Issue; archive?: boolean }
+const { issue, archive = false } = Astro.props;
+const { Content } = await render(issue);
+const all = await issues();
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+<Base title={archive ? "The Gazette" : `Gazette ${issue.data.issue}: ${issue.data.title}`} description={issue.data.summary} page="gazette">
+  <article class="doc doc--gazette">
+    <div class="container">
+      <Masthead month={month(issue.data.date)} heading={issue.data.title}>
+        <p class="lead">Issue {issue.data.issue}, {monthYear(issue.data.date)}. {issue.data.summary}</p>
+      </Masthead>
+      <div class="prose prose--gazette">
+        <Content />
+        <p class="byline">{issue.data.editors}</p>
+      </div>
+      <section class="doc-section" aria-labelledby="archive">
+        <h2 id="archive">Archive</h2>
+        <ol class="numbered">
+          {all.map((i) => (
+            <li>
+              <span class="num">{`.${String(i.data.issue).padStart(2, "0")}`}</span>
+              <a class="name name--title link-plain" href={`${base}/gazette/${i.id}/`} aria-current={i.id === issue.id ? "page" : undefined}>{i.data.title}</a>
+              <span class="line">{monthYear(i.data.date)}</span>
+            </li>
+          ))}
+        </ol>
+        <p class="section-line back">Want to write for the Gazette? Ask in {net.helpChannel}.</p>
+      </section>
+    </div>
+  </article>
+</Base>

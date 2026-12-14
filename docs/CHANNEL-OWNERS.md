@@ -77,5 +77,6 @@ Floods, spam bots or takeover attempts you cannot handle: ask in **#Cservice**, 
 
 ## 5. Handing over or giving up
 
-* To hand the channel to someone else, ask the channel staff in #Cservice: ownership (level 500) is changed by staff.
+* To hand the channel to someone else, add them at **499** (`/msg Q ADD #MyChannel nick 499`), then both of you ask
+  in #Cservice. The channel must have been yours for at least 60 days; staff move the 500 to the new owner.
 * `/msg Q FORGET #MyChannel` drops the registration (owner only). Everyone's access is gone.

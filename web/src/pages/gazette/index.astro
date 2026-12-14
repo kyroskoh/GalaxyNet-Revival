@@ -1,0 +1,6 @@
+---
+import Issue from "../../layouts/Issue.astro";
+import { issues } from "../../lib/gazette";
+const [latest] = await issues();
+---
+<Issue issue={latest} archive />
