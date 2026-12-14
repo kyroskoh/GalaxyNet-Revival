@@ -2,7 +2,7 @@
 # setting from .env that was left empty, and exports them all.
 # (Server names and addresses: see scripts/topology.sh.)
 : "${NETWORK_NAME:=GalaxyNet}"
-: "${NETWORK_DOMAIN:=galaxynet.org}"
+: "${NETWORK_DOMAIN:=galaxynet.cc}"
 : "${NETWORK_LOCATION:=Singapore}"
 : "${SERVICES_NAME:=services.$NETWORK_DOMAIN}"
 : "${SERVICES2_NAME:=services2.$NETWORK_DOMAIN}"

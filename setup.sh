@@ -11,7 +11,12 @@ cd "$(dirname "$0")"
 OPER_NICK="${1:-admin}"
 S=secrets
 
-# Network settings and servers from .env
+# Network settings and servers from .env (a new copy starts from .env.example)
+if [ -z "${GALAXYNET_ENV:-}" ] && [ ! -f .env ] && [ -f .env.example ]; then
+	cp .env.example .env
+	echo "Created .env from .env.example. Set NETWORK_DOMAIN (and anything else) in .env, then run ./setup.sh again."
+	exit 1
+fi
 set -a
 ENVFILE="${GALAXYNET_ENV:-./.env}"; [ -f "$ENVFILE" ] && . "$ENVFILE"
 . ./scripts/network-defaults.sh

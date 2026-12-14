@@ -1,8 +1,9 @@
 # Builds the website (web/) and publishes it on GitHub Pages.
 # One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
-# Own domain instead of <owner>.github.io/<repo>: set the repository variables
-# SITE_URL (e.g. https://www.galaxynet.org) and SITE_BASE (/), and add the domain
-# under Settings > Pages > Custom domain.
+# The address is where Pages serves the site: <owner>.github.io/<repo>, or your
+# custom domain once it is set under Settings > Pages (docs/DEPLOYMENT.md), or
+# the repository variables SITE_URL / SITE_BASE if set. When SITE_URL in .env
+# names another address, the build warns: the custom domain is not active yet.
 name: Website
 
 on:
@@ -35,11 +36,20 @@ jobs:
       - name: Build
         working-directory: web
         env:
-          SITE_URL: ${{ vars.SITE_URL || steps.pages.outputs.origin }}
-          SITE_BASE: ${{ vars.SITE_BASE || steps.pages.outputs.base_path }}
+          VAR_SITE_URL: ${{ vars.SITE_URL }}
+          VAR_SITE_BASE: ${{ vars.SITE_BASE }}
+          PAGES_ORIGIN: ${{ steps.pages.outputs.origin }}
+          PAGES_BASE: ${{ steps.pages.outputs.base_path }}
         run: |
+          if [ -n "$VAR_SITE_URL" ]; then url=$VAR_SITE_URL; base=${VAR_SITE_BASE:-/}
+          else url=$PAGES_ORIGIN; base=${PAGES_BASE:-/}; fi
+          env_url=$(sed -n 's/^SITE_URL=//p' ../.env | tr -d '"')
+          if [ -n "$env_url" ] && [ "${env_url%/}" != "${url%/}" ]; then
+            echo "::warning::Pages serves the site at $url, but SITE_URL in .env is $env_url: add it as the custom domain (Settings > Pages)"
+          fi
+          echo "Building for $url$base"
           npm ci
-          npm run build
+          SITE_URL=$url SITE_BASE=$base npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist

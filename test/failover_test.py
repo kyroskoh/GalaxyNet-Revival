@@ -14,7 +14,7 @@ from irctest import *  # noqa: E402
 
 STATE = "/out/failover.json"
 S1 = SERVICES
-S2 = os.environ.get("SERVICES2_NAME") or "services2." + (os.environ.get("NETWORK_DOMAIN") or "galaxynet.org")
+S2 = os.environ.get("SERVICES2_NAME") or "services2." + (os.environ.get("NETWORK_DOMAIN") or "galaxynet.cc")
 
 
 def links(c):

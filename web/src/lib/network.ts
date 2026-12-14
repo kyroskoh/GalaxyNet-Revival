@@ -30,7 +30,7 @@ const env = (k: string): string => (process.env[k] ?? fileEnv[k] ?? "").trim();
 const or = (k: string, d: string): string => env(k) || d;
 
 const NETWORK_NAME = or("NETWORK_NAME", "GalaxyNet");
-const NETWORK_DOMAIN = or("NETWORK_DOMAIN", "galaxynet.org");
+const NETWORK_DOMAIN = or("NETWORK_DOMAIN", "galaxynet.cc");
 const WEBSITE_URL = or("WEBSITE_URL", `www.${NETWORK_DOMAIN}`);
 
 const ids = (k: string, d: string) =>

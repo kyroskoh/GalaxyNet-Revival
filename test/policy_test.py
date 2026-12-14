@@ -16,7 +16,7 @@ ap.add_argument("--cache", default="/state/root-pass")
 args = ap.parse_args()
 
 E = os.environ
-D = E.get("NETWORK_DOMAIN") or "galaxynet.org"
+D = E.get("NETWORK_DOMAIN") or "galaxynet.cc"
 HUB, SG1, SG2 = f"hub.{D}", f"sg1.{D}", f"sg2.{D}"
 SVC = E.get("SERVICES_NAME") or f"services.{D}"
 RUN = str(int(time.time()) % 100000)

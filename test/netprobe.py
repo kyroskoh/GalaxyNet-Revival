@@ -13,7 +13,7 @@ Exit code 0 = ok.
 import os, re, socket, ssl, sys, time
 
 E = os.environ
-DOMAIN = E.get("NETWORK_DOMAIN") or "galaxynet.org"
+DOMAIN = E.get("NETWORK_DOMAIN") or "galaxynet.cc"
 
 
 def name(x):

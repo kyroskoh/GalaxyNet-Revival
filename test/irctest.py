@@ -20,7 +20,7 @@ ap.add_argument("--verbose", "-v", action="store_true")
 args = ap.parse_args()
 
 # Services server name, from .env (the test container gets .env as its environment)
-SERVICES = os.environ.get("SERVICES_NAME") or "services." + (os.environ.get("NETWORK_DOMAIN") or "galaxynet.org")
+SERVICES = os.environ.get("SERVICES_NAME") or "services." + (os.environ.get("NETWORK_DOMAIN") or "galaxynet.cc")
 failures = 0
 RUN = str(int(time.time()) % 100000)
 
@@ -196,7 +196,7 @@ def oper_login():
     if pw:
         auth(oper, pw)
     else:
-        pw = register(oper, f"{args.oper_nick}.{RUN}@galaxynet.org")
+        pw = register(oper, f"{args.oper_nick}.{RUN}@galaxynet.cc")
         auth(oper, pw)
         try:
             open(cache, "w").write(pw or "")

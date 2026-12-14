@@ -12,7 +12,7 @@ import glob
 from irctest import *
 
 OUTBOX = "/outbox"
-DOMAIN = os.environ.get("NETWORK_DOMAIN") or "galaxynet.org"
+DOMAIN = os.environ.get("NETWORK_DOMAIN") or "galaxynet.cc"
 wait_for_services()
 
 

@@ -27,7 +27,7 @@ ap.add_argument("--services-root", default="", help="NICK:PASSWORD of the Servic
 args = ap.parse_args()
 
 E = os.environ
-DOMAIN = E.get("NETWORK_DOMAIN") or "galaxynet.org"
+DOMAIN = E.get("NETWORK_DOMAIN") or "galaxynet.cc"
 HUB = E.get("HUB_NAME") or "hub." + DOMAIN
 SG1 = E.get("LEAF1_NAME") or "sg1." + DOMAIN
 SG2 = E.get("LEAF2_NAME") or "sg2." + DOMAIN

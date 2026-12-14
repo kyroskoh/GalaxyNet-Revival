@@ -19,7 +19,7 @@ wait_for_services()
 
 E = os.environ
 MAILPIT = E.get("MAILPIT_URL") or "http://mailpit:8025"
-DOMAIN = E.get("NETWORK_DOMAIN") or "galaxynet.org"
+DOMAIN = E.get("NETWORK_DOMAIN") or "galaxynet.cc"
 NET = E.get("NETWORK_NAME") or "GalaxyNet"
 FROM = (E.get("MAIL_FROM") or f"pulsar@{DOMAIN}").lower()
 

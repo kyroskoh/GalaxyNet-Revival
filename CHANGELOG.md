@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`.env.example`**: every setting at its default, for a new network or another machine; `setup.sh` copies it when
+  `.env` is missing, and `scripts/check-env.sh` (a check on every pull request) keeps it in step with `.env`.
 - **Let's Encrypt certificates:** `CERT_MODE=acme` and `scripts/letsencrypt.sh` (`renew`, `issue`, `status`, `revoke`,
   `cron`) get and renew certificates from Let's Encrypt, ZeroSSL or a private ACME CA with the DNS-01 challenge. Each
   server keeps its own key, so its fingerprint stays the same; shared keys, private names and IP addresses are
@@ -71,6 +73,11 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `SERVICES_LEASE_TTL` to 20 seconds, or 30 with a cluster.
 
 ### Changed
+- The network's domain is now **galaxynet.cc** (`NETWORK_DOMAIN`), and the website's address
+  `https://www.galaxynet.cc` (`SITE_URL`). The guides' examples use it; the history keeps galaxynet.org, the
+  original network's domain.
+- The website workflow builds for wherever GitHub Pages serves the site, and warns while `SITE_URL` in `.env` names a
+  custom domain that is not active yet, so the site never breaks while the domain is set up.
 - `MS EMAIL` now changes the address the same way as `NS EMAIL` (confirmed, no free mail). The hidden `MS SETMAIL`
   and `NS SET PASSWORD` are gone: they skipped those checks and `PASS`'s old-password check.
 - The website's Cservice pages and bot flag page describe the services commands instead of mailing Cservice.

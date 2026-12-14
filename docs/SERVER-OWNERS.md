@@ -88,7 +88,7 @@ The other machine runs the same repository with Docker, but starts **only its ow
 3. **Publish the hub's server port** so the new server can reach it: in `.env`, `HUB_SERVER_PORT=7000` (or
    `198.51.100.10:7000`), then `docker compose up -d hub`. Firewall it (below).
 4. `./scripts/reload.sh`, so the hub accepts `us1`'s fingerprint.
-5. In ALLOWLIST mode: `/msg OS SERVER ALLOW us1.galaxynet.org`.
+5. In ALLOWLIST mode: `/msg OS SERVER ALLOW us1.galaxynet.cc`.
 
 ### What the server's owner gets
 
@@ -133,7 +133,7 @@ docker compose logs -f us1            # "linkd: linking us1... to hub...", then 
 ```
 
 The leaf dials the hub on port 7000. The hub does not need to reach the leaf, unless a network admin wants to link it
-from the hub side (`/CONNECT us1.galaxynet.org 7000 hub.galaxynet.org`): then publish the leaf's 7000 too
+from the hub side (`/CONNECT us1.galaxynet.cc 7000 hub.galaxynet.cc`): then publish the leaf's 7000 too
 (`LEAF<n>_SERVER_PORT` in the default compose file, or a `7000:7000` port in your override).
 
 ### An external hub

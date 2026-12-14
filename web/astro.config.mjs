@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 /*
  * SITE_URL and SITE_BASE decide where the site lives:
  *   GitHub Pages (project site): SITE_URL=https://kyroskoh.github.io SITE_BASE=/GalaxyNet-Revival
- *   your own domain:             SITE_URL=https://www.galaxynet.org  SITE_BASE=/
+ *   your own domain:             SITE_URL=https://www.galaxynet.cc  SITE_BASE=/
  * Taken from the environment first (the GitHub Pages workflow sets both), then
  * from the project's .env (or GALAXYNET_ENV), then none and /.
  */
