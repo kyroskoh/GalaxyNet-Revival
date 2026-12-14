@@ -13,6 +13,7 @@
 # The servers' certificates and fingerprints are put back at the end.
 set -u
 cd "$(dirname "$0")/.."
+. ./test/env.sh
 T=.test/acme-test
 mkdir -p .test
 rm -rf "$T"; mkdir -p "$T/backup"

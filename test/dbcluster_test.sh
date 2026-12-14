@@ -6,9 +6,10 @@
 # the database failed over), starts the dead node again. Then puts it all back.
 set -u
 cd "$(dirname "$0")/.."
+. ./test/env.sh
 ENGINE=${1:-pgsql}
 mkdir -p .test/out; ENV=$(mktemp .test/dbcluster.XXXXXX.env)
-cat .env > "$ENV"; printf 'SERVICES_DB=%s\nDB_CLUSTER=cluster\nDB_HOST=\n' "$ENGINE" >> "$ENV"
+cat "$GALAXYNET_ENV" > "$ENV"; printf 'SERVICES_DB=%s\nDB_CLUSTER=cluster\nDB_HOST=\n' "$ENGINE" >> "$ENV"
 export GALAXYNET_ENV="$ENV" SERVICES_DB="$ENGINE"
 ./scripts/db-cluster.sh init >/dev/null
 set -a; . "$ENV"; . secrets/galaxynet.env; set +a

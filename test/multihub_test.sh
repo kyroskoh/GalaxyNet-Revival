@@ -6,8 +6,9 @@
 #   hubs   hub (sg, core), ushub (us)       leaves  sg1 (sg), us1 (us), sg2 (no region)
 set -u
 cd "$(dirname "$0")/.."
+. ./test/env.sh
 mkdir -p .test; ENV=$(mktemp .test/multihub.XXXXXX.env)
-cat .env > "$ENV"
+cat "$GALAXYNET_ENV" > "$ENV"
 cat >> "$ENV" <<'X'
 HUBS=hub,ushub
 LEAVES=sg1,sg2,us1
@@ -22,7 +23,7 @@ LINK_CHECK_INTERVAL=5
 LINK_REHOME_ROUNDS=2
 X
 export GALAXYNET_ENV="$ENV"
-export COMPOSE_FILE=docker-compose.yml:test/docker-compose.multihub.yml   # also for scripts/reload.sh
+export COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:test/docker-compose.multihub.yml   # also for scripts/reload.sh
 DC="docker compose"
 set -a; . "$ENV"; . secrets/galaxynet.env; set +a
 fails=0

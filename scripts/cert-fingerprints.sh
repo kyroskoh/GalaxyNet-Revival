@@ -9,7 +9,7 @@
 # restart: docker compose up -d --force-recreate
 set -eu
 cd "$(dirname "$0")/.."
-set -a; ENVFILE="${GALAXYNET_ENV:-./.env}"; [ -f "$ENVFILE" ] && . "$ENVFILE"; . ./scripts/network-defaults.sh; . ./scripts/topology.sh; set +a
+set -a; ENVFILE="${GALAXYNET_ENV:-./.env}"; case "$ENVFILE" in /*|./*) ;; *) ENVFILE="./$ENVFILE" ;; esac; [ -f "$ENVFILE" ] && . "$ENVFILE"; [ -f ./.env.local ] && . ./.env.local; . ./scripts/network-defaults.sh; . ./scripts/topology.sh; set +a
 S=secrets
 ENV="$S/galaxynet.env"
 [ -f "$ENV" ] || { echo "Run ./setup.sh first"; exit 1; }

@@ -46,30 +46,16 @@ Example: a third leaf `sg3`.
    ```
    With `CERT_MODE=external`, put `sg3.cert.pem` / `sg3.key.pem` in `secrets/tls/` and run
    `./scripts/cert-fingerprints.sh sg3` instead.
-3. Give it a container. Create `docker-compose.override.yml` (Docker Compose reads it automatically):
-   ```yaml
-   services:
-     sg3:
-       image: galaxynet/unrealircd
-       build: ./unrealircd
-       restart: unless-stopped
-       env_file: ["${GALAXYNET_ENV:-./.env}", ./secrets/galaxynet.env]
-       environment: { SERVER_ID: sg3, GALAXYNET_ENV_PATH: "${GALAXYNET_ENV:-.env}" }
-       networks: [galaxynet]
-       volumes:
-         - ./unrealircd/conf:/galaxynet/conf:ro
-         - ./scripts:/galaxynet/scripts:ro
-         - ./secrets:/galaxynet/secrets:ro
-         - .:/galaxynet/project:ro
-         - sg3-data:/opt/unrealircd/data
-       ports: ["6669:6667", "6699:6697"]
-   volumes:
-     sg3-data:
+3. Give it a container. The built-in containers are `hub`, `sg1` and `sg2`; for any other id, write them from `.env`:
+   ```sh
+   ./scripts/compose-servers.sh         # writes docker-compose.override.yml for the servers on this machine
    ```
-   A hub gets no client ports, only `"127.0.0.1:17003:7000"` (or `7000:7000` if servers elsewhere link to it).
+   It gives every server here a container. Leaves get 6667/6697 (the next leaf 6668/6698, ...). Hubs get their server
+   ports on 127.0.0.1 only. Set `SERVER_SG3_PORTS` in `.env` for other ports, and run it again after changing
+   `HUBS`, `LEAVES`, an address or ports. Don't edit the file it writes.
 4. Start it and tell the other servers about it:
    ```sh
-   docker compose up -d sg3
+   docker compose up -d --remove-orphans
    ./scripts/reload.sh                  # the hubs learn sg3's fingerprint; sg3 links by itself
    ```
 5. Add `sg3` to the DNS round-robin for `irc.<domain>`, and give the owner their login (`scripts/oper.sh add <name>
@@ -85,8 +71,9 @@ The other machine runs the same repository with Docker, but starts **only its ow
 1. In `.env`: add `us1` to `LEAVES`, and set `SERVER_US1_ADDRESS=203.0.113.21` and `SERVER_US1_REGION=us`.
 2. Issue its certificate (`./scripts/issue-cert.sh us1`) and admin password (as above). In `CERT_MODE=ca` the network
    CA signs it, so clients trust it too.
-3. **Publish the hub's server port** so the new server can reach it: in `.env`, `HUB_SERVER_PORT=7000` (or
-   `198.51.100.10:7000`), then `docker compose up -d hub`. Firewall it (below).
+3. **Publish the hub's server port** so the new server can reach it: in `.env`, `SERVER_HUB_PORTS=7000:7000` (or
+   `198.51.100.10:7000:7000`; add `7001:7001` if services elsewhere link to it), then
+   `./scripts/compose-servers.sh && docker compose up -d`. Firewall it (below).
 4. `./scripts/reload.sh`, so the hub accepts `us1`'s fingerprint.
 5. In ALLOWLIST mode: `/msg OS SERVER ALLOW us1.galaxynet.cc`.
 
@@ -124,11 +111,12 @@ SERVER_USHUB_ADDRESS=203.0.113.20
 `SERVER_<ID>_ADDRESS` is the only thing that differs between machines: it says how **this machine** reaches each
 server. Everything else in `.env` stays as the network admin sent it.
 
-Create `docker-compose.override.yml` with the server's container, as in *Add a server on the same machine* step 3
-(`SERVER_ID: us1`, ports `6667:6667` and `6697:6697`), then start **only that service**:
+Then write this machine's containers and start them. `compose-servers.sh` sees that every other server has an
+address elsewhere, so only `us1` runs here (and no services: none of the hubs runs here):
 
 ```sh
-docker compose up -d --build us1      # builds the UnrealIRCd image the first time
+./scripts/compose-servers.sh          # docker-compose.override.yml: us1 only
+docker compose up -d --build          # builds the UnrealIRCd image the first time
 docker compose logs -f us1            # "linkd: linking us1... to hub...", then "Server linked"
 ```
 
@@ -139,8 +127,51 @@ from the hub side (`/CONNECT us1.galaxynet.cc 7000 hub.galaxynet.cc`): then publ
 ### An external hub
 
 The same, with three differences: put the id in `HUBS` (not `LEAVES`); publish its port **7000** to every server that
-links to it; and if services should be able to link to it, add it to `SERVICES_HUBS` (on the services machine), publish
+links to it (`SERVER_<ID>_PORTS=7000:7000` on its machine, then `compose-servers.sh` again); and if services should be able to link to it, add it to `SERVICES_HUBS` (on the services machine), publish
 its port **7001** to the services machine, and give its owner `SERVICES_LINK_PASSWORD` too.
+
+### Example: Toronto and Salt Lake City
+
+The network in this repository's `.env`: two machines, each with a hub and a leaf, services on one and services2 on
+the other.
+
+| | Toronto (primary) | Salt Lake City (secondary) |
+|---|---|---|
+| Hub | `hub-na`, the core | `hub-na2`, takes over as core if `hub-na` is down |
+| Leaf | `toronto` (`toronto.galaxynet.cc`) | `utah` (`utah.galaxynet.cc`) |
+| Services | `services`, and the PostgreSQL database | `services2`: takes over when `services` stops |
+
+`.env` is the **same file on both machines**. It names every server by its public DNS name
+(`SERVER_<ID>_ADDRESS=hub-na.galaxynet.cc`, ...): that is how the other machine reaches it. Servers on the same machine
+reach each other inside Docker. What runs where is each machine's own `.env.local`, written by `compose-servers.sh`:
+
+```sh
+# Toronto (the main machine): once
+./setup.sh <your-nick>
+./scripts/compose-servers.sh --services services --db hub-na toronto
+docker compose up -d --build
+
+# Salt Lake City: the same .env, secrets/ from Toronto (below), then
+./scripts/compose-servers.sh --services services2 hub-na2 utah
+docker compose up -d --build
+```
+
+Copy Toronto's `secrets/` to Salt Lake City over SSH (`scp -r secrets/ user@utah:GalaxyNet-Revival/`), never by
+mail or IRC. services2 needs all of it: the link password, `DB_PASSWORD` and `anope-secrets.conf`.
+
+| DNS record | Points to |
+|---|---|
+| `hub-na`, `toronto` | Toronto's IP |
+| `hub-na2`, `utah` | Salt Lake City's IP |
+| `irc` | both IPs (round-robin: users land on either leaf) |
+
+Firewall, on each machine, to the **other** machine's IP only: 7000 and 7001 (hubs), and on Toronto 5432 (the
+database, for services2). 6667 and 6697 stay open to everyone. Database traffic between the machines is not
+encrypted: a WireGuard tunnel between them is better, with `DB_HOST` and the hub addresses on the tunnel.
+
+If Toronto's services process or its link fails, services2 takes over within about 30 seconds, and hands back when
+`services` returns. If the whole Toronto machine is down, the database is down too, so services2 cannot run; a copy
+of the database in Salt Lake City is the [roadmap](../ROADMAP.md)'s next step.
 
 ## Turn a leaf into a hub (or back)
 
@@ -160,9 +191,12 @@ services survive that machine going down.
 
 1. **Give it the network's settings:** the same `.env`, and a `secrets/galaxynet.env` with `SERVICES_LINK_PASSWORD`
    and `DB_PASSWORD`. Copy `secrets/anope-secrets.conf` too: it holds the services secrets.
-2. **Point it at the database:** set `DB_HOST` to the database's address. The database must accept connections from
-   both services machines (3306 for MySQL and MariaDB, 5432 for PostgreSQL), and nothing else.
-3. **Start only services2:** `docker compose up -d --no-deps services2`, with `COMPOSE_PROFILES=failover`.
+2. **Point it at the database:** `DB_HOST` in `.env` is the database's public address. The database's own machine
+   reaches it inside Docker (`compose-servers.sh --db` writes `DB_HOST=db` to its `.env.local`). The database must
+   accept connections from both services machines (3306 for MySQL and MariaDB, 5432 for PostgreSQL), and nothing else
+   (`DB_PGSQL_PUBLISH=5432`, firewalled).
+3. **Run services2 there:** `./scripts/compose-servers.sh --services services2 [its servers]`, then
+   `docker compose up -d`. On the database's machine: `--services services --db`.
 
 It links to the same hubs (`SERVICES_HUBS`), so open port 7001 on those hubs to this machine as well. The hubs already
 accept both names, `services.<domain>` and `services2.<domain>`.

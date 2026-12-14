@@ -16,6 +16,8 @@ network up, see the [deployment guide](DEPLOYMENT.md); for IRC commands as an op
 | Stop one server | `docker compose stop sg2` | `systemctl stop galaxynet-ircd@sg2` |
 | Restart one server | `docker compose restart sg2` | `systemctl restart galaxynet-ircd@sg2` |
 | Apply `.env`, secrets or opers changes without restarting | `./scripts/reload.sh` | `./scripts/reload.sh` (it runs `systemctl reload` on each unit) |
+| After changing `HUBS`, `LEAVES`, addresses or ports | `./scripts/compose-servers.sh && docker compose up -d --remove-orphans` | |
+| What runs on this machine | `cat .env.local` (`LOCAL_SERVERS`, `SERVICES_HERE`, `DB_HERE`) | |
 
 `reload.sh` covers links, listeners, opers, regions, `SERVICES_HUBS` and certificates. Ports, `LINK_*` settings and
 the services2 or twin names need a restart: `docker compose up -d` (it recreates what changed), or
@@ -39,7 +41,7 @@ Each change is applied at once (`reload.sh`). Servers on other machines: copy `s
 
 | Task | Command |
 |---|---|
-| Turn it on | `.env`: `SERVICES_DB=pgsql` (or `mysql`) and `COMPOSE_PROFILES=failover,db`; then `docker compose up -d --build` (with a [database cluster](DEPLOYMENT.md#database-cluster): `failover,dbcluster`) |
+| Turn it on | `.env`: `SERVICES_DB=pgsql` (or `mysql`); `./scripts/compose-servers.sh --services both --db` (or services2 on another machine: [deployment guide](DEPLOYMENT.md#quick-start-with-docker)); then `docker compose up -d --build` (with a [database cluster](DEPLOYMENT.md#database-cluster): `COMPOSE_PROFILES=failover,dbcluster`) |
 | See who runs | `./scripts/services-status.sh` |
 | Planned switch to services2 (maintenance on services) | `docker compose stop services`: services2 takes over within about 30 seconds |
 | Switch back | `docker compose start services`: it takes over again (`SERVICES_FAILBACK=yes`) |
@@ -178,10 +180,13 @@ needs more than this.
 
 ## Tests
 
-Run them on a test copy of the network: some empty the services database. The list and what each checks is in the
+Run them on a test copy of the network, never on the live one: some empty the services database. They use the
+example network in `.env.example` (hub, sg1, sg2), not your `.env`. The list and what each checks is in the
 README's [tests](../README.md#smoke-test) and [Verification](../README.md#verification).
 
 ```sh
+export GALAXYNET_ENV=.env.example               # the example network
+./scripts/compose-servers.sh && docker compose up -d --build
 docker compose --profile test run --rm test     # smoke and edge tests
 ./test/commands_test.sh                         # every services command
 ./test/failover_test.sh pgsql                   # services2 takes over (or: mysql)

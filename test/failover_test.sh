@@ -6,9 +6,10 @@
 # Runs on the Docker host, after ./setup.sh (needs DB_PASSWORD in secrets).
 set -u
 cd "$(dirname "$0")/.."
+. ./test/env.sh
 mkdir -p .test/out; ENV=$(mktemp .test/failover.XXXXXX.env)
 ENGINE=${1:-mysql}
-cat .env > "$ENV"; echo "SERVICES_DB=$ENGINE" >> "$ENV"
+cat "$GALAXYNET_ENV" > "$ENV"; echo "SERVICES_DB=$ENGINE" >> "$ENV"
 export GALAXYNET_ENV="$ENV"
 set -a; . "$ENV"; . secrets/galaxynet.env; set +a
 [ -n "${DB_PASSWORD:-}" ] || { echo "DB_PASSWORD is missing from secrets/galaxynet.env"; exit 1; }

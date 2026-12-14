@@ -7,14 +7,15 @@
 # then puts services back as they were.
 set -u
 cd "$(dirname "$0")/.."
-set -a; . ./.env; . secrets/galaxynet.env; set +a
+. ./test/env.sh
+set -a; . "$GALAXYNET_ENV"; . secrets/galaxynet.env; set +a
 mkdir -p .test/out
 cat > .test/mail-file.yml <<'YML'
 services:
   services:
     environment: { MAIL_MODE: file, TRANSFER_MIN_AGE: 20s }
 YML
-docker compose -f docker-compose.yml -f .test/mail-file.yml up -d --no-deps --force-recreate services >/dev/null 2>&1
+docker compose $DCFILES -f .test/mail-file.yml up -d --no-deps --force-recreate services >/dev/null 2>&1
 STAFF=cst$$; STAFFPW=TestStaff$$x
 SPAM=csp$$; SPAMPW=TestSpam$$x
 ./scripts/oper.sh add "$STAFF" netadmin '*' "$STAFFPW" >/dev/null 2>&1

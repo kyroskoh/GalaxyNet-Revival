@@ -7,7 +7,7 @@
 # Restore: see docs/MAINTENANCE.md, "Backups".
 set -eu
 cd "$(dirname "$0")/.."
-set -a; . "${GALAXYNET_ENV:-./.env}"; [ -f secrets/galaxynet.env ] && . secrets/galaxynet.env; . ./scripts/network-defaults.sh; set +a
+set -a; _e=${GALAXYNET_ENV:-./.env}; case "$_e" in /*|./*) ;; *) _e="./$_e" ;; esac; . "$_e"; [ -f secrets/galaxynet.env ] && . secrets/galaxynet.env; [ -f ./.env.local ] && . ./.env.local; . ./scripts/network-defaults.sh; set +a
 OUT=${1:-backups}
 mkdir -p "$OUT"; chmod 700 "$OUT"
 T=$(date +%Y%m%d-%H%M%S)

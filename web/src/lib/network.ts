@@ -41,6 +41,7 @@ export interface Server {
   id: string;
   name: string;
   region: string;
+  location: string;
   role: "hub" | "leaf";
 }
 
@@ -52,6 +53,7 @@ const server = (id: string, role: Server["role"]): Server => {
     role,
     name: env(`SERVER_${upper(id)}_NAME`) || legacy || `${id}.${NETWORK_DOMAIN}`,
     region: env(`SERVER_${upper(id)}_REGION`),
+    location: env(`SERVER_${upper(id)}_LOCATION`) || env("NETWORK_LOCATION") || "Singapore",
   };
 };
 

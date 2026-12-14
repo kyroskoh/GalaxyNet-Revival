@@ -18,7 +18,7 @@ if [ -z "${GALAXYNET_ENV:-}" ] && [ ! -f .env ] && [ -f .env.example ]; then
 	exit 1
 fi
 set -a
-ENVFILE="${GALAXYNET_ENV:-./.env}"; [ -f "$ENVFILE" ] && . "$ENVFILE"
+ENVFILE="${GALAXYNET_ENV:-./.env}"; case "$ENVFILE" in /*|./*) ;; *) ENVFILE="./$ENVFILE" ;; esac; [ -f "$ENVFILE" ] && . "$ENVFILE"; [ -f ./.env.local ] && . ./.env.local
 . ./scripts/network-defaults.sh
 . ./scripts/topology.sh
 set +a
@@ -108,6 +108,13 @@ fi
 
 chmod -R go-rwx "$S"
 
+# the containers for the servers on this machine (docker-compose.override.yml, .env.local)
+SERVERSMSG="Containers: scripts/compose-servers.sh (when Docker is installed)"
+if command -v docker >/dev/null 2>&1; then
+	if out=$(./scripts/compose-servers.sh 2>&1); then SERVERSMSG=$(printf '%s\n' "$out" | grep -v '^Start' | sed '2,$s/^/  /')
+	else SERVERSMSG="Containers: not yet. $(printf '%s\n' "$out" | sed 's/^compose-servers.sh: //' | sed '2,$s/^/  /')"; fi
+fi
+
 cat <<MSG
 Done. Secrets are in ./$S (keep them private).
 
@@ -116,6 +123,8 @@ Done. Secrets are in ./$S (keep them private).
   Server admins      :  /oper serveradmin <SERVER_<ID>_ADMIN_PASSWORD in $S/galaxynet.env> (own leaf only)
   Services root      :  register the nick "$OPER_NICK" with NS, then /oper
   $CERTMSG
+  $SERVERSMSG
 
 Next:  docker compose up -d --build
+       (another machine: docs/SERVER-OWNERS.md; it runs scripts/compose-servers.sh)
 MSG

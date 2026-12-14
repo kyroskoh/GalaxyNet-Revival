@@ -133,7 +133,7 @@ setup)
 	setvar SMTP_USER "$user"
 	setvar SMTP_PASSWORD "$key"
 	echo "Mail settings saved in $SECRETS: $host:$port, login ${user:-none}, TLS $tls, key ${key:+set (${#key} characters)}"
-	from=$(set -a; . "${GALAXYNET_ENV:-./.env}"; . ./scripts/network-defaults.sh; printf '%s' "$MAIL_FROM")
+	from=$(set -a; _e=${GALAXYNET_ENV:-./.env}; case "$_e" in /*|./*) ;; *) _e="./$_e" ;; esac; . "$_e"; . ./scripts/network-defaults.sh; printf '%s' "$MAIL_FROM")
 	echo "Mails come from $from (MAIL_FROM): its domain, ${from#*@}, must be verified at the relay."
 	if [ "$doapply" = yes ]; then apply; else echo "Use them now: docker compose up -d services   (or: scripts/mail.sh setup ... --apply)"; fi
 	echo "Then: scripts/mail.sh test you@example.com" ;;
@@ -151,7 +151,7 @@ status)
 test)
 	to="${1:-}"
 	case "$to" in *@*.*) ;; *) die "test <address>: an address to send the test mail to" ;; esac
-	set -a; . "${GALAXYNET_ENV:-./.env}"; . "$SECRETS"; . ./scripts/network-defaults.sh; set +a
+	set -a; _e=${GALAXYNET_ENV:-./.env}; case "$_e" in /*|./*) ;; *) _e="./$_e" ;; esac; . "$_e"; . "$SECRETS"; [ -f ./.env.local ] && . ./.env.local; . ./scripts/network-defaults.sh; set +a
 	[ "$MAIL_MODE" = smtp ] || die "MAIL_MODE is $MAIL_MODE: set up a relay first (scripts/mail.sh setup resend)"
 	msg=$(printf 'From: %s <%s>\nTo: %s\nSubject: %s mail test\nDate: %s\nContent-Type: text/plain; charset=utf-8\n\nThis is a test from %s services: mail works.\nSent by scripts/mail.sh at %s.\n.\n' \
 		"$NETWORK_NAME" "$MAIL_FROM" "$to" "$NETWORK_NAME" "$(date -R)" "$NETWORK_NAME" "$(date -u '+%Y-%m-%d %H:%M UTC')")

@@ -58,16 +58,24 @@ users typed them in the 2000s:
 
 ## Network layout
 
+This network (`.env`): two machines, each with a hub and a leaf.
+
 ```
-                 services2.galaxynet.cc   (MS, NOVA, and the twins NS2, Q2)
-                          |
-                 services.galaxynet.cc    (Anope: Q, NS, OS, BS, Global, and the twins MS2, NOVA2)
-                          |  port 7001, TLS (to the first hub in SERVICES_HUBS that is up)
-                   hub.galaxynet.cc       (the core hub; more hubs, e.g. per region, link to it)
-                   /               \      port 7000, TLS, certificate-pinned
-       sg1.galaxynet.cc        sg2.galaxynet.cc       <- users connect here
-       :6667  :6697 TLS        :6668  :6698 TLS
+           Toronto (primary)                          Salt Lake City (secondary)
+  services.galaxynet.cc + PostgreSQL         services2.galaxynet.cc (stands by)
+  (Q, NS, OS, BS, Global, MS2, NOVA2)        (MS, NOVA, NS2, Q2)
+               | 7001                                     | 7001
+     hub-na.galaxynet.cc  ----------- 7000 -----------  hub-na2.galaxynet.cc
+     (core hub)                                         (core if hub-na is down)
+               | 7000                                     | 7000
+     toronto.galaxynet.cc                               utah.galaxynet.cc
+     :6667  :6697 TLS                                   :6667  :6697 TLS
+               \_____________ irc.galaxynet.cc ______________/
 ```
+
+Both services servers are always on the network; their bots split between them as shown, and whichever process runs
+(services, or services2 after a failover) serves all of them. `.env.example` has a one-machine example (a hub and two
+leaves, `sg1` and `sg2`), which the tests use.
 
 * **Hubs take no clients.** They have only server ports (7000 for servers, 7001 for services). Users and opers connect
   to `irc.<domain>` (DNS round-robin, or GeoDNS, over the leaves) or to a leaf by name.
@@ -284,7 +292,11 @@ with DKIM and DMARC) and Porkbun's free forwarding (receiving), with the DNS rec
 
 ### Smoke test
 
+The tests run on the example network in `.env.example` (hub, sg1, sg2), on a test machine, never on your live one:
+
 ```sh
+export GALAXYNET_ENV=.env.example
+./setup.sh admin && ./scripts/compose-servers.sh && docker compose up -d --build
 docker compose --profile test run --rm test
 ```
 
@@ -317,9 +329,10 @@ on `services2.<domain>` either way.
 
 1. **Add a database password** to `secrets/galaxynet.env` (new installs get one from `setup.sh`):
    `echo "DB_PASSWORD=$(openssl rand -hex 16)" >> secrets/galaxynet.env`
-2. **Choose the database** in `.env`: `SERVICES_DB=mysql` or `SERVICES_DB=pgsql`, and
-   `COMPOSE_PROFILES=failover,db`. To use your own MySQL, MariaDB or PostgreSQL server instead of the bundled one, set
-   `COMPOSE_PROFILES=failover` and `DB_HOST`, and create the database and user there.
+2. **Choose the database** in `.env`: `SERVICES_DB=mysql` or `SERVICES_DB=pgsql`, then
+   `./scripts/compose-servers.sh --services both --db` (both on this machine; services2 on another one: see the
+   [server owners guide](docs/SERVER-OWNERS.md#services2-on-another-machine)). To use your own MySQL, MariaDB or
+   PostgreSQL server instead of the bundled one, use `--no-db`, set `DB_HOST`, and create the database and user there.
 3. **Start it:** `docker compose up -d --build`. The first time, `services` copies its existing data file into the
    database; `services2` waits until that is done.
 
@@ -583,8 +596,8 @@ firewall. In short, for a third leaf here:
 ```sh
 # .env: LEAVES=sg1,sg2,sg3 ; then
 ./scripts/issue-cert.sh sg3
-# add an sg3 service in docker-compose.override.yml (see the guide), then
-docker compose up -d sg3 && ./scripts/reload.sh
+./scripts/compose-servers.sh                  # its container (docker-compose.override.yml)
+docker compose up -d --remove-orphans && ./scripts/reload.sh
 ```
 
 ## Running without Docker
@@ -624,6 +637,7 @@ scripts/issue-cert.sh         issues / renews certificates (self-signed or from 
 scripts/cert-fingerprints.sh  shows certificates and updates the *_SPKIFP fingerprints
 scripts/letsencrypt.sh        Let's Encrypt / ACME certificates (DNS-01): renew, issue, status, revoke
 scripts/mail.sh               the SMTP relay services send through: setup (key given or asked), test, status, off
+scripts/compose-servers.sh    containers for servers other than hub, sg1, sg2 (docker-compose.override.yml)
 unrealircd/conf/common.conf   shared by all servers: operclasses, ulines, aliases, cloaking
 unrealircd/conf/server.conf   every server's main config (the generated parts are included)
 unrealircd/modules/galaxynet_linkpolicy.c  who may /CONNECT and /SQUIT what (hub admins, server admins)

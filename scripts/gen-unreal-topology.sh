@@ -25,7 +25,7 @@ need_fp() {
 }
 
 REGION=$(topo_region "$ME")
-INFO="$NETWORK_NAME ${REGION:+$REGION }$NETWORK_LOCATION ($ROLE)"
+INFO="$NETWORK_NAME $(topo_location "$ME") ($ROLE${REGION:+, $REGION})"
 
 # every other server needs a pinned fingerprint (hubs link to everyone, leaves
 # to hubs and, in an emergency, to other leaves): stop here with a clear
@@ -78,6 +78,14 @@ EOF
 done
 
 if [ "$ROLE" = hub ]; then
+	# Hubs take servers only. Every leaf measures each hub with a few quick
+	# connections (linkd) and then links, and UnrealIRCd counts connections that
+	# just closed as "unknown" for a moment: the default limit of 3 per IP would
+	# refuse that link. Users never reach a hub, so a higher limit costs nothing.
+	cat <<EOF
+
+set { max-unknown-connections-per-ip 20; }
+EOF
 	# ---- a hub links every leaf; a leaf may never introduce other servers ----
 	for id in $(topo_leaves); do
 		cat <<EOF

@@ -25,7 +25,7 @@ set -eu
 cd "$(dirname "$0")/.."
 F=secrets/opers.conf
 [ -d secrets ] || { echo "Run ./setup.sh first"; exit 1; }
-set -a; ENVFILE="${GALAXYNET_ENV:-./.env}"; [ -f "$ENVFILE" ] && . "$ENVFILE"; . ./scripts/network-defaults.sh; . ./scripts/topology.sh; set +a
+set -a; ENVFILE="${GALAXYNET_ENV:-./.env}"; case "$ENVFILE" in /*|./*) ;; *) ENVFILE="./$ENVFILE" ;; esac; [ -f "$ENVFILE" ] && . "$ENVFILE"; [ -f ./.env.local ] && . ./.env.local; . ./scripts/network-defaults.sh; . ./scripts/topology.sh; set +a
 
 header() {
 	[ -f "$F" ] && return

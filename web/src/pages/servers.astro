@@ -32,7 +32,7 @@ const pad = (n: number) => `.${String(n).padStart(2, "0")}`;
     <p class="section-line">Hubs carry the network between leaves. They take servers only, never people.</p>
     <ol class="numbered">
       {net.hubs.map((s, i) => (
-        <li><span class="num">{pad(i + 1)}</span><span class="name name--title">{s.name}</span><span class="line">{s.region ? s.region.toUpperCase() : ""}</span></li>
+        <li><span class="num">{pad(i + 1)}</span><span class="name name--title">{s.name}</span><span class="line">{s.location}</span></li>
       ))}
     </ol>
   </section>

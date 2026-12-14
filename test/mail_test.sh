@@ -5,9 +5,10 @@
 # Mailpit keeps running so you can look at the mails: http://127.0.0.1:8025
 set -u
 cd "$(dirname "$0")/.."
-set -a; . ./.env; . secrets/galaxynet.env; set +a
+. ./test/env.sh
+set -a; . "$GALAXYNET_ENV"; . secrets/galaxynet.env; set +a
 export COMPOSE_PROFILES=mail
-TESTDC="docker compose -f docker-compose.yml -f test/docker-compose.mail.yml"
+TESTDC="docker compose $DCFILES -f test/docker-compose.mail.yml"
 
 $TESTDC up -d mailpit || { echo "could not start Mailpit (docker compose --profile mail up -d mailpit)"; exit 1; }
 $TESTDC up -d --no-deps services >/dev/null 2>&1     # the test waits until services answer

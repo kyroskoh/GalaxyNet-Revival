@@ -41,7 +41,7 @@
 set -euf   # -f: names like *.example.org must never expand to file names
 cd "$(dirname "$0")/.."
 set -a
-ENVFILE="${GALAXYNET_ENV:-./.env}"; [ -f "$ENVFILE" ] && . "$ENVFILE"
+ENVFILE="${GALAXYNET_ENV:-./.env}"; case "$ENVFILE" in /*|./*) ;; *) ENVFILE="./$ENVFILE" ;; esac; [ -f "$ENVFILE" ] && . "$ENVFILE"; [ -f ./.env.local ] && . ./.env.local
 . ./scripts/network-defaults.sh
 . ./scripts/topology.sh
 set +a

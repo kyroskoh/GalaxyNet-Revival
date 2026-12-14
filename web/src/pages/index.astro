@@ -4,7 +4,7 @@ import { net, brand } from "../lib/network";
 
 const servers = [
   { name: net.irc, where: "Any server, picked for you", primary: true },
-  ...net.leaves.map((s) => ({ name: s.name, where: s.region ? `Leaf in ${s.region.toUpperCase()}` : "Leaf", primary: false })),
+  ...net.leaves.map((s) => ({ name: s.name, where: `Leaf in ${s.location}`, primary: false })),
 ];
 const nick = "Mei";
 const mircLine = `/server -e ${net.irc} ${net.tlsPort}`;

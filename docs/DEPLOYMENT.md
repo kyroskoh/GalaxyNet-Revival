@@ -212,36 +212,32 @@ On Ubuntu 24.04 or Debian 12 or newer, with Docker and its compose plugin
 ```sh
 git clone https://github.com/kyroskoh/GalaxyNet-Revival.git && cd GalaxyNet-Revival
 nano .env                          # at least NETWORK_NAME, NETWORK_DOMAIN, CERT_MODE (before setup.sh)
-./setup.sh yournick                # secrets, certificates, your /oper password (printed once)
-docker compose up -d --build       # hub, sg1, sg2 and services; the first build takes a few minutes
+./setup.sh yournick                # secrets, certificates, your /oper password (printed once), the containers
+docker compose up -d --build       # the servers in HUBS / LEAVES and services; the first build takes minutes
 ./scripts/services-status.sh       # services running?
 ```
 
 Then connect to port 6697 of this machine and register your nick (see the README's
 [First steps as the admin](../README.md#first-steps-as-the-admin)).
 
-**With services failover on the same machine:** in `.env` set `SERVICES_DB=pgsql` (or `mysql`) and
-`COMPOSE_PROFILES=failover,db`, then `docker compose up -d --build` again. `setup.sh` already wrote a `DB_PASSWORD`;
+**With services failover on the same machine:** in `.env` set `SERVICES_DB=pgsql` (or `mysql`), run
+`./scripts/compose-servers.sh --services both --db`, then `docker compose up -d --build` again. `setup.sh` already wrote a `DB_PASSWORD`;
 on an older install add one: `echo "DB_PASSWORD=$(openssl rand -hex 16)" >> secrets/galaxynet.env`.
 
-**Several machines:** run `./setup.sh` once, on the hub, then copy the project folder with `.env` and `secrets/` to
-each machine and start only what runs there:
+**Several machines:** the same `.env` on every machine, naming each server by its public address
+(`SERVER_<ID>_ADDRESS`) and its published ports (`SERVER_<ID>_PORTS`). Run `./setup.sh` once, on the main machine,
+copy `secrets/` to the others, and tell each machine what runs there:
 
 | Machine | Command |
 |---|---|
-| hub | `docker compose up -d --build hub` |
-| leaf | `docker compose up -d --build sg1` |
-| services A | `COMPOSE_PROFILES=db docker compose up -d --build db services` |
-| services B | `COMPOSE_PROFILES=failover docker compose up -d --build --no-deps services2` |
+| main: a hub, a leaf, services and the database | `./scripts/compose-servers.sh --services services --db hub-na toronto` |
+| second: a hub, a leaf and services2 | `./scripts/compose-servers.sh --services services2 hub-na2 utah` |
+| a leaf only | `./scripts/compose-servers.sh us1` |
 
-Each machine publishes its own ports; set these in that machine's `.env` (the defaults keep them on 127.0.0.1):
-
-| Machine | In `.env` |
-|---|---|
-| hub | `HUB_SERVER_PORT=7000`, `HUB_SERVICES_PORT=7001` |
-| leaf 2 (on its own machine) | `LEAF2_PORT=6667`, `LEAF2_TLS_PORT=6697` (the defaults 6668 and 6698 are for two leaves on one machine) |
-| services A | `DB_PGSQL_PUBLISH=5432` (or `DB_MYSQL_PUBLISH=3306`), firewalled to services B |
-| services B | `DB_HOST=<services A's address>`, `DB_PORT=5432` (or 3306) |
+then `docker compose up -d --build` on each. The choice is saved in that machine's `.env.local` (never committed),
+which also lets the database's machine reach it inside Docker while the others use `DB_HOST`. Publish the database
+for services2 with `DB_PGSQL_PUBLISH=5432` (or `DB_MYSQL_PUBLISH=3306`), firewalled to that machine. A worked example
+with two machines is in the [server owners guide](SERVER-OWNERS.md#example-toronto-and-salt-lake-city).
 
 A leaf or hub on another machine only needs part of `secrets/`: see the
 [server owners guide](SERVER-OWNERS.md#add-a-server-on-another-machine), which also covers ports and firewalls.
