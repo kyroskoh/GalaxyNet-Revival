@@ -1718,7 +1718,8 @@ class GalaxyNet : public Module
 		cmd_opme(this, false), cmd_deopme(this, true), cmd_removeme(this), cmd_bans(this),
 		cmd_aop(this, false), cmd_avoice(this, true), cmd_deopnu(this), cmd_cycle(this), cmd_clear(this, "all"), cmd_clearbans(this, "bans"),
 		cmd_clearops(this, "ops"), cmd_clearvoice(this, "voices"), cmd_clearmodes(this, "modes"),
-		cmd_chansup(this), cmd_pass(this), cmd_nova(this), cmd_channotelvl(this), cmd_set(this), cmd_status(this), cmd_perm(this)
+		cmd_chansup(this), cmd_pass(this), cmd_nova(this), cmd_channotelvl(this), cmd_set(this), cmd_status(this), cmd_perm(this),
+		standin_timer(this)
 	{
 		this->SetAuthor("galaxynet-revival");
 		this->SetVersion("1.0");
@@ -1793,11 +1794,77 @@ class GalaxyNet : public Module
 		for (botinfo_map::const_iterator it = BotListByNick->begin(); it != BotListByNick->end(); ++it)
 		{
 			BotInfo *bi = it->second;
-			bool on2 = child && InWordList(bots, bi->nick);
+			/* a twin (Q2) sits on the other server from its bot (Q) */
+			Anope::string base = TwinOf(bi->nick);
+			bool on2 = child && InWordList(bots, base.empty() ? bi->nick : base);
+			if (!base.empty())
+				on2 = !on2;
 			/* home: services2_bots on services2, the rest on services */
 			bool home_is_me = !child || (on2 != Me->GetName().equals_ci(s1));
 			MoveBot(bi, home_is_me ? Me : child, announce);
 		}
+	}
+
+	/* "Q2" -> "Q" when Q is in the twins list; "" for anything else */
+	Anope::string TwinOf(const Anope::string &nick)
+	{
+		Configuration::Block *conf = Config->GetModule(this);
+		const Anope::string twins = conf->Get<const Anope::string>("twins"), suffix = conf->Get<const Anope::string>("twin_suffix", "2");
+		if (twins.empty() || suffix.empty() || nick.length() <= suffix.length() || !nick.substr(nick.length() - suffix.length()).equals_ci(suffix))
+			return "";
+		Anope::string base = nick.substr(0, nick.length() - suffix.length());
+		return InWordList(twins, base) ? base : "";
+	}
+
+ public:
+	/* Q2 stands in for Q: in a registered channel whose bot (Q) is not there
+	 * at a check (every 15 seconds, so a quick CYCLE does not count), Q2 joins
+	 * with the bot's modes; when Q is back, Q2 leaves at once. */
+	void CheckStandIns()
+	{
+		Configuration::Block *conf = Config->GetModule(this);
+		BotInfo *q = Config->GetClient("ChanServ");
+		if (!q || !Me || !Servers::GetUplink() || !Servers::GetUplink()->IsSynced())
+			return;
+		BotInfo *twin = BotInfo::Find(q->nick + conf->Get<const Anope::string>("twin_suffix", "2"), true);
+		if (!twin || TwinOf(twin->nick).empty())
+			return;
+		for (registered_channel_map::const_iterator it = RegisteredChannelList->begin(); it != RegisteredChannelList->end(); ++it)
+		{
+			ChannelInfo *ci = it->second;
+			Channel *c = ci->c;
+			if (!c || !ci->bi || ci->bi == twin)
+				continue;
+			bool bot_in = c->FindUser(ci->bi) != NULL, twin_in = c->FindUser(twin) != NULL;
+			unsigned people = 0;   /* users who are not services */
+			for (Channel::ChanUserList::const_iterator u = c->users.begin(); u != c->users.end(); ++u)
+				if (!u->first->server->IsULined())
+					++people;
+			if (twin_in && (bot_in || !people))
+				twin->Part(c, bot_in ? ci->bi->nick + " is back" : "");
+			else if (!bot_in && !twin_in && people)
+			{
+				ChannelStatus status(Config->GetModule("botserv")->Get<const Anope::string>("botmodes"));
+				twin->Join(c, &status);
+				Log(LOG_DEBUG) << twin->nick << " stands in for " << ci->bi->nick << " on " << c->name;
+			}
+		}
+	}
+
+ private:
+	class StandInTimer : public Timer
+	{
+		GalaxyNet *mod;
+	 public:
+		StandInTimer(GalaxyNet *m) : Timer(m, 15, Anope::CurTime, true), mod(m) { }
+		void Tick(time_t) anope_override { mod->CheckStandIns(); }
+	} standin_timer;
+
+ public:
+	void OnJoinChannel(User *u, Channel *c) anope_override
+	{
+		if (c->ci && u == c->ci->bi)
+			CheckStandIns();
 	}
 
 	void OnServerConnect() anope_override

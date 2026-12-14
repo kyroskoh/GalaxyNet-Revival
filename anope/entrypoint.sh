@@ -46,6 +46,7 @@ export MAIL_ENABLED
 
 /galaxynet/scripts/gen-anope.sh "$C"
 /galaxynet/scripts/render-conf.sh "$C"/*.conf
+/galaxynet/scripts/gen-twins.sh "$C"
 echo "$NETWORK_NAME: services as $SERVICES_SELF${SERVICES2_BOTS:+ ($SERVICES2_BOTS on $SERVICES2_NAME)}, uplinks: ${SERVICES_HUBS:-$HUBS}"
 
 # the database: a file, or a shared MySQL/MariaDB or PostgreSQL (failover.sh

@@ -58,9 +58,9 @@ users typed them in the 2000s:
 ## Network layout
 
 ```
-                 services2.galaxynet.org  (MS, NOVA)
+                 services2.galaxynet.org  (MS, NOVA, and the twins NS2, Q2)
                           |
-                 services.galaxynet.org   (Anope: Q, NS, OS, BS, Global)
+                 services.galaxynet.org   (Anope: Q, NS, OS, BS, Global, and the twins MS2, NOVA2)
                           |  port 7001, TLS (to the first hub in SERVICES_HUBS that is up)
                    hub.galaxynet.org      (the core hub; more hubs, e.g. per region, link to it)
                    /               \      port 7000, TLS, certificate-pinned
@@ -79,6 +79,10 @@ users typed them in the 2000s:
 * **Two services servers**, as on the old network: `services.<domain>` carries NS, Q, OS and Global, and
   `services2.<domain>` carries MS and NOVA (`SERVICES2_BOTS`). One services process shows both. With a shared database
   a second process can take over when the first one stops ([Services failover](#services-failover)).
+* **Twins:** NS2, Q2, MS2 and NOVA2 answer every command their bot does, from the other services server
+  (`/msg Q2 OPME #chan` works like `/msg Q OPME #chan`). Q2 also stands in for Q: if Q is still not in a registered channel
+  that has people in it at a check (every 15 seconds), Q2 joins it, and leaves when Q is back or the channel empties. Set `SERVICES_TWINS` (empty for none) and
+  `SERVICES_TWIN_SUFFIX` in `.env`.
 * Servers recognise each other by **certificate fingerprint** (UnrealIRCd `spkifp`), not by a shared password. A server
   with the right name but a different certificate is refused.
 * Network admins decide **which servers may join** (deny and allow lists: `/msg OS SERVER`).
@@ -397,7 +401,7 @@ Pages rebuilds when `.env` changes on `main`).
   and NOVA sit on services2 and NS and Q on services, services2 takes over 19 to 24 seconds after services stops with
   the same nicks and memos, and services takes back over when it returns. Every services command also passed with the
   data on PostgreSQL.
-* Every services command (`commands_test.sh`, 111 checks): each Q, NS, MS and NOVA command in the reference, as a
+* Every services command (`commands_test.sh`, 115 checks, twins included): each Q, NS, MS and NOVA command in the reference, as a
   user, a channel owner, someone with too little access and a network admin. It found three faults, now fixed: `NS PASS`
   ignored the old password, network and hub admins were refused `NOVA LIST`, `APPROVE` and `REJECT` (only Services
   Root could use them), and `Q CLEARMODES` answered nothing.

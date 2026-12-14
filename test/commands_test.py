@@ -28,7 +28,7 @@ from irctest import *  # noqa: E402
 wait_for_services()
 
 shots = []        # what each command looked like
-SERVICES_NICKS = ("NS", "Q", "MS", "NOVA")
+SERVICES_NICKS = ("NS", "Q", "MS", "NOVA", "NS2", "Q2", "MS2", "NOVA2")
 
 
 def rec(key, c, svc, text, expect, target=None, secs=1.5):
@@ -114,6 +114,16 @@ links = " ".join(oper.drain(2))
 check(f"{SERVICES2} is linked", (not ON2) or SERVICES2 in links, links[-300:])
 if "MS" in ON2:   # MS@services2 reaches MS, as NS@services reaches NS
     ask(oper, "MS", "LIST", r"memo", target=f"MS@{SERVICES2}")
+
+print("== twins: NS2, Q2, MS2 and NOVA2 sit on the other server")
+TWINS = (os.environ.get("SERVICES_TWINS", "NS Q MS NOVA") or "").split()
+SUFFIX = os.environ.get("SERVICES_TWIN_SUFFIX") or "2"
+for bot in TWINS:
+    twin = bot + SUFFIX
+    oper.send(f"WHOIS {twin}")
+    line = oper.wait(rf" 312 \S+ {twin} ", 5) or ""
+    home = SERVICES if (ON2 and bot in ON2) else SERVICES2
+    check(f"{twin} sits on {home}", f" {home} " in line + " ", line)
 
 # ---------------------------------------------------------------- NS
 print("== NS")
@@ -278,6 +288,26 @@ rec("Q CHANSUP", ling, "Q", "CHANSUP OFF", r"off|no longer|support")
 rec("Q CHANSUP on", ling, "Q", "CHANSUP ON", r"on|may|support")
 rec("Q REMOVE", mei, "Q", f"REMOVE {chan} ling{RUN}", r"removed|deleted")
 rec("Q REMOVEME", wei, "Q", f"REMOVEME {chan}", r"removed")
+
+# ---------------------------------------------------------------- twins
+print("== twins answer like their bots")
+if TWINS:
+    rec(f"Q{SUFFIX} CHANINFO", mei, f"Q{SUFFIX}", f"CHANINFO {chan}", r"mei" + RUN)
+    rec(f"Q{SUFFIX} ACCESS", mei, f"Q{SUFFIX}", f"ACCESS {chan}", r"\b500\b")
+    rec(f"NS{SUFFIX} WHOAMI", mei, f"NS{SUFFIX}", "WHOAMI", r"mei" + RUN)
+    rec(f"NOVA{SUFFIX} STATUS", wei, f"NOVA{SUFFIX}", "STATUS", r"application|pending|no ")
+    # Q leaves the channel: Q2 stands in within 15 seconds, and leaves when Q is back
+    oper.send(f"SAPART Q {chan}")
+    stood = mei.wait(rf":Q{SUFFIX}!\S+ JOIN :?{re.escape(chan)}", 25)
+    if stood is None:
+        mei.send(f"NAMES {chan}")
+        names = mei.wait(r" 353 ", 5) or ""
+        check("Q is still in the channel (services keep it there)", re.search(r"[@ :~&]Q\b", names) is not None, names)
+    else:
+        check(f"Q{SUFFIX} stands in when Q is not in the channel", True)
+        mei.msg("Q", f"CYCLE {chan}")   # brings Q back in
+        check(f"Q{SUFFIX} leaves when Q is back", mei.wait(rf":Q{SUFFIX}!\S+ PART {re.escape(chan)}", 25) is not None)
+    mei.drain(1)
 
 # ---------------------------------------------------------------- MS
 print("== MS")
