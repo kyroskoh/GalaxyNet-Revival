@@ -7,6 +7,13 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Database replication across two machines:** with `DB_CLUSTER=cluster` and one node per machine
+  (`scripts/compose-servers.sh --db-node <node>`), PostgreSQL runs a primary (Toronto) and a live copy (Utah), with
+  dbproxy on each services machine. The cluster state is on the first node only (`DB_ETCD_NODES`), so a split
+  cannot make two primaries. `db-cluster.sh takeover` makes the copy the primary when the primary's machine is lost;
+  the old primary then waits until `db-cluster.sh rejoin`. `db-cluster.sh migrate` copies the single database into
+  the cluster, and `db-cluster.sh add <node> <address>` grows it to three nodes, which fail over by themselves.
+  `.env` now describes the real network this way. A machine with a node and no IRC server needs no server ids.
 - **Servers from `.env`, on any number of machines:** `scripts/compose-servers.sh` writes the server containers
   (`docker-compose.override.yml`) for the servers in `HUBS`/`LEAVES` that run on this machine, with any ids
   (`hub-na`, `toronto`, ...), and says in `.env.local` which of services, services2 and the database run here

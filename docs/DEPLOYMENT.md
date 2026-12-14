@@ -301,7 +301,8 @@ back, so nothing changed meanwhile is lost.
 | `DB_CLUSTER` | `single` or `cluster` | `single` |
 | `DB_NODES` | the nodes | `db1,db2,db3` |
 | `DB_NODE_<ID>_ADDRESS` | where the other nodes and dbproxy reach each node | the node's name (one machine) |
-| `DB_SYNC` | PostgreSQL: every commit waits for a standby, so a failover loses nothing | `yes` |
+| `DB_SYNC` | PostgreSQL: every commit waits for a standby, so a failover loses nothing (with two nodes: `no`, or writes stop while the copy is down) | `yes` |
+| `DB_ETCD_NODES` | PostgreSQL: the nodes that hold the cluster state (etcd) | all nodes with 3 or more, else the first |
 | `DB_CLUSTER_NAME` | the cluster's name | `galaxynet` |
 | `DB_NODE_ID`, `DB_NODE_BIND` | on a machine with one node: which node, and the address its ports are published on | `db1`, `127.0.0.1` |
 | `DBPROXY_STATS` | dbproxy's status page | `127.0.0.1:8404` |
@@ -324,11 +325,38 @@ machines.
 
 1. In `.env`, set `SERVICES_DB`, `DB_NODES=db1,db2,db3` and each `DB_NODE_DB1_ADDRESS` (and DB2, DB3), then run
    `./scripts/db-cluster.sh init` once and copy `.env` and `secrets/` to every machine.
-2. **On each node machine,** set `DB_NODE_ID` to its node and `DB_NODE_BIND` to its own address, then
-   `./scripts/db-cluster.sh node`. Start them within a few minutes of each other: the cluster forms once two are up.
-3. **On each services machine,** `COMPOSE_PROFILES=failover,dbproxy` (`dbproxy` alone on services A if it runs no
-   services2), then `docker compose up -d`.
-4. `./scripts/db-cluster.sh status` on a node machine.
+2. **On each node machine,** `scripts/compose-servers.sh --db-node db1` (its own node; add its servers and
+   `--services` as usual), then `docker compose up -d`. A machine with only a node needs no servers. Start them
+   within a few minutes of each other: the cluster forms once two are up.
+3. dbproxy runs wherever services or services2 do. `./scripts/db-cluster.sh status` on a node machine.
+
+### Two machines: a primary and a live copy
+
+The real network runs PostgreSQL in Toronto (the primary) and Utah (a copy, kept up to the second). The cluster
+state (etcd) is in Toronto only, since two members cannot outvote each other: when Utah is down, Toronto carries
+on; when Toronto is down, Utah has every write but waits for one command, so a network split cannot make two
+primaries.
+
+1. In `.env`: `SERVICES_DB=pgsql`, `DB_CLUSTER=cluster`, `DB_NODES=db-toronto,db-utah`, the two
+   `DB_NODE_..._ADDRESS` lines, `DB_HOST=` (empty: dbproxy) and `DB_SYNC=no`. `./scripts/db-cluster.sh init`
+   once, then the same `.env` and `secrets/` on both machines.
+2. **Toronto:** `scripts/compose-servers.sh --services services --no-db --db-node db-toronto hub-na toronto`,
+   then `docker compose up -d --build --remove-orphans`.
+3. **Utah:** `scripts/compose-servers.sh --services services2 --no-db --db-node db-utah hub-na2 utah`, then the same.
+4. If Toronto ran the single database: `./scripts/db-cluster.sh migrate` there copies it into the cluster.
+5. Firewall 5432, 8008, 2379 and 2380 on each machine to the other one's address (the ports are on 0.0.0.0;
+   `--db-bind` picks another address). The traffic between them is not encrypted: for more, link the two
+   machines with WireGuard and use those addresses.
+
+| When | What to do |
+|---|---|
+| Toronto is down for good, or for long | in Utah, `./scripts/db-cluster.sh takeover`: Utah becomes the primary and keeps the cluster state |
+| Toronto comes back after a takeover | its node waits (its log says so) and starts nothing; there, `./scripts/db-cluster.sh rejoin`: it follows Utah, with every write |
+| Moving the primary home afterwards | in Utah `docker compose stop dbnode`, in Toronto `./scripts/db-cluster.sh takeover`, in Utah `./scripts/db-cluster.sh rejoin` (about a minute without writes). Not `switchover`: it would leave the cluster state in Utah, and Toronto could not run without Utah |
+| A third machine | `./scripts/db-cluster.sh add db-third <address>` on every machine (commit `.env`), then on the new one `scripts/compose-servers.sh --db-node db-third` and `docker compose up -d`; with three nodes a failover needs no one, and `DB_SYNC=yes` is safe again |
+
+Run `takeover` only when Toronto is really gone or kept stopped: it refuses while Toronto's etcd or Patroni still
+answers. Takeover and rejoin write `DB_ETCD_NODES` to the machine's `.env.local`; `add` removes it again.
 
 **Without Docker:** `sudo ./scripts/install-native.sh dbnode` on each node machine (with `DB_CLUSTER=cluster` and
 `DB_NODE_ID` in its `.env`) and `sudo ./scripts/install-native.sh dbproxy` on each services machine, then

@@ -3,7 +3,8 @@
 # HUBS / LEAVES that lives here, and which of services, services2 and the
 # database run here.
 #
-#   scripts/compose-servers.sh [--services services|services2|both|none] [--db|--no-db] [id ...]
+#   scripts/compose-servers.sh [--services services|services2|both|none] [--db|--no-db]
+#                              [--db-node <node> [--db-bind <address>] | --no-db-node] [id ...]
 #
 # Writes two files that stay on this machine (never committed):
 #   docker-compose.override.yml   the containers (Docker Compose reads it by itself)
@@ -15,6 +16,10 @@
 #   servers    the ids given, else every id whose SERVER_<ID>_ADDRESS is unset
 #   services   "services" when a hub runs here, else none
 #   database   here when services runs here and SERVICES_DB is mysql or pgsql
+#              (one database: --db). With DB_CLUSTER=cluster, --db-node <node>
+#              runs this machine's node of the cluster (one of DB_NODES), its
+#              ports published on --db-bind (default 0.0.0.0: firewall them to
+#              the other nodes), and dbproxy runs wherever services do.
 # Servers on this machine reach each other inside Docker; SERVER_<ID>_ADDRESS
 # (a public name or IP) is how the OTHER machines reach them.
 # Ports, per server: SERVER_<ID>_PORTS in .env ("host:container", comma
@@ -37,9 +42,12 @@ OUT=docker-compose.override.yml
 MARK="# Written by scripts/compose-servers.sh"
 die() { echo "compose-servers.sh: $*" >&2; exit 1; }
 
-svc=""; db=""; ids=""
+svc=""; db=""; ids=""; node=""; bind=""
 while [ $# -gt 0 ]; do
 	case "$1" in
+		--db-node) [ $# -ge 2 ] || die "--db-node needs a node from DB_NODES"; node=$2; shift 2 ;;
+		--db-bind) [ $# -ge 2 ] || die "--db-bind needs an address"; bind=$2; shift 2 ;;
+		--no-db-node) node=none; shift ;;
 		--services) [ $# -ge 2 ] || die "--services needs a value"; svc=$2; shift 2 ;;
 		--db) db=yes; shift ;;
 		--no-db) db=no; shift ;;
@@ -59,7 +67,10 @@ else
 	done
 	here=$(echo $here)
 fi
-[ -n "$here" ] || die "which servers run on this machine? Every server has an address elsewhere: name them, e.g.
+# a machine for a database node only runs no IRC server
+dbonly=no
+case "$node" in ""|none) [ -z "$node" ] && [ "${DB_NODE_HERE:-no}" = yes ] && dbonly=yes ;; *) dbonly=yes ;; esac
+[ -n "$here" ] || [ "$dbonly" = yes ] || die "which servers run on this machine? Every server has an address elsewhere: name them, e.g.
   scripts/compose-servers.sh --services services --db $(topo_hubs | awk '{print $1}') $(topo_leaves | awk '{print $1}')"
 for id in $here; do [ "$(topo_role "$id")" != none ] || die "$id is not in HUBS or LEAVES"; done
 case "$(echo "$here" | tr -d 'a-z0-9 -')" in "") ;; *) die "server ids may use a-z, 0-9 and '-' only" ;; esac
@@ -75,6 +86,15 @@ runs() { [ "$svc" = both ] || [ "$svc" = "$1" ]; }
 if [ -z "$db" ]; then
 	db=no
 	case "${SERVICES_DB:-flatfile}" in mysql|pgsql) if runs services && [ "${DB_CLUSTER:-single}" = single ]; then db=yes; fi ;; esac
+fi
+# this machine's node of a database cluster
+if [ -z "$node" ]; then [ "${DB_NODE_HERE:-no}" = yes ] && node=${DB_NODE_ID:-} || node=none; fi
+if [ "$node" != none ]; then
+	[ "${DB_CLUSTER:-single}" = cluster ] || die "--db-node: set DB_CLUSTER=cluster (scripts/db-cluster.sh init) first"
+	case ",${DB_NODES:-db1,db2,db3}," in *",$node,"*) ;; *) die "--db-node $node is not in DB_NODES (${DB_NODES:-db1,db2,db3})" ;; esac
+	[ -n "$bind" ] || bind=${DB_NODE_BIND_HERE:-0.0.0.0}
+	[ "$db" = yes ] && die "--db (one database) and --db-node (a cluster) don't go together"
+	db=no
 fi
 if [ "$db" = yes ]; then
 	case "${SERVICES_DB:-flatfile}" in mysql|pgsql) ;; *) die "--db: set SERVICES_DB=pgsql (or mysql) in .env first" ;; esac
@@ -96,6 +116,11 @@ setlocal LOCAL_SERVERS "\"$here\""
 setlocal SERVICES_HERE "$svc"
 setlocal DB_HERE "$db"
 if [ "$db" = yes ]; then setlocal DB_HOST db; elif grep -q '^DB_HOST=db$' "$LOCAL"; then dellocal DB_HOST; fi
+if [ "$node" != none ]; then
+	setlocal DB_NODE_HERE yes; setlocal DB_NODE_ID "$node"; setlocal DB_NODE_BIND "$bind"; setlocal DB_NODE_BIND_HERE "$bind"
+else
+	setlocal DB_NODE_HERE no; for k in DB_NODE_ID DB_NODE_BIND DB_NODE_BIND_HERE; do dellocal "$k"; done
+fi
 chmod 644 "$LOCAL"
 
 ports_of() { # ports_of <id> <leaf index> <hub index>: comma separated
@@ -118,7 +143,7 @@ yaml_list() { printf '%s' "$1" | tr ',' '\n' | sed 's/^ *//; s/ *$//' | grep -v 
 ENVF='["${GALAXYNET_ENV:-./.env}", ./secrets/galaxynet.env, { path: ./.env.local, required: false }]'
 
 {
-	echo "$MARK for: $here (services: $svc, database: $db)"
+	echo "$MARK for: $here (services: $svc, database: $db, cluster node: $node)"
 	echo "# Do not edit: change .env (or the options) and run scripts/compose-servers.sh again."
 	echo "services:"
 	li=0; hi=0
@@ -165,6 +190,19 @@ EOF
 			echo "    env_file: !override $ENVF"
 		fi
 	done
+	if [ "$node" != none ]; then
+		echo "  dbnode:                      # this machine's node of the database cluster: $node"
+		echo "    profiles: !reset []"
+		echo "    env_file: !override $ENVF"
+		echo "    environment: { DB_NODE_ID: $node }"
+		if [ "${SERVICES_DB:-mysql}" = pgsql ]; then dbports="5432 8008 2379 2380"; else dbports="3306 4444 4567 4568 9200"; fi
+		echo "    ports: !override [$(for p in $dbports; do printf '"%s:%s:%s",' "$bind" "$p" "$p"; done | sed 's/,$//')]"
+	fi
+	if [ "${DB_CLUSTER:-single}" = cluster ] && [ "$svc" != none ]; then
+		echo "  dbproxy:                     # services reach the cluster's primary through it"
+		echo "    profiles: !reset []"
+		echo "    env_file: !override $ENVF"
+	fi
 	if [ "$db" = yes ]; then
 		echo "  db:"
 		echo "    profiles: !reset []          # the services' database runs here"
@@ -178,7 +216,8 @@ if ! docker compose config --quiet 2>"$OUT.err"; then
 	echo "Docker Compose does not accept $OUT:"; tail -n 5 "$OUT.err"; rm -f "$OUT.err"; exit 1
 fi
 rm -f "$OUT.err"
-echo "This machine: $here; services: $svc; database: $db (saved in $LOCAL)"
+echo "This machine: $here; services: $svc; database: $([ "$node" != none ] && echo "cluster node $node on $bind" || echo "$db") (saved in $LOCAL)"
+[ "$node" != none ] && [ "$bind" = 0.0.0.0 ] && echo "  The node's ports (5432, 8008, 2379, 2380) are open on every address: firewall them to the other nodes and the services machines."
 li=0; hi=0
 for id in $here; do
 	role=$(topo_role "$id")

@@ -339,7 +339,8 @@ on `services2.<domain>` either way.
 The bundled database is built from Ubuntu like the other images (`db/`), MariaDB or PostgreSQL by `SERVICES_DB`, with
 its files in the `services-db` volume. For no single point at all, run the database as a three-node **cluster** (PostgreSQL with
 Patroni and etcd, or MariaDB Galera) behind `dbproxy`: `./scripts/db-cluster.sh init`, then see the deployment
-guide's [Database cluster](docs/DEPLOYMENT.md#database-cluster). For `services2` on another machine, see the
+guide's [Database cluster](docs/DEPLOYMENT.md#database-cluster). Two machines can run a primary and a live copy, which
+takes over with one command and grows to three nodes later ([Two machines](docs/DEPLOYMENT.md#two-machines-a-primary-and-a-live-copy)). For `services2` on another machine, see the
 [server owners guide](docs/SERVER-OWNERS.md#services2-on-another-machine).
 
 ### Linking and policy tests
@@ -452,6 +453,11 @@ Pages rebuilds when `.env` changes on `main`).
   dbproxy; the node taking writes was killed while services ran, the cluster promoted another (db3 to db2 on
   PostgreSQL, db1 to db2 on Galera), services carried on and saved everything again, services2 then took over from
   the cluster with every nick and memo, and the dead node rejoined and caught up.
+* Replication across machines (`dbreplica_test.sh`, Toronto, Utah and a third machine simulated on one host): the
+  single database copied into the cluster; Utah's dbproxy reaching Toronto's primary; Toronto stopped and Utah
+  taking over by command; Toronto back, waiting instead of starting a second primary, then rejoining with every
+  write; back home (Toronto taking over again with nothing lost, Utah following, and Toronto taking writes with Utah
+  down); a third node added, then its primary killed and another node taking over by itself.
 * Every services command (`commands_test.sh`, 130 checks, twins included): each Q, NS, MS and NOVA command in the reference, as a
   user, a channel owner, someone with too little access and a network admin. It found three faults, now fixed: `NS PASS`
   ignored the old password, network and hub admins were refused `NOVA LIST`, `APPROVE` and `REJECT` (only Services

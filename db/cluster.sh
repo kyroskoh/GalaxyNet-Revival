@@ -6,6 +6,11 @@
 #
 #   DB_NODE_ID     this node: one of DB_NODES (db1,db2,db3)
 #   DB_NODES       every node; DB_NODE_<ID>_ADDRESS where the others reach it
+#   DB_ETCD_NODES  pgsql: the nodes that run an etcd member (default: every node
+#                  when there are 3 or more, else the first node only: two
+#                  members can never outvote each other, so with two nodes the
+#                  first one holds the cluster's state and the second is a
+#                  copy, promoted with ./scripts/db-cluster.sh takeover)
 #   DB_CLUSTER_NAME, DB_SYNC (pgsql: a commit waits for a standby)
 #   secrets: DB_PASSWORD (services' user), DB_ADMIN_PASSWORD, DB_REPLICATION_PASSWORD
 # Started by entrypoint.sh when DB_NODE_ID is set. Health on port 8008 (pgsql,
@@ -33,19 +38,90 @@ if [ "$DB_ENGINE" = pgsql ]; then
 	chown -R postgres:postgres "$D" /run/postgresql
 	chmod 700 "$D/pgsql-cluster"
 
-	# etcd: the cluster's shared memory of who is primary (one member per node)
-	initial=""; hosts=""
-	for n in $NODES; do
-		initial="$initial${initial:+,}$n=http://$(addr "$n"):2380"
-		hosts="$hosts${hosts:+,}$(addr "$n"):2379"
-	done
-	state=new; [ -d "$D/etcd/member" ] && state=existing
-	setpriv --reuid=postgres --regid=postgres --init-groups etcd --name "$DB_NODE_ID" --data-dir "$D/etcd" \
-		--listen-peer-urls http://0.0.0.0:2380 --listen-client-urls http://0.0.0.0:2379 \
-		--advertise-client-urls "http://$ME:2379" --initial-advertise-peer-urls "http://$ME:2380" \
-		--initial-cluster "$initial" --initial-cluster-state "$state" --initial-cluster-token "$NAME" \
-		--log-level warn &
-	etcd_pid=$!
+	# etcd: the cluster's shared memory of who is primary
+	ETCD=$(echo "${DB_ETCD_NODES:-}" | tr ',' ' ')
+	if [ -z "$ETCD" ]; then
+		if [ "$(echo $NODES | wc -w)" -ge 3 ]; then ETCD=$NODES; else ETCD=$(echo $NODES | awk '{print $1}'); fi
+	fi
+	hosts=""; for n in $ETCD; do hosts="$hosts${hosts:+,}$(addr "$n"):2379"; done
+	http_get() { # http_get <url>: the body when the answer is 200
+		python3 - "$1" <<'PY' 2>/dev/null
+import sys, urllib.request
+try:
+    r = urllib.request.urlopen(urllib.request.Request(sys.argv[1], method="GET"), timeout=3)
+    sys.stdout.write(r.read().decode()); sys.exit(0 if r.status == 200 else 1)
+except Exception:
+    sys.exit(1)
+PY
+	}
+
+	# The fence: after ./scripts/db-cluster.sh takeover, another node is the
+	# primary with a cluster state of its own, which does not know this node.
+	# Starting here would make a second primary: wait for rejoin instead.
+	if [ -s "$D/pgsql-cluster/PG_VERSION" ]; then
+		while :; do
+			fenced=""
+			for n in $NODES; do
+				[ "$n" = "$DB_NODE_ID" ] && continue
+				http_get "http://$(addr "$n"):8008/primary" >/dev/null || continue
+				members=$(http_get "http://$(addr "$n"):8008/cluster" | python3 -c 'import sys, json; print(" ".join(m["name"] for m in json.load(sys.stdin).get("members", [])))' 2>/dev/null || true)
+				# a primary that holds the cluster state with us is fine; so is one whose
+				# etcd we use (after rejoin, Patroni registers us there in a moment)
+				case " $members " in *" $DB_NODE_ID "*) continue ;; esac
+				case " $ETCD " in *" $n "*) continue ;; esac
+				fenced=$n
+			done
+			[ -z "$fenced" ] && break
+			log "$fenced is the primary of a cluster that does not include this node (a takeover): not starting, so there is never a second primary. To follow it: ./scripts/db-cluster.sh rejoin"
+			sleep 30
+		done
+	fi
+
+	etcd_pid=""
+	case " $ETCD " in *" $DB_NODE_ID "*)
+		state=existing; initial=""; joined=no
+		if [ ! -d "$D/etcd/member" ]; then
+			# a cluster may already run on the other etcd nodes: join it
+			list=""
+			for n in $ETCD; do
+				[ "$n" = "$DB_NODE_ID" ] && continue
+				list=$(ETCDCTL_API=3 etcdctl --endpoints="http://$(addr "$n"):2379" --dial-timeout=3s member list 2>/dev/null) && [ -n "$list" ] && { ep="http://$(addr "$n"):2379"; break; }
+				list=""
+			done
+			if [ -n "$list" ]; then
+				if ! echo "$list" | grep -q "http://$ME:2380"; then
+					log "joining the running etcd cluster at $ep"
+					out=$(ETCDCTL_API=3 etcdctl --endpoints="$ep" member add "$DB_NODE_ID" --peer-urls="http://$ME:2380") || { log "etcd member add failed: $out"; exit 1; }
+					initial=$(echo "$out" | sed -n 's/^ETCD_INITIAL_CLUSTER="\(.*\)"$/\1/p')
+					joined=yes
+				else
+					# added before but never started: rebuild the member list
+					initial=$(echo "$list" | awk -F', ' -v me="$DB_NODE_ID" -v url="http://$ME:2380" '{ n = $3; if ($4 == url) n = me; printf "%s%s=%s", (NR > 1 ? "," : ""), n, $4 }')
+				fi
+			else
+				# no cluster answers: a new one, of all the etcd nodes, which start it together
+				# (it takes writes once most of them are up, so one node alone cannot start a second one)
+				state=new
+				for n in $ETCD; do initial="$initial${initial:+,}$n=http://$(addr "$n"):2380"; done
+			fi
+		fi
+		setpriv --reuid=postgres --regid=postgres --init-groups etcd --name "$DB_NODE_ID" --data-dir "$D/etcd" \
+			--listen-peer-urls http://0.0.0.0:2380 --listen-client-urls http://0.0.0.0:2379 \
+			--advertise-client-urls "http://$ME:2379" --initial-advertise-peer-urls "http://$ME:2380" \
+			${initial:+--initial-cluster "$initial"} --initial-cluster-state "$state" --initial-cluster-token "$NAME" \
+			--log-level warn &
+		etcd_pid=$!
+		if [ "$joined" = yes ]; then
+			# a new member must come up, or the others lose their majority: undo it if not
+			for i in $(seq 1 60); do ETCDCTL_API=3 etcdctl --endpoints="http://127.0.0.1:2379" endpoint health >/dev/null 2>&1 && break; sleep 1; done
+			if ! ETCDCTL_API=3 etcdctl --endpoints="http://127.0.0.1:2379" endpoint health >/dev/null 2>&1; then
+				id=$(ETCDCTL_API=3 etcdctl --endpoints="$ep" member list | awk -F', ' -v url="http://$ME:2380" '$4 == url {print $1}')
+				[ -n "$id" ] && ETCDCTL_API=3 etcdctl --endpoints="$ep" member remove "$id" >/dev/null
+				log "etcd did not come up here: removed this member again"; exit 1
+			fi
+			log "joined etcd"
+		fi ;;
+	esac
 
 	# runs once, on the node that creates the cluster: the services' user and database
 	cat > /run/postgresql/post-bootstrap.sh <<EOF
@@ -112,12 +188,12 @@ postgresql:
 EOF
 	chown postgres:postgres /run/postgresql/patroni.yml /run/postgresql/post-bootstrap.sh
 	chmod 600 /run/postgresql/patroni.yml
-	log "pgsql node at $ME, cluster $NAME (${NODES}), synchronous: $sync_mode"
+	log "pgsql node at $ME, cluster $NAME (${NODES}), etcd on: $ETCD, synchronous: $sync_mode"
 	setpriv --reuid=postgres --regid=postgres --init-groups patroni /run/postgresql/patroni.yml &
 	pid=$!
-	trap 'kill -TERM "$pid"; wait "$pid"; kill -TERM "$etcd_pid"; wait "$etcd_pid"; exit 0' TERM INT
+	trap 'kill -TERM "$pid"; wait "$pid"; [ -n "$etcd_pid" ] && { kill -TERM "$etcd_pid"; wait "$etcd_pid"; }; exit 0' TERM INT
 	wait "$pid"
-	kill -TERM "$etcd_pid" 2>/dev/null
+	[ -n "$etcd_pid" ] && kill -TERM "$etcd_pid" 2>/dev/null
 	exit 1
 fi
 
