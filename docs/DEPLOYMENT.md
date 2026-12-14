@@ -103,8 +103,19 @@ Start DMARC at `p=none`, read the reports for a few weeks, then tighten it to `p
 **2. Resend: the SMTP login**
 
 On Resend's **API Keys** page, create a key with *Sending access*, limited to `galaxynet.cc`, and copy it (it is
-shown once). The SMTP login is always `resend`, and the password is that key. Put them in `secrets/galaxynet.env`,
-never in `.env`, which is committed:
+shown once). Then, on the machine that runs services:
+
+```sh
+./scripts/mail.sh setup resend --apply      # asks for the key (not shown), saves it, restarts services
+./scripts/mail.sh test you@example.com      # sends a test mail the way services do
+```
+
+`mail.sh` writes the settings to `secrets/galaxynet.env` (mode 600, never committed): the key never appears on
+screen, on a command line or in `.env`. It refuses a key that does not start with `re_` and the ports that don't
+work here, and `test` says why a mail was refused. For scripts, give the key with `--key-file <file>` or in
+`SMTP_PASSWORD`. `mail.sh status` shows the settings with the key hidden; `mail.sh off` stops sending.
+
+By hand instead, the same lines in `secrets/galaxynet.env` (never in `.env`, which is committed):
 
 ```sh
 MAIL_MODE=smtp
@@ -116,7 +127,7 @@ SMTP_PASSWORD=re_...   # the API key
 ```
 
 Ports 465 and 2465 (TLS from the start) don't work here: the generated mail configuration always uses STARTTLS.
-`MAIL_FROM` (`pulsar@<domain>` by default) must be on the domain you verified. Apply it with
+`MAIL_FROM` (`pulsar@<domain>` by default) must be on the domain you verified. Apply hand-made changes with
 `docker compose up -d services` (and `services2` too if you run [failover](MAINTENANCE.md#services-failover)), or
 `systemctl restart galaxynet-services@services` without Docker.
 
@@ -129,8 +140,9 @@ the domain. Replies leave from that inbox's own address, not from `@galaxynet.cc
 **4. Check it**
 
 1. `docker compose logs services | grep -i mail` shows `Mail: smtp (from pulsar@galaxynet.cc)`.
-2. Register a test nick with your own address (`/msg NS REGISTER you@example.com`). The mail arrives within a minute,
-   and Resend's **Emails** page lists it.
+2. `./scripts/mail.sh test you@example.com` says the relay took the mail; then register a test nick with your own
+   address (`/msg NS REGISTER you@example.com`). Both arrive within a minute, and Resend's **Emails** page lists
+   them.
 3. In Gmail, *Show original* says `DKIM: PASS` with domain `galaxynet.cc` and `DMARC: PASS`.
 4. Send a mail to `cservice@galaxynet.cc`: it lands in the forwarding inbox.
 
@@ -144,8 +156,8 @@ the domain. Replies leave from that inbox's own address, not from `@galaxynet.cc
 | Mail stops for the rest of the day | The free plan's 100 a day is used up; it starts again the next day |
 | Nothing reaches `cservice@` | The forward is missing, or the domain's MX records were replaced |
 
-**Other relays.** Any SMTP relay works with the same five `SMTP_*` settings: put in its host, port 587, login and
-password. Two common free ones ask more of you when signing up:
+**Other relays.** Any SMTP relay works with the same `SMTP_*` settings: `./scripts/mail.sh setup brevo`, `smtp2go`
+or `custom --host <host> --user <login>` asks for the rest. Two common free ones ask more of you when signing up:
 
 | Relay | Free plan | Before you can send |
 |---|---|---|
