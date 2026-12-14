@@ -113,6 +113,9 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the services2 name. Nothing else changes until you set `SERVICES_DB`.
 
 ### Fixed
+- **`docker compose up -d --build` with two servers on one machine** failed with "failed to execute bake": both
+  built the same image at once. `scripts/compose-servers.sh` now lets the first server build it and the others use
+  it; run the script again to rewrite `docker-compose.override.yml`.
 - A leaf on another machine could not link to a hub there: linkd's latency probes counted against the hub's limit of
   3 unknown connections per IP. Hubs, which take servers only, now allow 20.
 - linkd named the wrong hub in "link to ... failed"; scripts accept `GALAXYNET_ENV` without a leading `./`.
