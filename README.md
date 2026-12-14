@@ -7,7 +7,7 @@
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 [![Licence](https://img.shields.io/badge/licence-GPL--2.0-blue)](LICENSE)
 
-**Status:** Pre-release, Phase 7 (services2 and failover) · **Author:** [Kyros Koh](https://github.com/kyroskoh) ·
+**Status:** Pre-release, Phase 8 (Cservice by services) · **Author:** [Kyros Koh](https://github.com/kyroskoh) ·
 **Repository:** [kyroskoh/GalaxyNet-Revival](https://github.com/kyroskoh/GalaxyNet-Revival) ·
 **Changelog:** [CHANGELOG.md](./CHANGELOG.md)
 
