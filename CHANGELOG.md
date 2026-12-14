@@ -7,6 +7,18 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Cservice by services:** what Cservice staff used to do by hand, NS now does, as on the old Cservice pages:
+  - **`NS LOSTPASS <nick>`** mails a code to the registered address (never shown to the asker); the code, within an
+    hour, gives a new password. One code per 10 minutes.
+  - **`NS EMAIL <address>`** moves a nick to a new address once the code sent there is confirmed
+    (`EMAIL CONFIRM <code>`); free mail is refused, and the old address is told.
+  - **`NS CHANGENICK`** moves a registration, with every channel access (owner, levels, AOP), to the nick in use; the
+    old nick is released.
+  - **`NS BOTFLAG`**: owners apply for their bot (registered with the owner's address, one per person); Cservice
+    staff approve, reject or remove. A flagged bot shows `[BOT]` in `NS INFO` and gets the bot mode on login.
+  - **NOVA:** a rejected channel may be applied for again after 14 days (`nova_reapply_wait`), and `STATUS` says why
+    and from when.
+  - Mail texts `lostpass_*`, `newemail_*` and `oldemail_*` in `galaxynet.conf`; `test/cservice_test.sh`.
 - **services2:** as on the old network, two services servers are shown: `services.<domain>` with NS, Q, OS and Global,
   and `services2.<domain>` with MS and NOVA (`SERVICES2_NAME`, `SERVICES2_BOTS`). `/msg MS@services2.<domain>` works
   like `/msg NS@services.<domain>`. One services process shows both; empty `SERVICES2_BOTS` keeps a single server.
@@ -41,6 +53,9 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `SERVICES_LEASE_TTL` to 20 seconds, or 30 with a cluster.
 
 ### Changed
+- `MS EMAIL` now changes the address the same way as `NS EMAIL` (confirmed, no free mail). The hidden `MS SETMAIL`
+  and `NS SET PASSWORD` are gone: they skipped those checks and `PASS`'s old-password check.
+- The website's Cservice pages and bot flag page describe the services commands instead of mailing Cservice.
 - `scripts/reload.sh` also reloads `services2`, and the systemd units when run without Docker.
 - NS's reminder on a registered nick says `/msg NS AUTH nick password`, as GalaxyNet did, instead of `IDENTIFY`
   (which still works).

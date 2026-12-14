@@ -34,7 +34,8 @@ users typed them in the 2000s:
 | Registration mail, with a Mailpit test inbox | ✅ |
 | Website: connect, commands with real replies, Cservice, Spam-Com, School, Gazette | ✅ |
 | services2, and failover on MySQL, MariaDB or PostgreSQL | ✅ |
-| Cservice by services: lost passwords, transfers, email and nick changes, bot flags | 🗓️ Planned ([ROADMAP.md](ROADMAP.md)) |
+| Cservice by services: lost passwords, email and nick changes, bot flags | ✅ |
+| Channel transfers, Spam-Com, helper training, trial links | 🗓️ Planned ([ROADMAP.md](ROADMAP.md)) |
 
 ## Features
 
@@ -328,6 +329,7 @@ docker compose run --rm --entrypoint python3 test /test/link_test.py \
 ./test/commands_test.sh     # every Q, NS, MS and NOVA command, with screenshots (below)
 ./test/failover_test.sh mysql   # services2 takes over and hands back (also: pgsql); a test network
 ./test/dbcluster_test.sh pgsql  # a 3-node database cluster loses the node that takes writes (also: mysql)
+./test/cservice_test.sh         # LOSTPASS, EMAIL, CHANGENICK, BOTFLAG, NOVA's 14 days (reads services' mails)
 ```
 
 ### Every command, recorded
@@ -408,11 +410,17 @@ Pages rebuilds when `.env` changes on `main`).
   and NOVA sit on services2 and NS and Q on services, services2 takes over 19 to 24 seconds after services stops with
   the same nicks and memos, and services takes back over when it returns. Every services command also passed with the
   data on PostgreSQL.
+* Cservice by services (`cservice_test.sh`, 64 checks, reading the codes from services' mails): LOSTPASS (a code to
+  the registered address only, one per 10 minutes, once only, then a new password), EMAIL (free mail refused, the code
+  to the new address, the old one told, MS EMAIL the same), the removed shortcuts `MS SETMAIL` and `NS SET PASSWORD`,
+  CHANGENICK (ownership, level 500, AOP and password moved, the old nick released), BOTFLAG (the bot registered with
+  the owner's address, one per person, staff approval, `[BOT]` in INFO and the bot mode on login, removal), and
+  NOVA's 14-day wait after a rejection for anyone.
 * Database clusters (`dbcluster_test.sh`, on PostgreSQL with Patroni and on MariaDB Galera): three nodes and
   dbproxy; the node taking writes was killed while services ran, the cluster promoted another (db3 to db2 on
   PostgreSQL, db1 to db2 on Galera), services carried on and saved everything again, services2 then took over from
   the cluster with every nick and memo, and the dead node rejoined and caught up.
-* Every services command (`commands_test.sh`, 115 checks, twins included): each Q, NS, MS and NOVA command in the reference, as a
+* Every services command (`commands_test.sh`, 120 checks, twins included): each Q, NS, MS and NOVA command in the reference, as a
   user, a channel owner, someone with too little access and a network admin. It found three faults, now fixed: `NS PASS`
   ignored the old password, network and hub admins were refused `NOVA LIST`, `APPROVE` and `REJECT` (only Services
   Root could use them), and `Q CLEARMODES` answered nothing.
@@ -442,11 +450,16 @@ Pages rebuilds when `.env` changes on `main`).
 | `AUTH <nick> <password>` | Logs you in. Send it to `NS@services.galaxynet.org` |
 | `INFO <nick>` / `WHOIS <nick>` | Shows registration info |
 | `WHOAMI` | Shows your own record |
-| `PASS <old> <new>` | Changes your password |
+| `PASS <old> <new>` | Changes your password (the old one is checked first) |
 | `REMOVE <nick> <password>` | Takes your nick back from whoever is using it |
 | `UNREGISTER` | Drops your registration |
 | `PERM APPLY <reason>` · `PERM STATUS` · `PERM CANCEL` | A nick is removed after `NICK_EXPIRE` (90 days) without anyone logging in to it. Apply for it to never expire; network admins decide case by case. `STATUS` shows when your nicks expire |
 | `PERM LIST` · `APPROVE <nick> [note]` · `REJECT <nick> <reason>` · `ADD <nick> [reason]` · `DEL <nick> [reason]` | Network admins: applications, and nicks that never expire |
+| `LOSTPASS <nick>` · `LOSTPASS <nick> <code>` | Lost password: a code goes to the nick's registered address (not shown to the asker); the code, within an hour, gives a new password. One code per 10 minutes |
+| `EMAIL <address>` · `EMAIL CONFIRM <code>` | Moves your nick to a new address: a code goes to the new one, and the old one is told. Free mail is refused. `MS EMAIL` does the same |
+| `CHANGENICK` | From a new, unregistered nick, while logged in: your registration and every channel access (owner, levels, AOP) move to it, and the old nick is released |
+| `BOTFLAG APPLY <bot> <what it does>` · `STATUS` · `CANCEL` | A bot flag: register the bot's nick with your own address, then apply. One bot per person. A flagged bot shows `[BOT]` in `NS INFO` and gets the bot mode (+B) when it logs in |
+| `BOTFLAG LIST` · `APPROVE <bot> [note]` · `REJECT <bot> <reason>` · `DEL <bot> [reason]` | Cservice staff (hub and network admins): bot flag applications and flagged bots; the owner gets a memo |
 | `VERSION` | Shows the services version (Pulsar v2.5) |
 
 ### Q – Channel Services (you need at least the listed level)
@@ -485,7 +498,7 @@ defaults for new channels.
 `/msg Q HELP COMMANDS` lists every command.
 
 ### MS – Memo Services
-`NOTE <nick|#chan> <text>` · `LIST` · `READ <n>` · `ERASE <n>` · `EMAIL <addr>` · `SET SHOWEMAIL ON/OFF` · `SET EMAILFWD ON/OFF` · `VERSION`
+`NOTE <nick|#chan> <text>` · `LIST` · `READ <n>` · `ERASE <n>` · `EMAIL <addr>` (as `NS EMAIL`: confirmed by mail) · `SET SHOWEMAIL ON/OFF` · `SET EMAILFWD ON/OFF` · `VERSION`
 
 A channel note (`NOTE #chan …`) needs level 100 on that channel by default. The owner changes this with
 `/msg Q SET #chan CHANNOTELVL <level>`, or turns channel notes off with `SET #chan NOCHANNOTES ON`.
@@ -493,6 +506,8 @@ A channel note (`NOTE #chan …`) needs level 100 on that channel by default. Th
 ### NOVA – Channel registration
 `REGISTER <#chan> <6 supporter nicks>` · `STATUS` · `CANCEL`. Staff also have `LIST`, `APPROVE <#chan>` and `REJECT <#chan> [reason]`.
 Supporters must be registered with NS. They get a memo when someone names them, and they can opt out with `/msg Q CHANSUP OFF`.
+A rejected channel may be applied for again after 14 days (`nova_reapply_wait` in `galaxynet.conf`), by anyone;
+`STATUS` tells the applicant why it was rejected and from when.
 
 ## Where this differs from the original
 
@@ -575,6 +590,7 @@ test/mail_test.sh             mail sending and receiving through Mailpit
 test/commands_test.sh         every services command, checked and recorded for the website
 test/failover_test.sh         services2 takes over from services and hands back
 test/dbcluster_test.sh        services on a 3-node database cluster that loses a node
+test/cservice_test.sh         Cservice by services: LOSTPASS, EMAIL, CHANGENICK, BOTFLAG, NOVA's 14 days
 docs/screenshots/             one picture per services command (web/scripts/shots.mjs)
 web/                          the website (Astro + TypeScript); web/src/lib/network.ts reads .env
 .github/workflows/pages.yml   builds the website and publishes it on GitHub Pages
