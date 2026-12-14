@@ -71,60 +71,52 @@ set up, in this order (GitHub's own advice, so no one else can claim the subdoma
 Until step 2, the workflow keeps building for `<user>.github.io/<repo>` and warns that `.env` names another address,
 so the site never breaks on the way. The mails' links (`WEBSITE_URL`, `www.<domain>` by default) work from step 4.
 
-### Mail with Brevo and Porkbun
+### Mail with Resend and Porkbun
 
 Services send mail for nick registration, lost passwords, email changes and channel approvals. Sending goes through
-**Brevo**'s free SMTP relay (300 mails a day); mail *to* the domain (`cservice@`, `admin@`) arrives through
-**Porkbun**'s free forwarding. Nothing to run yourself, and both keep working when a server is down.
+**Resend**'s SMTP relay (free: 3,000 mails a month, at most 100 a day); mail *to* the domain (`cservice@`, `admin@`)
+arrives through **Porkbun**'s free forwarding. Nothing to run yourself, and both keep working when a server is down.
 
 | Direction | Service | What it does |
 |---|---|---|
-| Out: services to users | Brevo SMTP relay | Signs every mail with DKIM for `galaxynet.cc`, so Gmail, Outlook and Yahoo accept it |
+| Out: services to users | Resend SMTP relay | Signs every mail with DKIM for `galaxynet.cc`, so Gmail, Outlook and Yahoo accept it |
 | In: users to the network | Porkbun email forwarding | Up to 20 addresses (`cservice@`, `admin@`, ...) forwarded to inboxes you already have; no catch-all |
 
-**1. Brevo: the sending domain**
+**1. Resend: the sending domain**
 
-1. Sign up at [brevo.com](https://www.brevo.com) (the free plan needs no card).
-2. On Brevo's **Domains** page, add `galaxynet.cc`. Brevo can add the records at
-   Porkbun itself if you log in from there; otherwise add them by hand:
+1. Sign up at [resend.com](https://resend.com) (no card needed for the free plan).
+2. On the **Domains** page, add `galaxynet.cc` and add the records Resend shows at Porkbun (*Domain Management >
+   galaxynet.cc > DNS*). They are unique to your account; typically:
 
-   | Record | Type | Value |
+   | Record | Type | Purpose |
    |---|---|---|
-   | `galaxynet.cc` | TXT | `brevo-code:...` (proves the domain is yours) |
-   | `brevo1._domainkey.galaxynet.cc`, `brevo2._domainkey.galaxynet.cc` | CNAME | the two DKIM targets Brevo shows (or one TXT `mail._domainkey`) |
-   | `_dmarc.galaxynet.cc` | TXT | `v=DMARC1; p=none; rua=mailto:...` (Brevo suggests one) |
+   | `resend._domainkey.galaxynet.cc` | TXT | the DKIM key that signs every mail |
+   | a sending subdomain (Resend names it, e.g. `send.galaxynet.cc`) | MX and TXT (SPF) | where bounces return, and which servers may send for it |
+   | `_dmarc.galaxynet.cc` | TXT | your DMARC policy: start with `v=DMARC1; p=none;` |
 
-   Copy the values from Brevo's page: they are unique to your account. A domain has **one** DMARC record: if you
-   already have one, keep it and don't add a second.
-3. Press *Authenticate this email domain*. DNS can take up to a day; Brevo shows a green tick for each record.
-4. On Brevo's **Senders** page, add `pulsar@galaxynet.cc` (`MAIL_FROM`) as a sender.
+   Resend's MX record is for its sending subdomain only. **Leave the MX records of `galaxynet.cc` itself alone**:
+   they are Porkbun's forwarding (step 3). A domain has **one** DMARC record.
+3. Press **Verify**. DNS can take up to a day; Resend marks each record when it sees it.
 
-No SPF record is needed for Brevo: it sends with its own return address, and DMARC passes through the DKIM
-signature for `galaxynet.cc`. Later, start DMARC at `p=none`, read the reports for a few weeks, then tighten it to
-`p=quarantine`.
+Start DMARC at `p=none`, read the reports for a few weeks, then tighten it to `p=quarantine`.
 
-**2. Brevo: the SMTP login**
+**2. Resend: the SMTP login**
 
-On Brevo's [SMTP settings](https://app.brevo.com/settings/keys/smtp), *SMTP* tab, copy the **login** and generate an
-**SMTP key** (not an API key). Put them in
-`secrets/galaxynet.env`, never in `.env`, which is committed:
+On Resend's **API Keys** page, create a key with *Sending access*, limited to `galaxynet.cc`, and copy it (it is
+shown once). The SMTP login is always `resend`, and the password is that key. Put them in `secrets/galaxynet.env`,
+never in `.env`, which is committed:
 
 ```sh
 MAIL_MODE=smtp
-SMTP_HOST=smtp-relay.brevo.com
-SMTP_PORT=587          # STARTTLS; 2525 if your host blocks 587
+SMTP_HOST=smtp.resend.com
+SMTP_PORT=587          # STARTTLS; 2587 if your host blocks 587
 SMTP_TLS=on
-SMTP_USER=<the login from the SMTP tab>
-SMTP_PASSWORD=<the SMTP key>
+SMTP_USER=resend
+SMTP_PASSWORD=re_...   # the API key
 ```
 
-**Authorise the sending machines.** Brevo blocks SMTP from IP addresses it does not know: on the same page, follow the
-link to the authorised IP addresses and add the public address of the machine running `services`, and of the
-`services2` machine if you use failover (`curl -4 ifconfig.me` on each shows it). A machine whose address changes
-(a home line, a VPS without a static IP) is blocked again until you add the new one. Keep the check on: a leaked key
-is then useless anywhere else.
-
-`MAIL_FROM` (`pulsar@<domain>` by default) must be on the domain you authenticated. Apply it with
+Ports 465 and 2465 (TLS from the start) don't work here: the generated mail configuration always uses STARTTLS.
+`MAIL_FROM` (`pulsar@<domain>` by default) must be on the domain you verified. Apply it with
 `docker compose up -d services` (and `services2` too if you run [failover](MAINTENANCE.md#services-failover)), or
 `systemctl restart galaxynet-services@services` without Docker.
 
@@ -137,7 +129,8 @@ the domain. Replies leave from that inbox's own address, not from `@galaxynet.cc
 **4. Check it**
 
 1. `docker compose logs services | grep -i mail` shows `Mail: smtp (from pulsar@galaxynet.cc)`.
-2. Register a test nick with your own address (`/msg NS REGISTER you@example.com`). The mail arrives within a minute.
+2. Register a test nick with your own address (`/msg NS REGISTER you@example.com`). The mail arrives within a minute,
+   and Resend's **Emails** page lists it.
 3. In Gmail, *Show original* says `DKIM: PASS` with domain `galaxynet.cc` and `DMARC: PASS`.
 4. Send a mail to `cservice@galaxynet.cc`: it lands in the forwarding inbox.
 
@@ -145,12 +138,19 @@ the domain. Replies leave from that inbox's own address, not from `@galaxynet.cc
 
 | Symptom | Cause |
 |---|---|
-| No mail, and Brevo's transactional logs show nothing | The login fails: `SMTP_USER` is not the SMTP tab's login, or `SMTP_PASSWORD` is an API key, not an SMTP key |
-| The login fails although the key is right | The machine's IP address is not among Brevo's authorised IPs (or it changed) |
-| Brevo refuses or blocks the mail | `MAIL_FROM` is not a sender on the authenticated domain |
-| Mail lands in spam, `DKIM: FAIL` or `none` | The DKIM records are missing or not yet visible: check Brevo's Domains page |
-| Mail stops for the rest of the day | The free plan's 300 a day is used up; it starts again the next day. SMTP2GO's free plan (1,000 a month) is a second relay: change `SMTP_*` |
-| Nothing reaches `cservice@` | The forward is missing, or the domain's MX records point elsewhere |
+| No mail, and Resend's Emails page shows nothing | The login fails: `SMTP_USER` must be `resend`, `SMTP_PASSWORD` a current API key with sending access |
+| Resend lists the mail as failed: domain not verified | `MAIL_FROM` is not on the verified domain, or the domain's records are not verified yet |
+| Mail lands in spam, `DKIM: FAIL` or `none` | The DKIM record is missing or not yet visible: check Resend's Domains page |
+| Mail stops for the rest of the day | The free plan's 100 a day is used up; it starts again the next day |
+| Nothing reaches `cservice@` | The forward is missing, or the domain's MX records were replaced |
+
+**Other relays.** Any SMTP relay works with the same five `SMTP_*` settings: put in its host, port 587, login and
+password. Two common free ones ask more of you when signing up:
+
+| Relay | Free plan | Before you can send |
+|---|---|---|
+| Brevo (`smtp-relay.brevo.com`) | 300 a day | An SMS code to create SMTP keys, and every sending machine's IP address authorised in Brevo |
+| SMTP2GO (`mail.smtp2go.com`) | 1,000 a month, 200 a day | An SMS code at sign-up, and an address at your own domain (no Gmail or Yahoo) |
 
 ### Settings
 

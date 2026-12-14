@@ -267,8 +267,9 @@ For mail that reaches real inboxes, use an SMTP relay with a free plan, for exam
 
 | Provider | Free plan (check their site, it changes) |
 |---|---|
-| Brevo | 300 mails a day, no credit card |
-| SMTP2GO | 1,000 mails a month, at most 200 a day |
+| Resend | 3,000 mails a month, at most 100 a day |
+| Brevo | 300 mails a day; SMS check and authorised IP addresses before SMTP works |
+| SMTP2GO | 1,000 mails a month, at most 200 a day; SMS check at sign-up |
 | Your ISP's or Google Workspace's SMTP | depends on the account |
 
 Create an account, verify the domain of `MAIL_FROM` (the provider gives you SPF and DKIM DNS records), create an SMTP
@@ -276,7 +277,7 @@ login, and copy the host, port (usually 587), login and key from the provider's 
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASSWORD`, with `SMTP_TLS=on`. Then `docker compose up -d services`
 and register a test nick with your own address.
 
-For galaxynet.cc, the [deployment guide](docs/DEPLOYMENT.md#mail-with-brevo-and-porkbun) walks through Brevo (sending,
+For galaxynet.cc, the [deployment guide](docs/DEPLOYMENT.md#mail-with-resend-and-porkbun) walks through Resend (sending,
 with DKIM and DMARC) and Porkbun's free forwarding (receiving), with the DNS records and checks.
 
 ### Smoke test

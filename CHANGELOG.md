@@ -7,8 +7,9 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
-- **Mail guide:** `docs/DEPLOYMENT.md` sets up sending through Brevo's free SMTP relay (DKIM and DMARC for
-  the domain) and receiving through Porkbun's free forwarding, with the DNS records, checks and common failures.
+- **Mail guide:** `docs/DEPLOYMENT.md` sets up sending through Resend's SMTP relay (DKIM and DMARC for the
+  domain) and receiving through Porkbun's free forwarding, with the DNS records, checks, common failures, and what
+  Brevo and SMTP2GO need before they send.
 - **`.env.example`**: every setting at its default, for a new network or another machine; `setup.sh` copies it when
   `.env` is missing, and `scripts/check-env.sh` (a check on every pull request) keeps it in step with `.env`.
 - **Let's Encrypt certificates:** `CERT_MODE=acme` and `scripts/letsencrypt.sh` (`renew`, `issue`, `status`, `revoke`,
