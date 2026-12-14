@@ -7,6 +7,11 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Let's Encrypt certificates:** `CERT_MODE=acme` and `scripts/letsencrypt.sh` (`renew`, `issue`, `status`, `revoke`,
+  `cron`) get and renew certificates from Let's Encrypt, ZeroSSL or a private ACME CA with the DNS-01 challenge. Each
+  server keeps its own key, so its fingerprint stays the same; shared keys, private names and IP addresses are
+  refused or left out; a failed try backs off and never touches the certificate in use. Guide:
+  `docs/LETSENCRYPT.md`; test: `test/letsencrypt_test.sh` (against Pebble).
 - **Cservice by services:** what Cservice staff used to do by hand, NS now does, as on the old Cservice pages:
   - **`NS LOSTPASS <nick>`** mails a code to the registered address (never shown to the asker); the code, within an
     hour, gives a new password. One code per 10 minutes.
@@ -76,6 +81,10 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Upgrading
 - Rebuild the images (`docker compose build`) and recreate the hubs and leaves (`docker compose up -d`): they learn
   the services2 name. Nothing else changes until you set `SERVICES_DB`.
+
+### Fixed
+- A renewed certificate is applied by `scripts/reload.sh`: `regen.sh` now copies it into the server, only when it
+  matches its key, and reloads TLS. Before, a server kept its old certificate until it restarted.
 
 ## [0.9.0] - 2026-12-14
 

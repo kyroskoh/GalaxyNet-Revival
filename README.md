@@ -146,7 +146,8 @@ alternative names): the server's own name, and for leaves also `IRC_HOSTNAME`, s
 |---|---|---|
 | `selfsigned` (default) | each server itself | a certificate warning |
 | `ca` | **your network CA** in `secrets/ca/`, created by `setup.sh`. Or put your own trusted, company or intermediate CA's `ca.crt` + `ca.key` (+ `chain.pem`) there first | no warning once they trust `secrets/ca/ca.crt` (or none at all if your CA is already trusted) |
-| `external` | a public CA (Let's Encrypt, a commercial CA…). You put its files in `secrets/tls/` | no warning |
+| `acme` | **Let's Encrypt** (or another ACME CA), fetched and renewed by `scripts/letsencrypt.sh` with DNS-01. Each server keeps its own key. See the [Let's Encrypt guide](docs/LETSENCRYPT.md) | no warning |
+| `external` | a public CA (a commercial CA…). You put its files in `secrets/tls/` | no warning |
 
 More settings: `CERT_WILDCARD=yes` adds `*.<domain>` to every certificate, `CERT_EXTRA_SANS` adds names or IPs,
 `CERT_KEY_TYPE` is `ec` or `rsa`, and `CERT_DAYS` and `CA_DAYS` set how long certificates last.
@@ -162,6 +163,9 @@ Issuing more certificates with the same CA, for a new leaf or any host on your d
 Servers recognise each other by their key's fingerprint (`spkifp`), not by who signed the certificate. `issue-cert.sh`
 keeps the existing key when it renews, so the fingerprint stays the same and nothing else needs changing. It writes
 `HUB_SPKIFP` / `SG<n>_SPKIFP` to `secrets/galaxynet.env` for you. Use `--new-key` to replace a key, then restart the hub too.
+
+Do **not** copy one wildcard certificate and key to every server: every server would then have the same fingerprint,
+and the hubs could not tell them apart. `CERT_MODE=acme` gives each server its own certificate for its own key.
 
 With `CERT_MODE=external`, put each server's certificate (with its intermediate chain) and key in `secrets/tls/`
 as `hub`, `sg1`, `sg2`… `.cert.pem` / `.key.pem`. Then run `./scripts/cert-fingerprints.sh` and `docker compose up -d`.
@@ -324,6 +328,7 @@ docker compose run --rm --entrypoint python3 test /test/link_test.py \
   --oper-pass "$OPER_PASSWORD" --leaf1-pass "$SERVER_SG1_ADMIN_PASSWORD" --services-root "$OPER_NICK:<its NS password>"
 ./test/multihub_test.sh     # adds a second hub and a third leaf for the test, needs ./setup.sh first
 ./test/policy_test.sh       # OS SERVER; starts services with an EMPTY database
+./test/letsencrypt_test.sh  # Let's Encrypt certificates against Pebble (puts the old ones back)
 ./test/perm_test.sh         # nick expiry (2-minute test timer) and NS PERM; EMPTY services database too
 ./test/mail_test.sh         # mail through the bundled Mailpit inbox
 ./test/commands_test.sh     # every Q, NS, MS and NOVA command, with screenshots (below)
@@ -436,6 +441,12 @@ Pages rebuilds when `.env` changes on `main`).
   wildcards and lists, expiry, REQUIREOPER, automatic flood denial, and the lists surviving a services restart. Trials:
   a server on trial links in ALLOWLIST mode, splits off without one of its opers and links again with one, falls back
   to the allow list when the trial runs out, and PASS and FAIL move it to the allow or deny list.
+* Let's Encrypt (`letsencrypt_test.sh`, 55 checks, against Pebble with DNS-01): the leaves get certificates for their
+  own keys (no key file changes, no fingerprint changes), reload them without a restart and still link with them
+  (server-only certificates, as Let's Encrypt's are now); renewal only when due, including 6-day certificates and a
+  changed CA; wildcard and extra names, with IP addresses and private names left out; other hosts; shared and
+  unsuitable keys refused; a failed validation that leaves the certificate in use alone and backs off; a new key
+  updating the pinned fingerprint and relinking; revocation; the reload guard, the lock and private credentials.
 * All three certificate modes were tested on the full stack:
   * Self-signed.
   * A network CA, checked by a client that verifies the full chain and the hostname against `ca.crt` on
@@ -602,6 +613,7 @@ scripts/network-defaults.sh   defaults for empty .env values
 scripts/render-conf.sh        fills {{NAME}} placeholders in the Anope configs
 scripts/issue-cert.sh         issues / renews certificates (self-signed or from your CA) with SANs
 scripts/cert-fingerprints.sh  shows certificates and updates the *_SPKIFP fingerprints
+scripts/letsencrypt.sh        Let's Encrypt / ACME certificates (DNS-01): renew, issue, status, revoke
 unrealircd/conf/common.conf   shared by all servers: operclasses, ulines, aliases, cloaking
 unrealircd/conf/server.conf   every server's main config (the generated parts are included)
 unrealircd/modules/galaxynet_linkpolicy.c  who may /CONNECT and /SQUIT what (hub admins, server admins)
@@ -620,6 +632,7 @@ test/irctest.py               small IRC client shared by both tests
 test/link_test.py             who may link / unlink servers and services
 test/multihub_test.sh         two hubs, three leaves: linkd, failover, roles, WALLOPS, leaf -> hub
 test/policy_test.sh           OS SERVER allow / deny policy
+test/letsencrypt_test.sh      Let's Encrypt certificates against Pebble, the test CA
 test/perm_test.sh             nick expiry and NS PERM
 test/mail_test.sh             mail sending and receiving through Mailpit
 test/commands_test.sh         every services command, checked and recorded for the website
