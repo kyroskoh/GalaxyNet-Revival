@@ -324,6 +324,26 @@ site.
 
 Team names go in `web/src/data/staff.ts`; an empty team shows open seats.
 
+### Branding
+
+The site's look and words come from the **Website branding** section of `.env`, like the rest of the network. Leave a
+value empty for the default.
+
+| Setting | Changes | Default |
+|---|---|---|
+| `SITE_NAME` | The name in the menu bar and page titles | `NETWORK_NAME` |
+| `SITE_LOGO` | An image instead of the name: a file in `web/public/` (`/logo.svg`) or a full URL | none |
+| `SITE_FAVICON` | The tab icon | `/favicon.svg` |
+| `SITE_TAGLINE`, `SITE_LEAD` | The home page headline and the line under it | "Singapore’s IRC network, back online." |
+| `SITE_DESCRIPTION` | The home page description for search engines and link previews | built from `IRC_HOSTNAME` |
+| `SITE_ACCENT` | The accent colour (`#rrggbb`) of buttons, links and marks; button text turns dark or light by itself | ember orange |
+| `SITE_HEADING_FONT`, `SITE_HEADING_FONT_CSS` | The heading font and the stylesheet that loads it; `none` uses the system serif | Boska (Fontshare) |
+| `SITE_FOOTER_NOTE` | The small print on every page | "A community revival of …" |
+| `SITE_SOURCE_URL` | The footer's source code link; `none` hides it | this repository |
+
+The build warns when the accent has less than 4.5:1 contrast on the page. Rebuild the site after a change (GitHub
+Pages rebuilds when `.env` changes on `main`).
+
 ## Verification
 
 * Both Docker images were built and the full stack (hub, sg1, sg2, services) was run with `docker compose`. All 204 checks

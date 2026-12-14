@@ -86,3 +86,47 @@ export const net = {
 };
 
 export type Net = typeof net;
+
+/*
+ * Branding: how the website looks and what it calls itself, from the
+ * "Website branding" section of .env. Every value is optional.
+ */
+const hex = (v: string) => (/^#?[0-9a-f]{6}$/i.test(v) ? (v.startsWith("#") ? v : `#${v}`) : "");
+const channel = (c: number) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+/** relative luminance of #rrggbb (WCAG) */
+export const luminance = (h: string) => {
+  const n = parseInt(h.slice(1), 16);
+  return 0.2126 * channel((n >> 16) & 255) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255);
+};
+export const contrast = (a: string, b: string) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+
+const PAGE = "#0e0a08"; /* the page background (tokens.css --color-paper) */
+const accent = hex(env("SITE_ACCENT"));
+if (accent && contrast(accent, PAGE) < 4.5)
+  console.warn(`[branding] SITE_ACCENT ${accent} has ${contrast(accent, PAGE).toFixed(2)}:1 contrast on the page; 4.5:1 or more reads better.`);
+
+const font = env("SITE_HEADING_FONT");
+const sourceUrl = or("SITE_SOURCE_URL", "https://github.com/kyroskoh/GalaxyNet-Revival");
+
+export const brand = {
+  /** the wordmark and page titles */
+  name: or("SITE_NAME", NETWORK_NAME),
+  /** an image to show instead of the wordmark: a path under web/public/ (e.g. /logo.svg) or a full URL */
+  logo: env("SITE_LOGO"),
+  favicon: or("SITE_FAVICON", "/favicon.svg"),
+  tagline: or("SITE_TAGLINE", `${or("NETWORK_LOCATION", "Singapore")}’s IRC network, back online.`),
+  lead: or("SITE_LEAD", "Open mIRC, type one line, and Q, NS and NOVA answer."),
+  description: env("SITE_DESCRIPTION"),
+  /** #rrggbb; the text on accent buttons is picked dark or light to stay readable */
+  accent,
+  accentInk: accent ? (contrast(accent, "#000000") >= contrast(accent, "#ffffff") ? "#140f0d" : "#ffffff") : "",
+  /** a heading font family, and the stylesheet that loads it; "none" uses the system serif */
+  headingFont: font === "none" ? "" : font || "Boska",
+  headingFontCss: font === "none" ? "" : or("SITE_HEADING_FONT_CSS", font ? "" : "https://api.fontshare.com/v2/css?f[]=boska@500&display=swap"),
+  footerNote: env("SITE_FOOTER_NOTE"),
+  /** link to the source code in the footer; "none" hides it */
+  sourceUrl: sourceUrl === "none" ? "" : sourceUrl,
+};

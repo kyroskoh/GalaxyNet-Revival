@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { net } from "../lib/network";
+import { net, brand } from "../lib/network";
 
 const servers = [
   { name: net.irc, where: "Any server, picked for you", primary: true },
@@ -28,11 +28,11 @@ const levels = [
 ];
 const expiry = net.nickExpireDays ? `${net.nickExpireDays} days` : null;
 ---
-<Base title={`${net.name}: ${net.location}’s IRC network`} description={`Connect to ${net.irc} with mIRC or any IRC client. Q, NS, MS and NOVA are back.`} page="home">
+<Base title={`${brand.name}: ${net.location}’s IRC network`} description={brand.description || `Connect to ${net.irc} with mIRC or any IRC client. Q, NS, MS and NOVA are back.`} page="home">
   <section class="hero">
     <div class="container">
-      <h1>{net.location}’s IRC network, back online.</h1>
-      <p class="lead">Open mIRC, type one line, and Q, NS and NOVA answer.</p>
+      <h1>{brand.tagline}</h1>
+      <p class="lead">{brand.lead}</p>
       <div class="actions">
         <a class="btn btn--primary" href={`ircs://${net.irc}:${net.tlsPort}`}>Connect to {net.irc}</a>
         <a class="btn btn--ghost" href="#nick">Register your nick</a>

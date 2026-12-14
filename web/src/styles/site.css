@@ -41,6 +41,7 @@ code, kbd, .mono { font-family: var(--font-outlier); font-size: 0.94em; }
 /* ---- nav: a slab ---- */
 .slab { background: var(--color-paper-2); border-bottom: var(--rule-hair) solid var(--color-rule); }
 .slab .container { display: flex; align-items: center; gap: var(--space-xl); min-height: var(--nav-height); }
+.wordmark .logo { display: block; height: 40px; width: auto; }
 .wordmark { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--wordmark-size); letter-spacing: var(--tracking-display); color: var(--color-ink); text-decoration: none; line-height: 1; }
 .slab nav { display: flex; gap: var(--space-lg); margin-inline-start: auto; }
 .slab nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-sm); font-weight: 500; color: var(--color-ink-2); text-decoration: none; transition: color var(--dur-short) var(--ease-out); }

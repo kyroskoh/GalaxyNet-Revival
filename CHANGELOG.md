@@ -21,6 +21,10 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Every command, checked and shown:** `test/commands_test.sh` sends every Q, NS, MS and NOVA command as the right
   person and checks each reply. The services page shows what services really answered, and `npm run shots` draws one
   screenshot per command into `docs/screenshots/`.
+- **Branding in `.env`:** `SITE_NAME`, `SITE_LOGO`, `SITE_FAVICON`, `SITE_TAGLINE`, `SITE_LEAD`, `SITE_DESCRIPTION`,
+  `SITE_ACCENT`, `SITE_HEADING_FONT`, `SITE_HEADING_FONT_CSS`, `SITE_FOOTER_NOTE` and `SITE_SOURCE_URL` change the
+  website's name, logo, words, accent colour and heading font. Button text on the accent stays readable by itself,
+  and the build warns about an accent below 4.5:1 contrast.
 - **Settings:** `SPAM_CHANNEL` (`#Spam`), `SCHOOL_CHANNEL` (`#GalaxySchool`) and `HELPERS_RECRUITING` (`no`).
 - **Documentation:** `ROADMAP.md`, `CONTRIBUTING.md`, `SECURITY.md`, `AGENTS.md` and `docs/SCREENSHOTS.md`; the README
   has badges, a status table and a documentation index.
