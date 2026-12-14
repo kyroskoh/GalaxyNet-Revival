@@ -2,8 +2,9 @@
 
 Read the README's command reference and [ROADMAP.md](ROADMAP.md) before implementation. Rebuild GalaxyNet's
 behaviour on UnrealIRCd 6 and Anope 2.0; record where the revival differs from the original in the README. Keep every
-network setting in `.env`. Never commit `secrets/`, certificates or `.test/`, and never log passwords. Run the test
-suites that cover a change before proposing it. Do not claim untested features work.
+network setting in `.env`, and add each new one to `.env.example` too. Never commit `secrets/`, certificates or
+`.test/`, and never log passwords. Run the test suites that cover a change before proposing it. Do not claim untested
+features work.
 
 ## Commits and pull requests
 

@@ -17,9 +17,9 @@ the network's roles and IRC commands, the [oper guide](../OPERS.md).
 ```
                 services A: services ── db ── services B: services2 (stands by)
                          \ port 7001             /
-                          hub.galaxynet.org  ───┘        (ushub in another region, optional)
+                          hub.galaxynet.cc   ───┘        (ushub in another region, optional)
                          /                \  port 7000
-            sg1.galaxynet.org          sg2.galaxynet.org     <- users: irc.galaxynet.org
+            sg1.galaxynet.cc           sg2.galaxynet.cc      <- users: irc.galaxynet.cc
 ```
 
 Why this layout:
@@ -47,13 +47,37 @@ without changing any names.
 
 `services.<domain>` and `services2.<domain>` need no DNS: services connect out to the hub.
 
+Do not add a wildcard record (`*.<domain>`): GitHub warns that it lets others take over subdomains of a Pages site.
+A wildcard *certificate* (`CERT_WILDCARD=yes`) needs no wildcard record.
+
+### The website on your own domain (GitHub Pages)
+
+`SITE_URL=https://www.galaxynet.cc` in `.env` says where the site belongs. GitHub serves it there once the domain is
+set up, in this order (GitHub's own advice, so no one else can claim the subdomain in between):
+
+1. **Verify the domain** for your account: GitHub, *Settings > Pages > Add a domain*: `galaxynet.cc`. Add the TXT
+   record it shows (`_github-pages-challenge-<user>.galaxynet.cc`) and press *Verify*.
+2. **Set the custom domain** for the repository: *Settings > Pages > Custom domain*: `www.galaxynet.cc`.
+3. **Add the DNS records**:
+
+   | Record | Type | Value |
+   |---|---|---|
+   | `www.galaxynet.cc` | CNAME | `<user>.github.io` (no repository name) |
+   | `galaxynet.cc` (optional: redirects to www) | A | `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` |
+   | `galaxynet.cc` (optional, IPv6) | AAAA | `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153` |
+
+4. When GitHub shows the DNS check passed, tick **Enforce HTTPS**, then run the *Website* workflow again (or push).
+
+Until step 2, the workflow keeps building for `<user>.github.io/<repo>` and warns that `.env` names another address,
+so the site never breaks on the way. The mails' links (`WEBSITE_URL`, `www.<domain>` by default) work from step 4.
+
 ### Settings
 
 The `.env` of the ideal setup. Every machine gets the **same** `.env`; each one only runs its own part.
 
 ```sh
 NETWORK_NAME=GalaxyNet
-NETWORK_DOMAIN=galaxynet.org
+NETWORK_DOMAIN=galaxynet.cc
 NETWORK_LOCATION=Singapore
 
 HUBS=hub
@@ -71,9 +95,9 @@ DB_HOST=203.0.113.20                  # services A; "db" when everything is on o
 SERVICES_PREFERRED=services
 SERVICES_FAILBACK=yes
 
-ADMIN_EMAIL=admin@galaxynet.org
-MAIL_FROM=pulsar@galaxynet.org
-WEBSITE_URL=www.galaxynet.org
+ADMIN_EMAIL=admin@galaxynet.cc
+MAIL_FROM=pulsar@galaxynet.cc
+WEBSITE_URL=www.galaxynet.cc
 
 CERT_MODE=ca                           # your network CA; external for a public certificate
 ```

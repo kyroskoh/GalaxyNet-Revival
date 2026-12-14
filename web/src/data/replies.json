@@ -1,5 +1,5 @@
 {
- "services": "services.galaxynet.org",
+ "services": "services.galaxynet.cc",
  "commands": [
   {
    "key": "NS REGISTER free mail",
@@ -28,14 +28,14 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "Your password is ZPpKbvCr - authenticate with: /msg NS@services.galaxynet.org AUTH Mei ZPpKbvCr"
+     "text": "Your password is 72FEESxA - authenticate with: /msg NS@services.galaxynet.cc AUTH Mei 72FEESxA"
     }
    ]
   },
   {
    "key": "NS AUTH wrong",
    "who": "Mei",
-   "to": "NS@services.galaxynet.org",
+   "to": "NS@services.galaxynet.cc",
    "send": "AUTH Mei notmypassword",
    "replies": [
     {
@@ -48,8 +48,8 @@
   {
    "key": "NS AUTH",
    "who": "Mei",
-   "to": "NS@services.galaxynet.org",
-   "send": "AUTH Mei ZPpKbvCr",
+   "to": "NS@services.galaxynet.cc",
+   "send": "AUTH Mei 72FEESxA",
    "replies": [
     {
      "from": "NS",
@@ -82,12 +82,12 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "      Online from: Mei@GalaxyNet-347D1071.singnet.com.sg"
+     "text": "      Online from: Mei@GalaxyNet-660F4BA1.singnet.com.sg"
     },
     {
      "from": "NS",
      "kind": "notice",
-     "text": "       Registered: Dec 14 07:03:24 2026 UTC (6 seconds ago)"
+     "text": "       Registered: Dec 14 12:29:39 2026 UTC (7 seconds ago)"
     },
     {
      "from": "NS",
@@ -130,12 +130,12 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "      Online from: Mei@GalaxyNet-347D1071.singnet.com.sg"
+     "text": "      Online from: Mei@GalaxyNet-660F4BA1.singnet.com.sg"
     },
     {
      "from": "NS",
      "kind": "notice",
-     "text": "       Registered: Dec 14 07:03:24 2026 UTC (8 seconds ago)"
+     "text": "       Registered: Dec 14 12:29:39 2026 UTC (9 seconds ago)"
     },
     {
      "from": "NS",
@@ -158,7 +158,7 @@
    "key": "NS PASS",
    "who": "Mei",
    "to": "NS",
-   "send": "PASS ZPpKbvCr KopiPeng",
+   "send": "PASS 72FEESxA KopiPeng",
    "replies": [
     {
      "from": "NS",
@@ -194,7 +194,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "Your password is 5nCxWf6H - authenticate with: /msg NS@services.galaxynet.org AUTH Wei 5nCxWf6H"
+     "text": "Your password is 0HXzWkGf - authenticate with: /msg NS@services.galaxynet.cc AUTH Wei 0HXzWkGf"
     }
    ]
   },
@@ -212,7 +212,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "Your password is x5oRi43z - authenticate with: /msg NS@services.galaxynet.org AUTH Ling x5oRi43z"
+     "text": "Your password is 5ay0FeNa - authenticate with: /msg NS@services.galaxynet.cc AUTH Ling 5ay0FeNa"
     }
    ]
   },
@@ -225,7 +225,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "  Mei             expires on Mar 14 07:03:32 2027 UTC unless you AUTH before then"
+     "text": "  Mei             expires on Mar 14 12:29:48 2027 UTC unless you AUTH before then"
     }
    ]
   },
@@ -238,7 +238,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "Your application for Mei to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 07:03:32 2027 UTC unless you AUTH before then."
+     "text": "Your application for Mei to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 12:29:48 2027 UTC unless you AUTH before then."
     }
    ]
   },
@@ -256,7 +256,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "  Mei             expires on Mar 14 07:03:32 2027 UTC unless you AUTH before then"
+     "text": "  Mei             expires on Mar 14 12:29:48 2027 UTC unless you AUTH before then"
     }
    ]
   },
@@ -282,7 +282,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "Your application for Mei to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 07:03:32 2027 UTC unless you AUTH before then."
+     "text": "Your application for Mei to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 12:29:48 2027 UTC unless you AUTH before then."
     }
    ]
   },
@@ -295,7 +295,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "Your application for Ling to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 07:03:49 2027 UTC unless you AUTH before then."
+     "text": "Your application for Ling to never expire has been sent to the network admins. They decide case by case; you will get a memo with the answer. Meanwhile it expires on Mar 14 12:30:04 2027 UTC unless you AUTH before then."
     }
    ]
   },
@@ -313,12 +313,12 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "  1. Ling            on Dec 14 07:03:58 2026 UTC, last AUTH Dec 14 07:03:49 2026 UTC: Gazette editor"
+     "text": "  1. Ling            on Dec 14 12:30:14 2026 UTC, last AUTH Dec 14 12:30:04 2026 UTC: Gazette editor"
     },
     {
      "from": "NS",
      "kind": "notice",
-     "text": "  2. Mei             on Dec 14 07:03:57 2026 UTC, last AUTH Dec 14 07:03:32 2026 UTC: I host the Friday quiz in #Singapore"
+     "text": "  2. Mei             on Dec 14 12:30:12 2026 UTC, last AUTH Dec 14 12:29:48 2026 UTC: I host the Friday quiz in #Singapore"
     },
     {
      "from": "NS",
@@ -333,7 +333,17 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "End of list - 2 application(s), 1 permanent nick(s)."
+     "text": "  mei31786             by cstaff12723 on Dec 14 07:04:01 2026 UTC: Quiz host"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "  mei48131             by cstaff13104 on Dec 14 11:36:25 2026 UTC: Quiz host"
+    },
+    {
+     "from": "NS",
+     "kind": "notice",
+     "text": "End of list - 2 application(s), 3 permanent nick(s)."
     }
    ]
   },
@@ -385,7 +395,7 @@
     {
      "from": "NS",
      "kind": "notice",
-     "text": "Wei expires normally again: it expires on Mar 14 07:04:06 2027 UTC unless you AUTH before then."
+     "text": "Wei expires normally again: it expires on Mar 14 12:30:22 2027 UTC unless you AUTH before then."
     }
    ]
   },
@@ -434,7 +444,7 @@
    "key": "NS REMOVE",
    "who": "Owner",
    "to": "NS",
-   "send": "REMOVE Farah MQ01UerL",
+   "send": "REMOVE Farah NH3pLoWe",
    "replies": [
     {
      "from": "NS",
@@ -501,7 +511,7 @@
     {
      "from": "NOVA",
      "kind": "notice",
-     "text": "  1. #Singapore             by Mei        on Dec 14 07:04:42 2026 UTC  supporters: Ahmad Bee Chong Devi Eng Farah"
+     "text": "  1. #Singapore             by Mei        on Dec 14 12:30:58 2026 UTC  supporters: Ahmad Bee Chong Devi Eng Farah"
     },
     {
      "from": "NOVA",
@@ -568,7 +578,7 @@
     {
      "from": "NOVA",
      "kind": "notice",
-     "text": "Your application for #Kopi was rejected: Supporters must use the channel. You may apply again from Dec 28 07:04:55 2026 UTC (14 days from now)."
+     "text": "Your application for #Kopi was rejected: Supporters must use the channel. You may apply again from Dec 28 12:31:10 2026 UTC (14 days from now)."
     },
     {
      "from": "NOVA",
@@ -578,7 +588,7 @@
     {
      "from": "NOVA",
      "kind": "notice",
-     "text": "You may apply for it again from Dec 28 07:04:55 2026 UTC."
+     "text": "You may apply for it again from Dec 28 12:31:10 2026 UTC."
     }
    ]
   },
@@ -625,12 +635,12 @@
     {
      "from": "Q",
      "kind": "notice",
-     "text": " Registered: Dec 14 07:04:47 2026 UTC (14 seconds ago)"
+     "text": " Registered: Dec 14 12:31:03 2026 UTC (13 seconds ago)"
     },
     {
      "from": "Q",
      "kind": "notice",
-     "text": "  Last used: Dec 14 07:04:47 2026 UTC (14 seconds ago)"
+     "text": "  Last used: Dec 14 12:31:03 2026 UTC (13 seconds ago)"
     },
     {
      "from": "Q",
@@ -1002,7 +1012,7 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: -b *!*@GalaxyNet-347D1071.singnet.com.sg",
+     "text": "Q sets mode: -b *!*@GalaxyNet-660F4BA1.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
@@ -1035,7 +1045,7 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: +b *!*@GalaxyNet-347D1071.singnet.com.sg",
+     "text": "Q sets mode: +b *!*@GalaxyNet-660F4BA1.singnet.com.sg",
      "chan": "#Singapore"
     }
    ]
@@ -1086,13 +1096,13 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: +b *!*@GalaxyNet-347D1071.singnet.com.sg",
+     "text": "Q sets mode: +b *!*@GalaxyNet-660F4BA1.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: -b *!*@GalaxyNet-347D1071.singnet.com.sg",
+     "text": "Q sets mode: -b *!*@GalaxyNet-660F4BA1.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
@@ -1104,7 +1114,7 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: +b *!*@GalaxyNet-347D1071.singnet.com.sg",
+     "text": "Q sets mode: +b *!*@GalaxyNet-660F4BA1.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
@@ -1174,7 +1184,7 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-347D1071.singnet.com.sg",
+     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-660F4BA1.singnet.com.sg",
      "chan": "#Singapore"
     }
    ]
@@ -1252,7 +1262,7 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-347D1071.singnet.com.sg",
+     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-660F4BA1.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
@@ -1485,13 +1495,13 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: +b *!*@GalaxyNet-347D1071.singnet.com.sg",
+     "text": "Q sets mode: +b *!*@GalaxyNet-660F4BA1.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: -b *!*@GalaxyNet-347D1071.singnet.com.sg",
+     "text": "Q sets mode: -b *!*@GalaxyNet-660F4BA1.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
@@ -1503,13 +1513,13 @@
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: +b *!*@GalaxyNet-347D1071.singnet.com.sg",
+     "text": "Q sets mode: +b *!*@GalaxyNet-660F4BA1.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
      "from": "Q",
      "kind": "mode",
-     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-347D1071.singnet.com.sg",
+     "text": "Q sets mode: -bb *!*@flood.example.com *!*@GalaxyNet-660F4BA1.singnet.com.sg",
      "chan": "#Singapore"
     },
     {
@@ -1658,7 +1668,7 @@
     {
      "from": "Q",
      "kind": "notice",
-     "text": "  Registered  : Dec 14 07:04:47 2026 UTC (1 minute ago)"
+     "text": "  Registered  : Dec 14 12:31:03 2026 UTC (1 minute ago)"
     }
    ]
   },
@@ -1838,12 +1848,12 @@
     {
      "from": "Q2",
      "kind": "notice",
-     "text": "  Registered: Dec 14 07:04:47 2026 UTC (1 minute ago)"
+     "text": "  Registered: Dec 14 12:31:03 2026 UTC (1 minute ago)"
     },
     {
      "from": "Q2",
      "kind": "notice",
-     "text": "   Last used: Dec 14 07:06:43 2026 UTC (now)"
+     "text": "   Last used: Dec 14 12:32:59 2026 UTC (now)"
     },
     {
      "from": "Q2",
@@ -1909,12 +1919,12 @@
     {
      "from": "NS2",
      "kind": "notice",
-     "text": "      Online from: Mei@GalaxyNet-347D1071.singnet.com.sg"
+     "text": "      Online from: Mei@GalaxyNet-660F4BA1.singnet.com.sg"
     },
     {
      "from": "NS2",
      "kind": "notice",
-     "text": "       Registered: Dec 14 07:03:24 2026 UTC (3 minutes ago)"
+     "text": "       Registered: Dec 14 12:29:39 2026 UTC (3 minutes ago)"
     },
     {
      "from": "NS2",
@@ -1962,8 +1972,8 @@
   {
    "key": "NS AUTH memo waiting",
    "who": "Ling",
-   "to": "NS@services.galaxynet.org",
-   "send": "AUTH Ling x5oRi43z",
+   "to": "NS@services.galaxynet.cc",
+   "send": "AUTH Ling 5ay0FeNa",
    "replies": [
     {
      "from": "NS",
@@ -2016,17 +2026,17 @@
     {
      "from": "MS",
      "kind": "notice",
-     "text": "* 1     NS        Dec 14 07:04:03 2026 UTC (3 minutes ago)"
+     "text": "* 1     NS        Dec 14 12:30:19 2026 UTC (3 minutes ago)"
     },
     {
      "from": "MS",
      "kind": "notice",
-     "text": "* 2     NOVA      Dec 14 07:04:55 2026 UTC (2 minutes ago)"
+     "text": "* 2     NOVA      Dec 14 12:31:10 2026 UTC (2 minutes ago)"
     },
     {
      "from": "MS",
      "kind": "notice",
-     "text": "* 3     Mei  Dec 14 07:07:17 2026 UTC (3 seconds ago)"
+     "text": "* 3     Mei  Dec 14 12:33:32 2026 UTC (4 seconds ago)"
     }
    ]
   },
@@ -2039,7 +2049,7 @@
     {
      "from": "MS",
      "kind": "notice",
-     "text": "Memo 3 from Mei (Dec 14 07:07:17 2026 UTC (5 seconds ago))."
+     "text": "Memo 3 from Mei (Dec 14 12:33:32 2026 UTC (5 seconds ago))."
     },
     {
      "from": "MS",
@@ -2150,7 +2160,7 @@
     {
      "from": "Q",
      "kind": "notice",
-     "text": "A channel can be handed on once it has been registered for 60 days: #Singapore can be from Feb 12 07:04:47 2027 UTC."
+     "text": "A channel can be handed on once it has been registered for 60 days: #Singapore can be from Feb 12 12:31:03 2027 UTC."
     }
    ]
   },
@@ -2246,12 +2256,12 @@
     {
      "from": "Q",
      "kind": "notice",
-     "text": "  Dec 14 07:07:39 2026 UTC  WARN     by Staff  advertising in #Singapore"
+     "text": "  Dec 14 12:33:55 2026 UTC  WARN     by Staff  advertising in #Singapore"
     },
     {
      "from": "Q",
      "kind": "notice",
-     "text": "  Dec 14 07:07:41 2026 UTC  NOOP     by Staff  advertising again"
+     "text": "  Dec 14 12:33:56 2026 UTC  NOOP     by Staff  advertising again"
     }
    ]
   },
@@ -2305,12 +2315,12 @@
     {
      "from": "OS",
      "kind": "notice",
-     "text": "You mentor Wei until Dec 28 07:07:51 2026 UTC. Notes: /msg OS TRAINING NOTE Wei <text>"
+     "text": "You mentor Wei until Dec 28 12:34:06 2026 UTC. Notes: /msg OS TRAINING NOTE Wei <text>"
     },
     {
      "from": "OS",
      "kind": "notice",
-     "text": "Wei is in training with Staff until Dec 28 07:07:51 2026 UTC."
+     "text": "Wei is in training with Staff until Dec 28 12:34:06 2026 UTC."
     }
    ]
   },
@@ -2351,7 +2361,7 @@
     {
      "from": "OS",
      "kind": "notice",
-     "text": "Wei is on probation until Dec 28 07:07:54 2026 UTC; give the result again then."
+     "text": "Wei is on probation until Dec 28 12:34:10 2026 UTC; give the result again then."
     }
    ]
   },
@@ -2364,7 +2374,7 @@
     {
      "from": "OS",
      "kind": "notice",
-     "text": "  1. Wei        mentor Staff     probation, until Dec 28 07:07:54 2026 UTC"
+     "text": "  1. Wei        mentor Staff     probation, until Dec 28 12:34:10 2026 UTC"
     },
     {
      "from": "OS",
@@ -2415,27 +2425,27 @@
     {
      "from": "OS",
      "kind": "notice",
-     "text": "Trainee Wei, mentor Staff, since Dec 14 07:07:51 2026 UTC: passed (Staff, Dec 14 07:07:57 2026 UTC)"
+     "text": "Trainee Wei, mentor Staff, since Dec 14 12:34:06 2026 UTC: passed (Staff, Dec 14 12:34:13 2026 UTC)"
     },
     {
      "from": "OS",
      "kind": "notice",
-     "text": "  Dec 14 07:07:51 2026 UTC  Staff  started, mentor Staff"
+     "text": "  Dec 14 12:34:06 2026 UTC  Staff  started, mentor Staff"
     },
     {
      "from": "OS",
      "kind": "notice",
-     "text": "  Dec 14 07:07:53 2026 UTC  Staff  answered three NS questions well"
+     "text": "  Dec 14 12:34:08 2026 UTC  Staff  answered three NS questions well"
     },
     {
      "from": "OS",
      "kind": "notice",
-     "text": "  Dec 14 07:07:54 2026 UTC  Staff  PROBATION: more practice with Q"
+     "text": "  Dec 14 12:34:10 2026 UTC  Staff  PROBATION: more practice with Q"
     },
     {
      "from": "OS",
      "kind": "notice",
-     "text": "  Dec 14 07:07:57 2026 UTC  Staff  PASS: ready"
+     "text": "  Dec 14 12:34:13 2026 UTC  Staff  PASS: ready"
     }
    ]
   },
@@ -2461,7 +2471,7 @@
     {
      "from": "OS",
      "kind": "notice",
-     "text": "sg9.example.net is on trial until Dec 28 07:08:02 2026 UTC. It may link, one of its own opers must be online on it, and flooding denies it."
+     "text": "sg9.example.net is on trial until Dec 28 12:34:18 2026 UTC. It may link, one of its own opers must be online on it, and flooding denies it."
     },
     {
      "from": "OS",
@@ -2484,7 +2494,7 @@
     {
      "from": "OS",
      "kind": "notice",
-     "text": "It is on trial until Dec 28 07:08:02 2026 UTC (by Staff: school server)."
+     "text": "It is on trial until Dec 28 12:34:18 2026 UTC (by Staff: school server)."
     },
     {
      "from": "OS",

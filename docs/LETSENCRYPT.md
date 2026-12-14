@@ -48,7 +48,7 @@ The server's ports and firewall do not matter: the CA never connects to the serv
    CERT_MODE=acme
    ACME_SERVER=letsencrypt_test      # the staging CA first: its limits are generous
    ACME_DNS=dns_cf                   # Cloudflare; dns_aws, dns_dgon, dns_nsupdate, ...
-   ACME_EMAIL=admin@galaxynet.org    # optional
+   ACME_EMAIL=admin@galaxynet.cc    # optional
    ```
 
 2. Put the provider's credentials, as acme.sh names them, in `secrets/acme/dns.env`. It stays private (mode 600) and
@@ -59,6 +59,19 @@ The server's ports and firewall do not matter: the CA never connects to the serv
    echo 'CF_Token=your-cloudflare-api-token' > secrets/acme/dns.env
    chmod 600 secrets/acme/dns.env
    ```
+
+   **Porkbun** (galaxynet.cc's DNS): `ACME_DNS=dns_porkbun`, with the two keys from
+   [porkbun.com/account/api](https://porkbun.com/account/api):
+
+   ```sh
+   PORKBUN_API_KEY=pk1_...
+   PORKBUN_SECRET_API_KEY=sk1_...
+   ```
+
+   Porkbun only lets a key change a domain once that domain's **API Access** is switched on (Domain Management >
+   Details). Limit the key: the `dns` scope only, the domain `galaxynet.cc` only, and the IP addresses of the machines
+   that run the script. Leave Porkbun's Cloudflare proxy **off** for the IRC records (`irc`, `sg1`, `hub`, ...): the
+   proxy carries web traffic only, so IRC clients and server links could not get through it.
 
 3. A new network: run `./setup.sh` as usual. With `CERT_MODE=acme` it gives every server a self-signed placeholder,
    so the network can start. An existing network keeps its keys: switching the mode changes nothing yet.

@@ -1,0 +1,18 @@
+# Quick checks on every pull request.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  settings:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: .env and .env.example list the same settings
+        run: ./scripts/check-env.sh

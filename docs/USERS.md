@@ -1,18 +1,18 @@
 # User guide
 
-How to get on the network, keep your nick and use the services. Names below are the defaults (`galaxynet.org`);
+How to get on the network, keep your nick and use the services. Names below are the defaults (`galaxynet.cc`);
 your network may use its own. Channel owners: see the [channel owners guide](CHANNEL-OWNERS.md).
 
 ## Connecting
 
 | | |
 |---|---|
-| Server | `irc.galaxynet.org` (a random leaf near you), or a leaf by name, e.g. `sg1.galaxynet.org` |
+| Server | `irc.galaxynet.cc` (a random leaf near you), or a leaf by name, e.g. `sg1.galaxynet.cc` |
 | Ports | `6667`, or `6697` with SSL/TLS (recommended) |
-| mIRC | `/server -e irc.galaxynet.org 6697` (`-e` = SSL), or `/server irc.galaxynet.org 6667` |
-| Other clients | HexChat, irssi, WeeChat, The Lounge: server `irc.galaxynet.org`, port 6697, TLS on |
+| mIRC | `/server -e irc.galaxynet.cc 6697` (`-e` = SSL), or `/server irc.galaxynet.cc 6667` |
+| Other clients | HexChat, irssi, WeeChat, The Lounge: server `irc.galaxynet.cc`, port 6697, TLS on |
 
-The hubs (`hub.*`) are for servers only and refuse clients. If one leaf is down, connect to `irc.galaxynet.org` again or
+The hubs (`hub.*`) are for servers only and refuse clients. If one leaf is down, connect to `irc.galaxynet.cc` again or
 pick another leaf: everyone is on the same network.
 
 Your address is shown cloaked (`GalaxyNet-1A2B3C4D.isp.net`), so others do not see your real IP.
@@ -31,10 +31,10 @@ Services **generate your password** and mail it to you (it is shown on IRC if th
 time you connect, log in with:
 
 ```
-/msg NS@services.galaxynet.org AUTH YourNick <password>
+/msg NS@services.galaxynet.cc AUTH YourNick <password>
 ```
 
-Sending it to `NS@services.galaxynet.org` makes sure your password only goes to the real services. In mIRC you can
+Sending it to `NS@services.galaxynet.cc` makes sure your password only goes to the real services. In mIRC you can
 put that line in *Perform* so it runs on every connect.
 
 | Task | Command |

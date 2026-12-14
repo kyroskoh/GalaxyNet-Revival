@@ -85,7 +85,7 @@ def staff_login():
     # services know an oper by its account, so the nick is the oper's name
     name = os.environ["TEST_STAFF_NAME"]
     c = Client(name, args.hub_tls or hp(args.hub)[0] + ":6697", tls=True)
-    c.msg("NS", f"REGISTER {name}.{RUN}@galaxynet.org")
+    c.msg("NS", f"REGISTER {name}.{RUN}@galaxynet.cc")
     c.drain(1.5)
     c.send(f"OPER {name} {os.environ['TEST_STAFF_PASS']}")
     check(f"staff: /oper {name}", c.wait(r" 381 ", 5) is not None)
@@ -100,7 +100,7 @@ oper = staff_login()
 
 # ---------------------------------------------------------------- services2
 print("== services and services2: each bot on its own server")
-SERVICES2 = os.environ.get("SERVICES2_NAME") or "services2." + (os.environ.get("NETWORK_DOMAIN") or "galaxynet.org")
+SERVICES2 = os.environ.get("SERVICES2_NAME") or "services2." + (os.environ.get("NETWORK_DOMAIN") or "galaxynet.cc")
 ON2 = (os.environ.get("SERVICES2_BOTS", "MS NOVA") or "").split()
 # (users don't see which server a service is on; opers do)
 oper.drain(0.5)

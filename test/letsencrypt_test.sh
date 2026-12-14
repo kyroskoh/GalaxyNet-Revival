@@ -69,7 +69,7 @@ mkdir -p "$T/home/dnsapi"; cp test/acme/dns_challtest.sh "$T/home/dnsapi/"
 export GALAXYNET_ENV="$ENVF"
 LE() { OUT=$(./scripts/letsencrypt.sh "$@" 2>&1); RC=$?; echo "$OUT" >> "$T/run.log"; return 0; }
 . ./scripts/network-defaults.sh >/dev/null 2>&1 || true
-D=$(grep '^NETWORK_DOMAIN=' "$ENVF" | tail -1 | cut -d= -f2); D=${D:-galaxynet.org}
+D=$(grep '^NETWORK_DOMAIN=' "$ENVF" | tail -1 | cut -d= -f2); D=${D:-galaxynet.cc}
 SG1=sg1.$D; SG2=sg2.$D; IRC=irc.$D
 issuer() { openssl x509 -in "secrets/tls/$1.cert.pem" -noout -issuer; }
 serial() { openssl x509 -in "secrets/tls/$1.cert.pem" -noout -serial; }

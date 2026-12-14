@@ -17,7 +17,7 @@ EXPIRE = int(E.get("NICK_EXPIRE_SECONDS") or 120)
 def oper_with_services(nick, pw_oper):
     """registers <nick>, AUTHs and /opers as <nick> (named oper from secrets/opers.conf)"""
     c = Client(nick, TLS, tls=True)
-    pw = register(c, f"{nick}.{RUN}@galaxynet.org")
+    pw = register(c, f"{nick}.{RUN}@galaxynet.cc")
     auth(c, pw)
     c.send(f"OPER {nick} {pw_oper}")
     check(f"{nick}: /oper {nick}", c.wait(r" 381 ", 5) is not None)
@@ -28,7 +28,7 @@ root = oper_login()
 
 print("== a normal user: expiry and applying")
 alice = Client("alice" + RUN, args.leaf)
-apw = register(alice, f"alice{RUN}@galaxynet.org")
+apw = register(alice, f"alice{RUN}@galaxynet.cc")
 auth(alice, apw)
 ask(alice, "NS", "PERM STATUS", r"expires on")
 ask(alice, "NS", "PERM APPLY", r"why")
@@ -63,7 +63,7 @@ ask(net, "NS", f"PERM APPROVE {alice.nick}", r"No pending application")
 
 print("== ADD / DEL any nick")
 bob = Client("bob" + RUN, args.leaf)
-bpw = register(bob, f"bob{RUN}@galaxynet.org")
+bpw = register(bob, f"bob{RUN}@galaxynet.cc")
 auth(bob, bpw)
 ask(net, "NS", f"PERM ADD {bob.nick} network staff", r"now never expires")
 ask(net, "NS", f"PERM ADD {bob.nick}", r"already never expires")
@@ -74,10 +74,10 @@ ask(root, "NS", f"PERM ADD {bob.nick} Services Root can too", r"now never expire
 
 print(f"== expiry: nicks nobody AUTHs for {EXPIRE}s are removed, permanent ones stay")
 carol = Client("carol" + RUN, args.leaf)
-cpw = register(carol, f"carol{RUN}@galaxynet.org")
+cpw = register(carol, f"carol{RUN}@galaxynet.cc")
 auth(carol, cpw)
 dave = Client("dave" + RUN, args.leaf)       # stays logged in the whole time
-dpw = register(dave, f"dave{RUN}@galaxynet.org")
+dpw = register(dave, f"dave{RUN}@galaxynet.cc")
 auth(dave, dpw)
 for c in (alice, bob, carol):
     c.send("QUIT :bye")

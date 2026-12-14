@@ -17,7 +17,7 @@ users typed them in the 2000s:
 
 ```
 /msg NS REGISTER me@myisp.com.sg
-/msg NS@services.galaxynet.org AUTH mynick mypassword
+/msg NS@services.galaxynet.cc AUTH mynick mypassword
 /msg NOVA REGISTER #mychan nick1 nick2 nick3 nick4 nick5 nick6
 /msg Q OPME
 /msg Q ADD #mychan friend 100
@@ -59,13 +59,13 @@ users typed them in the 2000s:
 ## Network layout
 
 ```
-                 services2.galaxynet.org  (MS, NOVA, and the twins NS2, Q2)
+                 services2.galaxynet.cc   (MS, NOVA, and the twins NS2, Q2)
                           |
-                 services.galaxynet.org   (Anope: Q, NS, OS, BS, Global, and the twins MS2, NOVA2)
+                 services.galaxynet.cc    (Anope: Q, NS, OS, BS, Global, and the twins MS2, NOVA2)
                           |  port 7001, TLS (to the first hub in SERVICES_HUBS that is up)
-                   hub.galaxynet.org      (the core hub; more hubs, e.g. per region, link to it)
+                   hub.galaxynet.cc       (the core hub; more hubs, e.g. per region, link to it)
                    /               \      port 7000, TLS, certificate-pinned
-       sg1.galaxynet.org       sg2.galaxynet.org      <- users connect here
+       sg1.galaxynet.cc        sg2.galaxynet.cc       <- users connect here
        :6667  :6697 TLS        :6668  :6698 TLS
 ```
 
@@ -109,12 +109,15 @@ machine that runs a leaf.
 
 ### Network settings (`.env`)
 
-Everything that names the network is in **`.env`**, and nothing in the `.conf` files needs editing:
+Everything that names the network is in **`.env`**, and nothing in the `.conf` files needs editing. **`.env.example`**
+lists every setting at its default: copy it to `.env` for a new network or another machine (`setup.sh` does this
+when `.env` is missing). `scripts/check-env.sh` (run on every pull request) checks that both list the same settings,
+so add a new setting to both.
 
 | Setting | Default | Used for |
 |---|---|---|
 | `NETWORK_NAME` | `GalaxyNet` | Network name everywhere: IRC, services, e-mails |
-| `NETWORK_DOMAIN` | `galaxynet.org` | The base for every default below |
+| `NETWORK_DOMAIN` | `galaxynet.cc` | The base for every default below |
 | `NETWORK_LOCATION` | `Singapore` | Server descriptions, /ADMIN |
 | `HUBS`, `LEAVES` | `hub`, `sg1,sg2` | Server ids: hubs (priority order) and leaves |
 | `SERVER_<ID>_NAME`, `_ADDRESS`, `_REGION` | `<id>.` + domain, `<id>`, none | Per server: name, how to reach it, region ([server owners guide](docs/SERVER-OWNERS.md)) |
@@ -156,7 +159,7 @@ Issuing more certificates with the same CA, for a new leaf or any host on your d
 
 ```sh
 ./scripts/issue-cert.sh sg3                                   # leaf 3: LEAF3_NAME (sg3.<domain>) + irc.<domain>
-./scripts/issue-cert.sh webchat webchat.galaxynet.org 203.0.113.7   # any host, extra SANs
+./scripts/issue-cert.sh webchat webchat.galaxynet.cc 203.0.113.7   # any host, extra SANs
 ./scripts/issue-cert.sh sg1 && docker compose up -d --force-recreate sg1   # renew
 ```
 
@@ -176,7 +179,7 @@ issue certificates for your domain.
 
 ### Connect with mIRC
 
-`/server irc.galaxynet.org 6667`, or port `6697` with SSL ticked. On the Docker host itself, port `6667` is leaf 1
+`/server irc.galaxynet.cc 6667`, or port `6697` with SSL ticked. On the Docker host itself, port `6667` is leaf 1
 and `6668` is leaf 2. The hub cannot be connected to.
 
 For `irc.<domain>` to spread users over the leaves, give it one DNS A record per leaf (round-robin), plus a name for
@@ -188,7 +191,7 @@ each leaf (`sg1.<domain>`, …). If every leaf has its own public IP, bind each 
 ```
 /nick kyros
 /msg NS REGISTER kyros@yourisp.com.sg     <- NS replies with your password
-/msg NS@services.galaxynet.org AUTH kyros <password>
+/msg NS@services.galaxynet.cc AUTH kyros <password>
 /oper admin <password printed by setup.sh>
 ```
 
@@ -211,11 +214,11 @@ You are now Services Root. Users apply for channels through NOVA, and you handle
 
 When an application is approved, Q joins the channel and the applicant becomes its owner at level 500.
 
-Tip for mIRC: under *Options → Connect → Perform*, add `/msg NS@services.galaxynet.org AUTH yournick yourpassword`.
+Tip for mIRC: under *Options → Connect → Perform*, add `/msg NS@services.galaxynet.cc AUTH yournick yourpassword`.
 
 ### E-mail (optional)
 
-As on the old network, services can send these e-mails from `pulsar@galaxynet.org`:
+As on the old network, services can send these e-mails from `pulsar@galaxynet.cc`:
 
 * `NS REGISTER`: **"Your AUTH password"** and **"Welcome to GalaxyNet!"**
 * `NOVA APPROVE`: **"Channel registration for #chan has been completed"**, the letter to the new owner with the
@@ -359,7 +362,7 @@ to its guidelines and bot flag pages (`GUIDELINES_URL`, `BOTFLAG_URL`, based on 
 | On your computer | `cd web && npm install && npm run dev`, then http://localhost:4321 (Node 22.23 or newer) |
 | GitHub Pages | Settings > Pages > Source: **GitHub Actions**. `.github/workflows/pages.yml` builds and publishes it on every push to `main` that changes `web/` or `.env`, at `https://<owner>.github.io/<repo>/`. Set `WEBSITE_URL` to that address without `https://` |
 | Your own web server | `docker compose --profile web up -d --build web` serves it on `WEB_PORT` (127.0.0.1:8080) for a reverse proxy at `www.<domain>`; or `cd web && npm run build` and copy `web/dist/` to any web server |
-| Your own domain on GitHub Pages | Set the repository variables `SITE_URL` (`https://www.galaxynet.org`) and `SITE_BASE` (`/`), and the custom domain under Settings > Pages |
+| Your own domain on GitHub Pages | `SITE_URL=https://www.galaxynet.cc` in `.env`, then verify the domain, set it under Settings > Pages and add the DNS records, in the order in [the deployment guide](docs/DEPLOYMENT.md#the-website-on-your-own-domain-github-pages). The workflow builds for wherever Pages serves the site, and warns until the custom domain is active |
 
 The design is dark (near-black, cream, one ember accent), with one nod to each of the original sites: numbered
 service tiles for Cservice, slanted tabs for the helpers, a star band for GalaxySchool and a vertical issue tab for
@@ -465,7 +468,7 @@ Pages rebuilds when `.env` changes on `main`).
 | Command | What it does |
 |---|---|
 | `REGISTER <email>` | Registers your current nick. The password is **generated** and e-mailed to you, followed by a welcome mail. It is shown on IRC if mail is off. Free mail (Yahoo, Hotmail, Gmail…) is refused, as GalaxyNet did. |
-| `AUTH <nick> <password>` | Logs you in. Send it to `NS@services.galaxynet.org` |
+| `AUTH <nick> <password>` | Logs you in. Send it to `NS@services.galaxynet.cc` |
 | `INFO <nick>` / `WHOIS <nick>` | Shows registration info |
 | `WHOAMI` | Shows your own record |
 | `PASS <old> <new>` | Changes your password (the old one is checked first) |

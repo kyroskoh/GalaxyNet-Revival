@@ -820,8 +820,8 @@ class CommandOSServer : public Command
 			"Examples:\n"
 			"   \002SERVER DENY +30d evil.example.net,*.botnet.example malicious\002\n"
 			"   \002SERVER MODE ALLOWLIST\002\n"
-			"   \002SERVER ALLOW sg3.galaxynet.org new leaf of Kyros\002\n"
-			"   \002SERVER TRIAL +14d sg4.galaxynet.org school server\002"));
+			"   \002SERVER ALLOW sg3.galaxynet.cc new leaf of Kyros\002\n"
+			"   \002SERVER TRIAL +14d sg4.galaxynet.cc school server\002"));
 		return true;
 	}
 };

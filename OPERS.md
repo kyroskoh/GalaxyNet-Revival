@@ -5,9 +5,9 @@ the defaults from `.env`; yours may differ. The other guides are for [users](doc
 [channel owners](docs/CHANNEL-OWNERS.md) and [server owners](docs/SERVER-OWNERS.md).
 
 ```
-                      services.galaxynet.org          Q, NS, MS, NOVA, OS, BS, Global
+                      services.galaxynet.cc           Q, NS, MS, NOVA, OS, BS, Global
                                 |  :7001 TLS          (to the first hub in SERVICES_HUBS that is up)
-   hub.galaxynet.org  ───────  ushub.galaxynet.org    hubs: servers only, no clients
+   hub.galaxynet.cc   ───────  ushub.galaxynet.cc     hubs: servers only, no clients
    (core, region sg)  :7000    (region us)            the first hub in HUBS that is up is the core
       /        \                    |
    sg1          sg2                us1                leaves: users and opers connect here
@@ -84,10 +84,10 @@ Settings in `.env`:
 | Task | Command | Who |
 |---|---|---|
 | See the network | `/LINKS` &nbsp; `/MAP` | everyone |
-| Unlink a server | `/SQUIT sg1.galaxynet.org :reason` | netadmin; hubadmin (their hub or a server under it); serveradmin (their own server, from it) |
-| Link a leaf, leaf side | `/CONNECT hub.galaxynet.org` (on the leaf) | netadmin; hubadmin of that hub; serveradmin of that leaf |
-| Link a leaf, hub side (the hub dials the leaf) | `/CONNECT sg1.galaxynet.org 7000 hub.galaxynet.org` | netadmin; hubadmin of that hub |
-| Reload a server's config | `/REHASH` &nbsp; `/REHASH sg2.galaxynet.org` | own server: every admin role; remote: netadmin, hubadmin |
+| Unlink a server | `/SQUIT sg1.galaxynet.cc :reason` | netadmin; hubadmin (their hub or a server under it); serveradmin (their own server, from it) |
+| Link a leaf, leaf side | `/CONNECT hub.galaxynet.cc` (on the leaf) | netadmin; hubadmin of that hub; serveradmin of that leaf |
+| Link a leaf, hub side (the hub dials the leaf) | `/CONNECT sg1.galaxynet.cc 7000 hub.galaxynet.cc` | netadmin; hubadmin of that hub |
+| Reload a server's config | `/REHASH` &nbsp; `/REHASH sg2.galaxynet.cc` | own server: every admin role; remote: netadmin, hubadmin |
 
 Server admins may only `/CONNECT` a **hub**, and only from their own server. Hub admins are refused for servers outside
 their hubs ("Hub admins may only ...").
@@ -98,7 +98,7 @@ Leaves normally link only to hubs. If **all hubs are down**, a **network admin**
 to keep users together:
 
 ```
-/CONNECT sg1.galaxynet.org          (on sg2, and on every other leaf)
+/CONNECT sg1.galaxynet.cc           (on sg2, and on every other leaf)
 ```
 
 Hub admins and server admins are refused. As soon as a hub is reachable again, linkd moves each leaf off the emergency
@@ -111,8 +111,8 @@ that is up, and to the next one if it goes down.
 
 | Task | Command | Who |
 |---|---|---|
-| Unlink services (for example to restart them) | `/SQUIT services.galaxynet.org :maintenance` | netadmin |
-| Keep a server off the network for now | `/msg OS JUPE sg2.galaxynet.org reason` (lift: `/SQUIT sg2.galaxynet.org`) | Services Root, Services Administrator |
+| Unlink services (for example to restart them) | `/SQUIT services.galaxynet.cc :maintenance` | netadmin |
+| Keep a server off the network for now | `/msg OS JUPE sg2.galaxynet.cc reason` (lift: `/SQUIT sg2.galaxynet.cc`) | Services Root, Services Administrator |
 
 Services save their data when unlinked, exit, and Docker restarts them; they relink after `SERVICES_RETRYWAIT`.
 
@@ -163,12 +163,12 @@ Examples:
 
 ```
 /msg OS SERVER DENY +30d evil.example.net,*.botnet.example malicious spam source
-/msg OS SERVER DENY sg9.galaxynet.org lowsec still on TLS 1.0, fix and ask again
+/msg OS SERVER DENY sg9.galaxynet.cc lowsec still on TLS 1.0, fix and ask again
 /msg OS SERVER MODE ALLOWLIST
-/msg OS SERVER ALLOW us2.galaxynet.org new leaf, run by carol
-/msg OS SERVER REQUIREOPER us2.galaxynet.org ON
-/msg OS SERVER TRIAL +14d sg4.galaxynet.org school server, run by dave
-/msg OS SERVER TRIAL PASS sg4.galaxynet.org a good first fortnight
+/msg OS SERVER ALLOW us2.galaxynet.cc new leaf, run by carol
+/msg OS SERVER REQUIREOPER us2.galaxynet.cc ON
+/msg OS SERVER TRIAL +14d sg4.galaxynet.cc school server, run by dave
+/msg OS SERVER TRIAL PASS sg4.galaxynet.cc a good first fortnight
 ```
 
 ## Users and bans
