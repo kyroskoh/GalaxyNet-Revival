@@ -19,7 +19,7 @@ Example with two hubs. The default network has one hub (`hub`) and two leaves (`
 
 | Role | Logs in with | Where | Can |
 |---|---|---|---|
-| **Network admin** (`netadmin`) | `/oper <name> <password>` | any server, SSL | everything on every server: link and unlink any server, network-wide kills and G-lines, remote rehash. In services: **Services Administrator** (incl. `OS SERVER` server policy, `OS EXCEPTION`, NOVA and NS PERM decisions) |
+| **Network admin** (`netadmin`) | `/oper <name> <password>` | any server, SSL | everything on every server: link and unlink any server, network-wide kills and G-lines, remote rehash. In services: **Services Administrator** (incl. `OS SERVER` server policy, `OS EXCEPTION`, NOVA and NS PERM decisions, `NOVA FORCEREGISTER`) |
 | **Hub admin** (`hubadmin`) | `/oper <name> <password>` | any server, SSL | link and unlink **their hub(s)** and the servers directly under them; network-wide kills and G-lines. In services: **Services Operator** (incl. NOVA `LIST`, `APPROVE`, `REJECT`) |
 | **Server admin** (`serveradmin`) | `/oper <name> <password>`, or `/oper serveradmin <SERVER_<ID>_ADMIN_PASSWORD>` | **only on their own server(s)** | link **their server** to a hub (never to another leaf), unlink it; local kills and K-lines; local rehash. In services: **Helper** |
 | **Helper** | `/oper <name> <password>` | any server, SSL | sees oper information and notices, `WALLOPS`, oper-only channels. No routing, kills or bans. In services: **Helper** |
@@ -192,6 +192,7 @@ network admins only.
 |---|---|
 | Pending channel applications | `/msg NOVA LIST` |
 | Approve / reject one | `/msg NOVA APPROVE #chan` &nbsp; `/msg NOVA REJECT #chan reason` |
+| Register channels to a nick, no supporters (network admins) | `/msg NOVA FORCEREGISTER #chan [#chan ...] <rnick>` |
 | Suspend / unsuspend a channel | `/msg Q SET #chan SUSPEND reason` &nbsp; `/msg Q SET #chan UNSUSPEND` |
 | Channel transfers waiting for staff | `/msg Q TRANSFER LIST` (the new owner must have accepted) |
 | Approve / reject one | `/msg Q TRANSFER #chan APPROVE` &nbsp; `/msg Q TRANSFER #chan REJECT reason` (new owner at 500, old owner kept at 499; both get a memo) |

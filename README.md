@@ -218,6 +218,7 @@ You are now Services Root. Users apply for channels through NOVA, and you handle
 ```
 /msg NOVA LIST
 /msg NOVA APPROVE #mychan          (or: REJECT #mychan reason...)
+/msg NOVA FORCEREGISTER #chan1 #chan2 somenick   (network admins: no application or supporters)
 ```
 
 When an application is approved, Q joins the channel and the applicant becomes its owner at level 500.
@@ -458,7 +459,7 @@ Pages rebuilds when `.env` changes on `main`).
   taking over by command; Toronto back, waiting instead of starting a second primary, then rejoining with every
   write; back home (Toronto taking over again with nothing lost, Utah following, and Toronto taking writes with Utah
   down); a third node added, then its primary killed and another node taking over by itself.
-* Every services command (`commands_test.sh`, 130 checks, twins included): each Q, NS, MS and NOVA command in the reference, as a
+* Every services command (`commands_test.sh`, 143 checks, twins included): each Q, NS, MS and NOVA command in the reference, as a
   user, a channel owner, someone with too little access and a network admin. It found three faults, now fixed: `NS PASS`
   ignored the old password, network and hub admins were refused `NOVA LIST`, `APPROVE` and `REJECT` (only Services
   Root could use them), and `Q CLEARMODES` answered nothing.
@@ -566,6 +567,9 @@ A channel note (`NOTE #chan …`) needs level 100 on that channel by default. Th
 
 ### NOVA – Channel registration
 `REGISTER <#chan> <6 supporter nicks>` · `STATUS` · `CANCEL`. Staff also have `LIST`, `APPROVE <#chan>` and `REJECT <#chan> [reason]`.
+Network admins can skip the application: `FORCEREGISTER <#chan> [#chan ...] <rnick>` registers the channels to that
+registered nick at once, with no supporters, whatever applications are pending or were rejected. The owner gets a memo and the registration mail, and a pending application for one of the
+channels is closed, with a memo to its applicant.
 Supporters must be registered with NS. They get a memo when someone names them, and they can opt out with `/msg Q CHANSUP OFF`.
 A rejected channel may be applied for again after 14 days (`nova_reapply_wait` in `galaxynet.conf`), by anyone;
 `STATUS` tells the applicant why it was rejected and from when.
@@ -590,8 +594,9 @@ The rest of `OS SERVER` (deny and allow lists) is in the [oper guide](OPERS.md).
 * `SET … ALLOWCHANSPAM` is not implemented.
 * `RESET` resets the channel's level table only.
 * Auto-op by level is given to the owner only (level 500). Everyone else gets auto-op through `AOP … ON`.
-* Users cannot register channels directly. Everything goes through NOVA, as on GalaxyNet. A Services Root can still create
-  channels by approving an application.
+* Users cannot register channels directly. Everything goes through NOVA, as on GalaxyNet. Staff create channels by
+  approving an application, and network admins also with `NOVA FORCEREGISTER`, which needs no application or supporters
+  (the revival's own addition).
 
 ## Adding servers
 
