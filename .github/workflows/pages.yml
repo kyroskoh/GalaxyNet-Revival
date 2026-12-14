@@ -4,6 +4,7 @@
 # custom domain once it is set under Settings > Pages (docs/DEPLOYMENT.md), or
 # the repository variables SITE_URL / SITE_BASE if set. When SITE_URL in .env
 # names another address, the build warns: the custom domain is not active yet.
+# Changing the custom domain does not start a build: run this workflow again.
 name: Website
 
 on:
@@ -43,8 +44,11 @@ jobs:
         run: |
           if [ -n "$VAR_SITE_URL" ]; then url=$VAR_SITE_URL; base=${VAR_SITE_BASE:-/}
           else url=$PAGES_ORIGIN; base=${PAGES_BASE:-/}; fi
+          # Pages reports http:// for a custom domain until HTTPS is enforced; it
+          # serves HTTPS there anyway, so links are built with https://
+          url="https://${url#*://}"
           env_url=$(sed -n 's/^SITE_URL=//p' ../.env | tr -d '"')
-          if [ -n "$env_url" ] && [ "${env_url%/}" != "${url%/}" ]; then
+          if [ -n "$env_url" ] && [ "${env_url#*://}" != "${url#*://}" ] && [ "${env_url#*://}/" != "${url#*://}" ]; then
             echo "::warning::Pages serves the site at $url, but SITE_URL in .env is $env_url: add it as the custom domain (Settings > Pages)"
           fi
           echo "Building for $url$base"
