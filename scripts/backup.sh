@@ -7,7 +7,7 @@
 # Restore: see docs/MAINTENANCE.md, "Backups".
 set -eu
 cd "$(dirname "$0")/.."
-set -a; . "${GALAXYNET_ENV:-./.env}"; [ -f secrets/galaxynet.env ] && . secrets/galaxynet.env; set +a
+set -a; . "${GALAXYNET_ENV:-./.env}"; [ -f secrets/galaxynet.env ] && . secrets/galaxynet.env; . ./scripts/network-defaults.sh; set +a
 OUT=${1:-backups}
 mkdir -p "$OUT"; chmod 700 "$OUT"
 T=$(date +%Y%m%d-%H%M%S)
@@ -23,10 +23,10 @@ case "$DB" in
 		[ -n "$c" ] || c=$(docker compose ps --status running --format '{{.Service}}' services services2 | head -1)
 		f="$OUT/anope-$T.sql.gz"; part="$f.part"
 		if [ "$DB" = mysql ]; then
-			docker compose exec -T -e MYSQL_PWD="$DB_PASSWORD" "$c" sh -c 'mariadb-dump --single-transaction -h "$0" -P "$1" -u "$2" "$3"' \
+			docker compose exec -T -e DB_HOST="$DB_HOST" -e MYSQL_PWD="$DB_PASSWORD" "$c" sh -c 'mariadb-dump --single-transaction -h "$0" -P "$1" -u "$2" "$3"' \
 				"$([ "$c" = db ] && echo 127.0.0.1 || echo "$DB_HOST")" "${DB_PORT:-3306}" "$DB_USER" "$DB_NAME" | gzip > "$part"
 		else
-			docker compose exec -T -e PGPASSWORD="$DB_PASSWORD" "$c" sh -c 'pg_dump --clean --if-exists -h "$0" -p "$1" -U "$2" "$3"' \
+			docker compose exec -T -e DB_HOST="$DB_HOST" -e PGPASSWORD="$DB_PASSWORD" "$c" sh -c 'pg_dump --clean --if-exists -h "$0" -p "$1" -U "$2" "$3"' \
 				"$([ "$c" = db ] && echo 127.0.0.1 || echo "$DB_HOST")" "${DB_PORT:-5432}" "$DB_USER" "$DB_NAME" | gzip > "$part"
 		fi ;;
 	*) echo "SERVICES_DB: flatfile, mysql or pgsql" >&2; exit 1 ;;

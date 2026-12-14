@@ -102,6 +102,60 @@ services:
       - services2-data:/opt/anope/data
     stop_grace_period: 30s
 
+  # A database cluster (DB_CLUSTER=cluster): three nodes on this machine
+  # (profile dbcluster, for trying it out or a single big machine), or one node
+  # per machine (profile dbnode, DB_NODE_ID). PostgreSQL with Patroni and etcd,
+  # or MariaDB Galera, by SERVICES_DB. ./scripts/db-cluster.sh sets it up.
+  db1: &dbnode
+    image: galaxynet/db-${SERVICES_DB:-mysql}
+    build:
+      context: ./db
+      args: { DB_ENGINE: "${SERVICES_DB:-mysql}" }
+    restart: unless-stopped
+    profiles: [dbcluster]
+    env_file: ["${GALAXYNET_ENV:-./.env}", ./secrets/galaxynet.env]
+    environment: { DB_NODE_ID: db1 }
+    networks: [galaxynet]
+    volumes: [db1-data:/var/lib/galaxynet-db]
+    stop_grace_period: 30s
+  db2:
+    <<: *dbnode
+    environment: { DB_NODE_ID: db2 }
+    volumes: [db2-data:/var/lib/galaxynet-db]
+  db3:
+    <<: *dbnode
+    environment: { DB_NODE_ID: db3 }
+    volumes: [db3-data:/var/lib/galaxynet-db]
+  # this machine's node of a cluster spread over machines (DB_NODE_ID=db1 ...).
+  # Its ports are published on DB_NODE_BIND: firewall them to the other nodes
+  # and the services machines.
+  dbnode:
+    <<: *dbnode
+    profiles: [dbnode]
+    environment: { DB_NODE_ID: "${DB_NODE_ID:-db1}" }
+    volumes: [dbnode-data:/var/lib/galaxynet-db]
+    ports:
+      - "${DB_NODE_BIND:-127.0.0.1}:5432:5432"
+      - "${DB_NODE_BIND:-127.0.0.1}:8008:8008"
+      - "${DB_NODE_BIND:-127.0.0.1}:2379:2379"
+      - "${DB_NODE_BIND:-127.0.0.1}:2380:2380"
+      - "${DB_NODE_BIND:-127.0.0.1}:3306:3306"
+      - "${DB_NODE_BIND:-127.0.0.1}:4444:4444"
+      - "${DB_NODE_BIND:-127.0.0.1}:4567:4567"
+      - "${DB_NODE_BIND:-127.0.0.1}:4568:4568"
+      - "${DB_NODE_BIND:-127.0.0.1}:9200:9200"
+
+  # dbproxy: services reach the cluster through it (DB_HOST=dbproxy); it sends
+  # them to the node that takes writes. Run it next to services and services2.
+  dbproxy:
+    image: galaxynet/dbproxy
+    build: ./dbproxy
+    restart: unless-stopped
+    profiles: [dbcluster, dbproxy]
+    env_file: ["${GALAXYNET_ENV:-./.env}"]
+    networks: [galaxynet]
+    ports: ["${DBPROXY_STATS:-127.0.0.1:8404}:8404"]
+
   # the services' shared database, MariaDB (SERVICES_DB=mysql) or PostgreSQL
   # (pgsql), profile db. Leave the profile out to use your own database server
   # instead (DB_HOST in .env).
@@ -178,3 +232,7 @@ volumes:
   services-data:
   services2-data:
   services-db:
+  db1-data:
+  db2-data:
+  db3-data:
+  dbnode-data:

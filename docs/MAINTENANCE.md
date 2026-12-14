@@ -39,7 +39,7 @@ Each change is applied at once (`reload.sh`). Servers on other machines: copy `s
 
 | Task | Command |
 |---|---|
-| Turn it on | `.env`: `SERVICES_DB=pgsql` (or `mysql`) and `COMPOSE_PROFILES=failover,db`; then `docker compose up -d --build` |
+| Turn it on | `.env`: `SERVICES_DB=pgsql` (or `mysql`) and `COMPOSE_PROFILES=failover,db`; then `docker compose up -d --build` (with a [database cluster](DEPLOYMENT.md#database-cluster): `failover,dbcluster`) |
 | See who runs | `./scripts/services-status.sh` |
 | Planned switch to services2 (maintenance on services) | `docker compose stop services`: services2 takes over within about 30 seconds |
 | Switch back | `docker compose start services`: it takes over again (`SERVICES_FAILBACK=yes`) |
@@ -66,6 +66,33 @@ Good to know:
 - **Turning it off:** set `SERVICES_DB=flatfile` and recreate `services`. It goes back to its data file, as it was
   before the switch: anything changed while on the database stays in the database, and there is no tool yet to copy
   it back into the file. Take a backup before you switch.
+
+## Database cluster
+
+| Task | Command |
+|---|---|
+| The nodes, who takes writes, and where dbproxy sends services | `./scripts/db-cluster.sh status` |
+| PostgreSQL: move the primary (before maintenance on it) | `./scripts/db-cluster.sh switchover db2` |
+| Take a node down for maintenance | `docker compose stop db1` (or `dbnode`); the others carry on |
+| Bring it back | `docker compose start db1`: it catches up by itself |
+| dbproxy's status page | `http://127.0.0.1:8404/` (`DBPROXY_STATS`) |
+| Without Docker | `systemctl stop`, `start` or `status galaxynet-db`; `journalctl -u galaxynet-db -f` |
+
+Good to know:
+
+- **Two of three must be up.** With only one node left, PostgreSQL stops taking writes and Galera stops answering
+  (so a split network cannot end up with two databases). Services stop when their lease runs out, and carry on by
+  themselves when a second node is back.
+- **MariaDB, after all three were down:** the node that stopped last starts the cluster by itself. If it cannot
+  start, start the cluster from the node with the newest data: run
+  `docker compose exec db2 cat /var/lib/galaxynet-db/mysql-cluster/grastate.dat` on each one, pick the highest
+  `seqno`, then `./scripts/db-cluster.sh bootstrap db2`. The others join it.
+- **PostgreSQL, after all three were down:** Patroni starts them again by itself, with the most up-to-date node as
+  the primary.
+- **Replacing a node's machine** (its data is gone): start the new one with the same `DB_NODE_ID`; Galera copies
+  everything to it. With PostgreSQL, also remove the old etcd member first:
+  `docker compose exec db1 etcdctl member list`, then `etcdctl member remove <id>`.
+- **Backups** work as with one server: `backup.sh` dumps through dbproxy, from the node that takes writes.
 
 ## Backups
 
@@ -146,6 +173,7 @@ docker compose --profile test run --rm test     # smoke and edge tests
 | Services do not link | `docker compose logs services`: the hub must be in `SERVICES_HUBS` and reachable on 7001, and `SERVICES_LINK_PASSWORD` the same on both sides |
 | A leaf does not link | `docker compose logs sg1`: a "spkifp mismatch" means its certificate changed; run `./scripts/cert-fingerprints.sh` and `./scripts/reload.sh` |
 | services2 never takes over | `./scripts/services-status.sh`: "data imported: no" means `services` has not run on the database yet; start it once |
-| Both services stopped | the database is unreachable: `docker compose logs db`, and check `DB_HOST` and `DB_PASSWORD` |
+| Both services stopped | the database is unreachable: `docker compose logs db` (or `./scripts/db-cluster.sh status`), and check `DB_HOST` and `DB_PASSWORD` |
+| A cluster node does not join | `docker compose logs db2`: the other nodes' addresses (`DB_NODE_<ID>_ADDRESS`) and ports must be reachable from it |
 | Nobody gets mail | `MAIL_MODE` in `secrets/galaxynet.env`; test with the bundled inbox, `./test/mail_test.sh` |
 | A user lost their password | there is no command for it yet: resetting by mail is next on the [ROADMAP](../ROADMAP.md) |

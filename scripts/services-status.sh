@@ -4,7 +4,7 @@
 # Runs on the Docker host, in the project folder.
 set -u
 cd "$(dirname "$0")/.."
-set -a; . "${GALAXYNET_ENV:-./.env}"; [ -f secrets/galaxynet.env ] && . secrets/galaxynet.env; set +a
+set -a; . "${GALAXYNET_ENV:-./.env}"; [ -f secrets/galaxynet.env ] && . secrets/galaxynet.env; . ./scripts/network-defaults.sh; set +a
 DB=${SERVICES_DB:-flatfile}
 echo "database: $DB"
 for c in services services2; do
@@ -28,7 +28,7 @@ esac
 NOW=$([ "$DB" = mysql ] && echo "UNIX_TIMESTAMP()" || echo "CAST(EXTRACT(EPOCH FROM now()) AS bigint)")
 # | between the fields: holder and wanted_by may be empty
 Q="SELECT CONCAT_WS('|', holder, expires - $NOW, wanted_by, initialized) FROM galaxynet_lease WHERE id = 1"
-docker compose exec -T -e Q="$Q" -e MYSQL_PWD="$DB_PASSWORD" -e PGPASSWORD="$DB_PASSWORD" "$c" sh -c "$q" 2>/dev/null \
+docker compose exec -T -e DB_HOST="$DB_HOST" -e Q="$Q" -e MYSQL_PWD="$DB_PASSWORD" -e PGPASSWORD="$DB_PASSWORD" "$c" sh -c "$q" 2>/dev/null \
 	| while IFS='|' read -r holder left wanted init; do
 		echo "lease: held by ${holder:-nobody}, ${left}s left; $([ -n "$wanted" ] && echo "$wanted wants it back; ")data imported: $([ "$init" = 1 ] && echo yes || echo no)"
 	done

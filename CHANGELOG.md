@@ -21,15 +21,24 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`). `anope/modules/m_pgsql.cpp` adds PostgreSQL to Anope
   2.0, which has MySQL and SQLite only. `setup.sh` now writes a `DB_PASSWORD`.
 - **Tests:** `test/failover_test.sh mysql|pgsql`; `commands_test.sh` checks which server each bot sits on.
+- **Database clusters:** `DB_CLUSTER=cluster` runs the shared database on three nodes: PostgreSQL with Patroni and
+  etcd, which promotes a standby when the primary dies (synchronous with `DB_SYNC=yes`), or MariaDB Galera. Services
+  reach it through `dbproxy` (HAProxy), which follows the node that takes writes. `scripts/db-cluster.sh` sets it up
+  (`init`, `up`, `node`, `status`, `switchover`, `bootstrap`); compose profiles `dbcluster` (three nodes on one
+  machine), `dbnode` (one per machine) and `dbproxy`.
+- **Services ride out a database failover:** with a cluster the lease is 30 seconds, and when the database is back
+  after an outage services write everything again, so changes made meanwhile are kept.
 - **Deployment and maintenance guides:** `docs/DEPLOYMENT.md` (the recommended layout, its settings, and quick starts
   with and without Docker) and `docs/MAINTENANCE.md` (everyday commands, failover, backups, certificates, upgrades,
   troubleshooting).
-- **Without Docker:** `scripts/install-native.sh ircd|services` builds UnrealIRCd or Anope into `/opt` as the images
-  do and adds the systemd units `galaxynet-ircd@<id>` and `galaxynet-services@services|services2`.
+- **Without Docker:** `scripts/install-native.sh ircd|services|db|dbnode|dbproxy` builds UnrealIRCd or Anope into
+  `/opt` as the images do, or sets up the database, a cluster node or dbproxy, and adds the systemd units
+  `galaxynet-ircd@<id>`, `galaxynet-services@services|services2`, `galaxynet-db` and `galaxynet-dbproxy`.
 - **Helpers:** `scripts/services-status.sh` (which services process runs, and the lease) and `scripts/backup.sh` (the
   services data as a file copy or database dump, and `secrets/`).
 - **Settings:** `DB_MYSQL_PUBLISH` and `DB_PGSQL_PUBLISH` publish the bundled database for services2 on another
-  machine (127.0.0.1 by default).
+  machine (127.0.0.1 by default). `DB_HOST` now defaults to `db`, or `dbproxy` with a cluster, and
+  `SERVICES_LEASE_TTL` to 20 seconds, or 30 with a cluster.
 
 ### Changed
 - `scripts/reload.sh` also reloads `services2`, and the systemd units when run without Docker.

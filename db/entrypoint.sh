@@ -3,6 +3,10 @@
 # sure the services database and its user exist.
 # DB_NAME, DB_USER (.env) and DB_PASSWORD (secrets/galaxynet.env).
 set -eu
+# a node of a cluster (DB_CLUSTER=cluster, DB_NODE_ID): see cluster.sh
+if [ "${DB_CLUSTER:-single}" = cluster ] && [ -n "${DB_NODE_ID:-}" ]; then
+	exec /usr/local/bin/galaxynet-db-cluster
+fi
 : "${DB_NAME:=anope}" "${DB_USER:=anope}"
 : "${DB_PASSWORD:?DB_PASSWORD is not set: add it to secrets/galaxynet.env (see README, Services failover)}"
 # names are checked so they can be quoted safely below

@@ -30,6 +30,7 @@
  */
 
 #include "module.h"
+#include "modules/sql.h"
 #include "modules/pseudoclients/memoserv.h"
 #include "modules/cs_mode.h"
 
@@ -1875,7 +1876,26 @@ class GalaxyNet : public Module
 	void OnReload(Configuration::Conf *) anope_override
 	{
 		if (Me && Servers::GetUplink() && Servers::GetUplink()->IsSynced())
+		{
 			PlaceBots(true);
+			ResaveAll();
+		}
+	}
+
+	/* Writes every object to the database again. A change made while the
+	 * database was unreachable (a cluster failing over) was lost there, though
+	 * services still have it; failover.sh rehashes services (SIGHUP) when the
+	 * database is back, so the database catches up. */
+	void ResaveAll()
+	{
+		SQL::Data nothing;   /* forget what was last written, so everything is written */
+		const std::list<Serializable *> &items = Serializable::GetItems();
+		for (std::list<Serializable *>::const_iterator it = items.begin(); it != items.end(); ++it)
+		{
+			(*it)->UpdateCache(nothing);
+			(*it)->QueueUpdate();
+		}
+		Log(LOG_DEBUG) << "galaxynet: queued " << items.size() << " objects to be saved again";
 	}
 
 	void OnServerQuit(Server *s) anope_override

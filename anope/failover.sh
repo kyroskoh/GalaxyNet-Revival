@@ -6,7 +6,8 @@
 #   SERVICES_INSTANCE   services or services2 (which one this is)
 #   SERVICES_PREFERRED  the one that runs when both are up (services)
 #   SERVICES_FAILBACK   yes: the preferred one takes over again when it is back
-#   SERVICES_LEASE_TTL  seconds without a renewal before the other takes over (20)
+#   SERVICES_LEASE_TTL  seconds without a renewal before the other takes over
+#                       (20; 30 with DB_CLUSTER=cluster)
 #
 # Called by entrypoint.sh with the Anope config already in place.
 set -u
@@ -14,7 +15,8 @@ C=/opt/anope/conf
 ME=${SERVICES_INSTANCE:-services}
 PREFERRED=${SERVICES_PREFERRED:-services}
 FAILBACK=${SERVICES_FAILBACK:-yes}
-TTL=${SERVICES_LEASE_TTL:-20}
+# with a database cluster, ride out its own failover (10 to 15 seconds) without stopping
+TTL=${SERVICES_LEASE_TTL:-$([ "${DB_CLUSTER:-single}" = cluster ] && echo 30 || echo 20)}
 STEP=5
 ENGINE=${SERVICES_DB:-mysql}
 # the password is read by the clients from the environment, never put on a command line
@@ -114,18 +116,27 @@ log "$ENGINE database reachable; preferred: $PREFERRED, failback: $FAILBACK, lea
 
 free_since=""
 my_expires=0
+db_gap=no
 while :; do
 	# | between the fields: holder and wanted_by may be empty
 	row=$(sql "SELECT CONCAT_WS('|', holder, expires, wanted_by, wanted_at, initialized, $NOW) FROM galaxynet_lease WHERE id = 1")
 	now=$(date +%s)
 	if [ -z "$row" ]; then
 		# no database: never run past our own lease, or two could run at once
+		running && db_gap=yes
 		if running && [ "$now" -ge $((my_expires - STEP)) ]; then
 			log "the database is unreachable and the lease is running out"
 			stop_anope
 		fi
 		sleep "$STEP"; continue
 	fi
+	if [ "$db_gap" = yes ] && running; then
+		# back after an outage (a cluster failing over): changes made meanwhile
+		# never reached it, so services write everything again (on a rehash)
+		log "the database is back: services save everything again"
+		kill -HUP "$(cat /opt/anope/data/services.pid 2>/dev/null)" 2>/dev/null || true
+	fi
+	db_gap=no
 	IFS='|' read -r holder expires wanted wanted_at initialized dbnow <<EOF
 $row
 EOF

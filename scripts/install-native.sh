@@ -5,10 +5,15 @@
 #
 #   sudo ./scripts/install-native.sh ircd       UnrealIRCd in /opt/unrealircd (a hub or a leaf)
 #   sudo ./scripts/install-native.sh services   Anope in /opt/anope (services or services2)
+#   sudo ./scripts/install-native.sh db         the shared database, one server (SERVICES_DB)
+#   sudo ./scripts/install-native.sh dbnode     a node of the database cluster (DB_NODE_ID)
+#   sudo ./scripts/install-native.sh dbproxy    HAProxy in front of the cluster, next to services
 #
 # then start what this machine runs (see docs/DEPLOYMENT.md):
 #   sudo systemctl enable --now galaxynet-ircd@sg1           (an id from HUBS or LEAVES)
 #   sudo systemctl enable --now galaxynet-services@services  (or @services2)
+#   sudo systemctl enable --now galaxynet-db                 (db and dbnode)
+#   sudo systemctl enable --now galaxynet-dbproxy
 #
 # Run ./setup.sh first (or copy .env and secrets/ from the machine that did).
 # UNREAL_URL and ANOPE_URL choose the source tarballs (a URL or file:///path).
@@ -22,7 +27,7 @@ ANOPE_URL=${ANOPE_URL:-https://github.com/anope/anope/archive/refs/tags/2.0.21.t
 export DEBIAN_FRONTEND=noninteractive
 
 [ "$(id -u)" = 0 ] || { echo "run as root (sudo)"; exit 1; }
-case "$ROLE" in ircd|services) ;; *) sed -n '2,17p' "$0"; exit 1 ;; esac
+case "$ROLE" in ircd|services|db|dbnode|dbproxy) ;; *) sed -n '2,23p' "$0"; exit 1 ;; esac
 [ -f "$ROOT/secrets/galaxynet.env" ] || { echo "no secrets/: run ./setup.sh first, or copy secrets/ here"; exit 1; }
 
 fetch() {    # fetch URL DIR: unpacks a source tarball into DIR
@@ -121,5 +126,67 @@ TimeoutStopSec=30
 WantedBy=multi-user.target
 UNIT
 	echo "installed Anope. Start services:  systemctl enable --now galaxynet-services@services   (or @services2)"
+fi
+if [ "$ROLE" = db ] || [ "$ROLE" = dbnode ]; then
+	# the engine from .env: mysql = MariaDB (+ Galera), pgsql = PostgreSQL (+ Patroni, etcd)
+	ENGINE=$(sh -c "$LOAD echo \${SERVICES_DB:-}")
+	case "$ENGINE" in
+		mysql) pkgs="mariadb-server galera-4 rsync lsof iproute2 python3"; distro="mariadb" ;;
+		pgsql) pkgs="postgresql patroni etcd-server etcd-client python3-psycopg2"; distro="postgresql etcd" ;;
+		*) echo "set SERVICES_DB=mysql or pgsql in .env first"; exit 1 ;;
+	esac
+	apt-get update -q
+	apt-get install -y -q --no-install-recommends $pkgs util-linux
+	# the distribution's own services would hold the same ports: ours run instead
+	for d in $distro; do systemctl disable --now "$d" 2>/dev/null || true; done
+	if [ "$ENGINE" = pgsql ]; then mkdir -p /run/postgresql && chown postgres:postgres /run/postgresql
+	else mkdir -p /run/mysqld && chown mysql:mysql /run/mysqld; fi
+	install -m 755 "$ROOT/db/entrypoint.sh" /usr/local/bin/galaxynet-db
+	install -m 755 "$ROOT/db/cluster.sh" /usr/local/bin/galaxynet-db-cluster
+	install -m 755 "$ROOT/db/health.py" /usr/local/bin/galaxynet-db-health
+	mkdir -p /var/lib/galaxynet-db
+	node=""; [ "$ROLE" = dbnode ] && node=" DB_CLUSTER=cluster"
+	[ "$ROLE" = db ] && node=" DB_CLUSTER=single DB_NODE_ID="
+	cat > /etc/systemd/system/galaxynet-db.service <<UNIT
+# GalaxyNet services' database ($ROLE, $ENGINE): data in /var/lib/galaxynet-db
+[Unit]
+Description=GalaxyNet services database ($ROLE)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Environment=DB_ENGINE=$ENGINE
+ExecStart=/bin/sh -c "$LOAD export DB_ENGINE=$ENGINE$node; exec /usr/local/bin/galaxynet-db"
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+	echo "installed the $ENGINE $ROLE. Start it:  systemctl enable --now galaxynet-db"
+fi
+
+if [ "$ROLE" = dbproxy ]; then
+	apt-get update -q
+	apt-get install -y -q --no-install-recommends haproxy
+	systemctl disable --now haproxy 2>/dev/null || true
+	install -m 755 "$ROOT/dbproxy/entrypoint.sh" /usr/local/bin/galaxynet-dbproxy
+	cat > /etc/systemd/system/galaxynet-dbproxy.service <<UNIT
+# GalaxyNet dbproxy: services' one address for the database cluster (DB_HOST=127.0.0.1)
+[Unit]
+Description=GalaxyNet dbproxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/bin/sh -c "$LOAD exec /usr/local/bin/galaxynet-dbproxy"
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+	echo "installed dbproxy. Start it:  systemctl enable --now galaxynet-dbproxy, and set DB_HOST=127.0.0.1 in .env here"
 fi
 command -v systemctl >/dev/null && systemctl daemon-reload 2>/dev/null || true

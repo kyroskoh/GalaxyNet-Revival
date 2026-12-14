@@ -310,7 +310,9 @@ on `services2.<domain>` either way.
    database; `services2` waits until that is done.
 
 The bundled database is built from Ubuntu like the other images (`db/`), MariaDB or PostgreSQL by `SERVICES_DB`, with
-its files in the `services-db` volume. For `services2` on another machine, see the
+its files in the `services-db` volume. For no single point at all, run the database as a three-node **cluster** (PostgreSQL with
+Patroni and etcd, or MariaDB Galera) behind `dbproxy`: `./scripts/db-cluster.sh init`, then see the deployment
+guide's [Database cluster](docs/DEPLOYMENT.md#database-cluster). For `services2` on another machine, see the
 [server owners guide](docs/SERVER-OWNERS.md#services2-on-another-machine).
 
 ### Linking and policy tests
@@ -325,6 +327,7 @@ docker compose run --rm --entrypoint python3 test /test/link_test.py \
 ./test/mail_test.sh         # mail through the bundled Mailpit inbox
 ./test/commands_test.sh     # every Q, NS, MS and NOVA command, with screenshots (below)
 ./test/failover_test.sh mysql   # services2 takes over and hands back (also: pgsql); a test network
+./test/dbcluster_test.sh pgsql  # a 3-node database cluster loses the node that takes writes (also: mysql)
 ```
 
 ### Every command, recorded
@@ -405,6 +408,10 @@ Pages rebuilds when `.env` changes on `main`).
   and NOVA sit on services2 and NS and Q on services, services2 takes over 19 to 24 seconds after services stops with
   the same nicks and memos, and services takes back over when it returns. Every services command also passed with the
   data on PostgreSQL.
+* Database clusters (`dbcluster_test.sh`, on PostgreSQL with Patroni and on MariaDB Galera): three nodes and
+  dbproxy; the node taking writes was killed while services ran, the cluster promoted another (db3 to db2 on
+  PostgreSQL, db1 to db2 on Galera), services carried on and saved everything again, services2 then took over from
+  the cluster with every nick and memo, and the dead node rejoined and caught up.
 * Every services command (`commands_test.sh`, 115 checks, twins included): each Q, NS, MS and NOVA command in the reference, as a
   user, a channel owner, someone with too little access and a network admin. It found three faults, now fixed: `NS PASS`
   ignored the old password, network and hub admins were refused `NOVA LIST`, `APPROVE` and `REJECT` (only Services
@@ -538,7 +545,8 @@ scripts/oper.sh               grant / remove oper roles (netadmin, hubadmin, ser
 scripts/reload.sh             apply .env / secrets / opers changes to running servers and services (Docker or systemd)
 scripts/services-status.sh    which services process runs, and the failover lease
 scripts/backup.sh             saves the services data (file or database dump) and secrets/
-scripts/install-native.sh     builds and installs UnrealIRCd or Anope without Docker, with systemd units
+scripts/install-native.sh     installs UnrealIRCd, Anope, the database, a cluster node or dbproxy without Docker
+scripts/db-cluster.sh         the database cluster: init, up, node, status, switchover, bootstrap
 scripts/regen.sh, load-env.sh used inside the containers by the scripts above
 scripts/network-defaults.sh   defaults for empty .env values
 scripts/render-conf.sh        fills {{NAME}} placeholders in the Anope configs
@@ -553,7 +561,8 @@ anope/conf/galaxynet.conf     the GalaxyNet command map (Q/NS/MS/NOVA -> Anope) 
 anope/sendmail.sh             delivers Anope's mail (MAIL_MODE file / smtp)
 anope/failover.sh             runs services only while this process holds the lease (SERVICES_DB mysql / pgsql)
 anope/modules/m_pgsql.cpp     PostgreSQL for Anope's SQL modules (Anope 2.0 has MySQL and SQLite only)
-db/                           the bundled shared database: MariaDB or PostgreSQL
+db/                           the bundled shared database: MariaDB or PostgreSQL, one server or a cluster node
+dbproxy/                      HAProxy in front of a database cluster
 anope/conf/*.conf             Anope configs, services renamed to Q/NS/MS/BS/OS
 test/smoke_test.py            end-to-end test of the normal flow
 test/edge_test.py             permission checks, bad input, rarely used commands
@@ -565,6 +574,7 @@ test/perm_test.sh             nick expiry and NS PERM
 test/mail_test.sh             mail sending and receiving through Mailpit
 test/commands_test.sh         every services command, checked and recorded for the website
 test/failover_test.sh         services2 takes over from services and hands back
+test/dbcluster_test.sh        services on a 3-node database cluster that loses a node
 docs/screenshots/             one picture per services command (web/scripts/shots.mjs)
 web/                          the website (Astro + TypeScript); web/src/lib/network.ts reads .env
 .github/workflows/pages.yml   builds the website and publishes it on GitHub Pages

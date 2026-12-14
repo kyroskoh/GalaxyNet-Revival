@@ -28,7 +28,8 @@ Why this layout:
 - **Two leaves:** users keep chatting while one leaf is down, and `irc.<domain>` sends them to the other.
 - **Two services machines:** if services A dies, services B takes over within about 30 seconds with every nick and
   channel ([Services failover](../README.md#services-failover)). The database lives on A, so back it up nightly
-  ([Backups](MAINTENANCE.md#backups)); for no single point at all, use a managed PostgreSQL or MySQL instead.
+  ([Backups](MAINTENANCE.md#backups)); for no single point at all, run it as a [cluster](#database-cluster) on
+  three machines, or use a managed database.
 - **TLS everywhere:** a network CA (`CERT_MODE=ca`) for the links, and a public certificate for `irc.<domain>` if users
   should see no warning (`CERT_MODE=external`).
 
@@ -160,6 +161,71 @@ sudo -u postgres psql -c "CREATE ROLE anope LOGIN PASSWORD 'the DB_PASSWORD'" -c
 ```
 
 Leave the services machines' database port closed to everything but the two services machines.
+
+## Database cluster
+
+With one database server, the database is the last single point: if it dies, services stop after the lease runs
+out. A cluster keeps it running on three machines. Pick one in `.env`:
+
+| Choice | `.env` | What runs | When |
+|---|---|---|---|
+| One server | `DB_CLUSTER=single` | the bundled `db`, or your own server at `DB_HOST` | small networks; back it up nightly |
+| Managed | `DB_CLUSTER=single`, `DB_HOST=<the provider's address>` | the provider's high-availability database (RDS Multi-AZ, Cloud SQL HA, DigitalOcean) | the least work |
+| PostgreSQL cluster | `SERVICES_DB=pgsql`, `DB_CLUSTER=cluster` | PostgreSQL on each node, run by **Patroni**, which promotes a standby through **etcd** when the primary dies | recommended |
+| MariaDB cluster | `SERVICES_DB=mysql`, `DB_CLUSTER=cluster` | **MariaDB Galera**: every node takes writes, each one confirmed on all | if you prefer MariaDB |
+
+Services always reach a cluster through **dbproxy**, an HAProxy on the services machines. It sends them to the node
+that takes writes (the Patroni primary, or the first synced Galera node), so services keep one address,
+`DB_HOST=dbproxy`, whatever happens. When the database fails over, services keep running (the lease is 30 seconds
+with a cluster, and PostgreSQL promotes a standby in about 10 to 15) and write everything again once the database is
+back, so nothing changed meanwhile is lost.
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `DB_CLUSTER` | `single` or `cluster` | `single` |
+| `DB_NODES` | the nodes | `db1,db2,db3` |
+| `DB_NODE_<ID>_ADDRESS` | where the other nodes and dbproxy reach each node | the node's name (one machine) |
+| `DB_SYNC` | PostgreSQL: every commit waits for a standby, so a failover loses nothing | `yes` |
+| `DB_CLUSTER_NAME` | the cluster's name | `galaxynet` |
+| `DB_NODE_ID`, `DB_NODE_BIND` | on a machine with one node: which node, and the address its ports are published on | `db1`, `127.0.0.1` |
+| `DBPROXY_STATS` | dbproxy's status page | `127.0.0.1:8404` |
+
+`./scripts/db-cluster.sh init` writes the passwords (`DB_ADMIN_PASSWORD`, `DB_REPLICATION_PASSWORD`) to
+`secrets/galaxynet.env` and sets `DB_CLUSTER=cluster`.
+
+**On one machine** (to try it out, or a single large machine):
+
+```sh
+# .env: SERVICES_DB=pgsql   COMPOSE_PROFILES=failover,dbcluster
+./scripts/db-cluster.sh init
+./scripts/db-cluster.sh up          # db1, db2, db3 and dbproxy
+docker compose up -d                # services and services2 use it through dbproxy
+./scripts/db-cluster.sh status
+```
+
+**One node per machine** (the real thing): three machines for the nodes; they can be the hub and the two services
+machines.
+
+1. In `.env`, set `SERVICES_DB`, `DB_NODES=db1,db2,db3` and each `DB_NODE_DB1_ADDRESS` (and DB2, DB3), then run
+   `./scripts/db-cluster.sh init` once and copy `.env` and `secrets/` to every machine.
+2. **On each node machine,** set `DB_NODE_ID` to its node and `DB_NODE_BIND` to its own address, then
+   `./scripts/db-cluster.sh node`. Start them within a few minutes of each other: the cluster forms once two are up.
+3. **On each services machine,** `COMPOSE_PROFILES=failover,dbproxy` (`dbproxy` alone on services A if it runs no
+   services2), then `docker compose up -d`.
+4. `./scripts/db-cluster.sh status` on a node machine.
+
+**Without Docker:** `sudo ./scripts/install-native.sh dbnode` on each node machine (with `DB_CLUSTER=cluster` and
+`DB_NODE_ID` in its `.env`) and `sudo ./scripts/install-native.sh dbproxy` on each services machine, then
+`systemctl enable --now galaxynet-db` and `galaxynet-dbproxy`, and `DB_HOST=127.0.0.1` in the services machines'
+`.env`. `install-native.sh db` installs a single database server the same way.
+
+**Ports between the cluster's machines.** Firewall them to the node machines and the services machines only: etcd
+and Galera's replication have no passwords of their own.
+
+| Engine | Ports |
+|---|---|
+| PostgreSQL | 5432 (database), 8008 (Patroni, also checked by dbproxy), 2379 and 2380 (etcd) |
+| MariaDB | 3306 (database), 4567 (Galera), 4568 (incremental transfer), 4444 (full transfer), 9200 (health, checked by dbproxy) |
 
 ## After installing
 
