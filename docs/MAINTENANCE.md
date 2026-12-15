@@ -1,13 +1,11 @@
 # Maintenance guide
 
-The commands for running the network day to day, with Docker and without it
-([install-native.sh](DEPLOYMENT.md#quick-start-without-docker)). Run them in the project folder. For setting the
-network up, see the [deployment guide](DEPLOYMENT.md); for IRC commands as an oper, the [oper guide](../OPERS.md).
+The commands for running the network day to day, with Docker and without it ([install-native.sh](DEPLOYMENT.md#quick-start-without-docker)). Run them in the project folder. For setting the network up, see the [deployment guide](DEPLOYMENT.md); for IRC commands as an oper, the [oper guide](../OPERS.md).
 
 ## Everyday
 
 | Task | With Docker | Without Docker |
-|---|---|---|
+| --- | --- | --- |
 | What is running | `docker compose ps` | `systemctl list-units 'galaxynet-*'` |
 | Which services process runs, and the failover lease | `./scripts/services-status.sh` | same |
 | Follow a log | `docker compose logs -f sg1` | `journalctl -u galaxynet-ircd@sg1 -f` |
@@ -22,15 +20,11 @@ network up, see the [deployment guide](DEPLOYMENT.md); for IRC commands as an op
 | The database ports only from the network's machines | `sudo ./scripts/firewall.sh install`; after an address changes, `apply` on every machine | |
 | What runs on this machine | `cat .env.local` (`LOCAL_SERVERS`, `SERVICES_HERE`, `DB_HERE`) | |
 
-`reload.sh` covers links, listeners, opers, regions, `SERVICES_HUBS` and certificates. Ports, `LINK_*` settings and
-the services2 or twin names need a restart: `docker compose up -d` (it recreates what changed), or
-`systemctl restart` without Docker.
+`reload.sh` covers links, listeners, opers, regions, `SERVICES_HUBS` and certificates. Ports, `LINK_*` settings and the services2 or twin names need a restart: `docker compose up -d` (it recreates what changed), or `systemctl restart` without Docker.
 
 ### Copying secrets to the other machines
 
-`./scripts/sync-secrets.sh` copies `secrets/` from this machine to every machine in `SYNC_HOSTS` with rsync over
-SSH, then runs `./scripts/reload.sh` on each one that changed, and here. It logs in only with its own key pair, and
-never asks for a password.
+`./scripts/sync-secrets.sh` copies `secrets/` from this machine to every machine in `SYNC_HOSTS` with rsync over SSH, then runs `./scripts/reload.sh` on each one that changed, and here. It logs in only with its own key pair, and never asks for a password.
 
 ```sh
 ./scripts/sync-secrets.sh --setup-key     # once: makes ~/.ssh/galaxynet_sync and installs it (password asked once)
@@ -40,22 +34,19 @@ never asks for a password.
 ```
 
 | Setting | Meaning | Default |
-|---|---|---|
+| --- | --- | --- |
 | `SYNC_HOSTS` | ssh targets, comma separated (an alias from `~/.ssh/config` works, for another port) | none |
 | `SYNC_PATH` | the project folder on them; a relative path is from that user's home | the same path as here |
 | `SYNC_SSH_KEY` | the private key | `~/.ssh/galaxynet_sync` |
 
-The user on the other machine need not be root. It must own the project's `secrets/` there and be allowed to use
-Docker, which the reload needs. The script checks both and prints the fix:
+The user on the other machine need not be root. It must own the project's `secrets/` there and be allowed to use Docker, which the reload needs. The script checks both and prints the fix:
 
 ```sh
 sudo chown -R kyroskoh: ~kyroskoh/GalaxyNet-Revival/secrets
 sudo usermod -aG docker kyroskoh            # then log in again
 ```
 
-rsync must be installed on both ends (`apt install rsync`). Files that exist only on the other machine are kept, and
-`.env.local` is never copied. The private key stays on this machine: whoever holds it can log in to the others, so
-keep it only on the machine you sync from.
+rsync must be installed on both ends (`apt install rsync`). Files that exist only on the other machine are kept, and `.env.local` is never copied. The private key stays on this machine: whoever holds it can log in to the others, so keep it only on the machine you sync from.
 
 ## Opers
 
@@ -68,13 +59,12 @@ keep it only on the machine you sync from.
 ./scripts/oper.sh del dave
 ```
 
-Each change is applied at once (`reload.sh`). Servers on other machines: `./scripts/sync-secrets.sh` copies
-`secrets/opers.conf` there and reloads them. Roles and rights: [OPERS.md](../OPERS.md#roles).
+Each change is applied at once (`reload.sh`). Servers on other machines: `./scripts/sync-secrets.sh` copies `secrets/opers.conf` there and reloads them. Roles and rights: [OPERS.md](../OPERS.md#roles).
 
 ## Services failover
 
 | Task | Command |
-|---|---|
+| --- | --- |
 | Turn it on | `.env`: `SERVICES_DB=pgsql` (or `mysql`); `./scripts/compose-servers.sh --services both --db` (or services2 on another machine: [deployment guide](DEPLOYMENT.md#quick-start-with-docker)); then `docker compose up -d --build` (with a [database cluster](DEPLOYMENT.md#database-cluster): `COMPOSE_PROFILES=failover,dbcluster`) |
 | See who runs | `./scripts/services-status.sh` |
 | Planned switch to services2 (maintenance on services) | `docker compose stop services`: services2 takes over within about 30 seconds |
@@ -93,20 +83,15 @@ lease: held by services, 18s left; data imported: yes
 
 Good to know:
 
-- **Only one runs at a time.** The other one waits for the lease to run out (`SERVICES_LEASE_TTL`, 20 seconds) before
-  it starts, so they never answer at once.
-- **The database must stay up.** Services that cannot renew the lease stop when it runs out, rather than risk two
-  running. Back the database up ([Backups](#backups)), or use a managed one.
-- **The first time,** `services` copies its data file into the database, and `services2` waits until it has.
-  Start `services` first.
-- **Turning it off:** set `SERVICES_DB=flatfile` and recreate `services`. It goes back to its data file, as it was
-  before the switch: anything changed while on the database stays in the database, and there is no tool yet to copy
-  it back into the file. Take a backup before you switch.
+- **Only one runs at a time.** The other one waits for the lease to run out (`SERVICES_LEASE_TTL`, 20 seconds) before it starts, so they never answer at once.
+- **The database must stay up.** Services that cannot renew the lease stop when it runs out, rather than risk two running. Back the database up ([Backups](#backups)), or use a managed one.
+- **The first time,** `services` copies its data file into the database, and `services2` waits until it has. Start `services` first.
+- **Turning it off:** set `SERVICES_DB=flatfile` and recreate `services`. It goes back to its data file, as it was before the switch: anything changed while on the database stays in the database, and there is no tool yet to copy it back into the file. Take a backup before you switch.
 
 ## Database cluster
 
 | Task | Command |
-|---|---|
+| --- | --- |
 | The nodes, who takes writes, and where dbproxy sends services | `./scripts/db-cluster.sh status` |
 | PostgreSQL: move the primary (before maintenance on it) | `./scripts/db-cluster.sh switchover db2` |
 | Two nodes, the primary's machine is lost: the copy takes over | `./scripts/db-cluster.sh takeover` (on the copy) |
@@ -120,23 +105,11 @@ Good to know:
 
 Good to know:
 
-- **Two nodes (Toronto and Utah):** Toronto holds the cluster state. Utah down: nothing to do, it catches up when
-  back. Toronto down: Utah has everything but waits for `takeover`; see
-  [Two machines](DEPLOYMENT.md#two-machines-a-primary-and-a-live-copy). With a witness
-  ([DB_WITNESS](DEPLOYMENT.md#a-witness-automatic-failover-with-two-nodes)), Utah takes over by itself, and Toronto
-  comes back as a replica by itself.
-- **Two of three must be up.** With only one node left, PostgreSQL stops taking writes and Galera stops answering
-  (so a split network cannot end up with two databases). Services stop when their lease runs out, and carry on by
-  themselves when a second node is back.
-- **MariaDB, after all three were down:** the node that stopped last starts the cluster by itself. If it cannot
-  start, start the cluster from the node with the newest data: run
-  `docker compose exec db2 cat /var/lib/galaxynet-db/mysql-cluster/grastate.dat` on each one, pick the highest
-  `seqno`, then `./scripts/db-cluster.sh bootstrap db2`. The others join it.
-- **PostgreSQL, after all three were down:** Patroni starts them again by itself, with the most up-to-date node as
-  the primary.
-- **Replacing a node's machine** (its data is gone): start the new one with the same `DB_NODE_ID`; Galera copies
-  everything to it. With PostgreSQL, also remove the old etcd member first:
-  `docker compose exec db1 etcdctl member list`, then `etcdctl member remove <id>`.
+- **Two nodes (Toronto and Utah):** Toronto holds the cluster state. Utah down: nothing to do, it catches up when back. Toronto down: Utah has everything but waits for `takeover`; see [Two machines](DEPLOYMENT.md#two-machines-a-primary-and-a-live-copy). With a witness ([DB_WITNESS](DEPLOYMENT.md#a-witness-automatic-failover-with-two-nodes)), Utah takes over by itself, and Toronto comes back as a replica by itself.
+- **Two of three must be up.** With only one node left, PostgreSQL stops taking writes and Galera stops answering (so a split network cannot end up with two databases). Services stop when their lease runs out, and carry on by themselves when a second node is back.
+- **MariaDB, after all three were down:** the node that stopped last starts the cluster by itself. If it cannot start, start the cluster from the node with the newest data: run `docker compose exec db2 cat /var/lib/galaxynet-db/mysql-cluster/grastate.dat` on each one, pick the highest `seqno`, then `./scripts/db-cluster.sh bootstrap db2`. The others join it.
+- **PostgreSQL, after all three were down:** Patroni starts them again by itself, with the most up-to-date node as the primary.
+- **Replacing a node's machine** (its data is gone): start the new one with the same `DB_NODE_ID`; Galera copies everything to it. With PostgreSQL, also remove the old etcd member first: `docker compose exec db1 etcdctl member list`, then `etcdctl member remove <id>`.
 - **Backups** work as with one server: `backup.sh` dumps through dbproxy, from the node that takes writes.
 
 ## Backups
@@ -146,9 +119,7 @@ Good to know:
 ./scripts/backup.sh /srv/backups
 ```
 
-It saves the services data, as a copy of `anope.db` (`SERVICES_DB=flatfile`) or a compressed dump of the database
-(`mysql`, `pgsql`), and `secrets/` with `.env`. Both files hold passwords: keep them private, and off the server.
-Every night at 03:30, keeping 14 days:
+It saves the services data, as a copy of `anope.db` (`SERVICES_DB=flatfile`) or a compressed dump of the database (`mysql`, `pgsql`), and `secrets/` with `.env`. Both files hold passwords: keep them private, and off the server. Every night at 03:30, keeping 14 days:
 
 ```sh
 30 3 * * * cd /srv/GalaxyNet-Revival && ./scripts/backup.sh /srv/backups && find /srv/backups -mtime +14 -delete
@@ -157,14 +128,12 @@ Every night at 03:30, keeping 14 days:
 **Restoring.** Stop services first, so nothing writes while you restore.
 
 | `SERVICES_DB` | Restore |
-|---|---|
+| --- | --- |
 | `flatfile` | `docker compose stop services`, then `docker compose cp backups/anope-<time>.db services:/opt/anope/data/anope.db` and `docker compose start services` |
 | `pgsql` | `docker compose stop services services2`, then `gunzip -c backups/anope-<time>.sql.gz \| docker compose exec -T -e PGPASSWORD="$DB_PASSWORD" db psql -h 127.0.0.1 -U anope -q anope`, then start them |
 | `mysql` | `docker compose stop services services2`, then `gunzip -c backups/anope-<time>.sql.gz \| docker compose exec -T -e MYSQL_PWD="$DB_PASSWORD" db mariadb -h 127.0.0.1 -u anope anope`, then start them |
 
-Load `DB_PASSWORD` first: `set -a; . secrets/galaxynet.env; set +a`. The dumps replace the tables they hold. Without
-Docker, run `psql` or `mariadb` against your database server directly, and copy `anope.db` into `/opt/anope/data/`
-(owner `anope`).
+Load `DB_PASSWORD` first: `set -a; . secrets/galaxynet.env; set +a`. The dumps replace the tables they hold. Without Docker, run `psql` or `mariadb` against your database server directly, and copy `anope.db` into `/opt/anope/data/` (owner `anope`).
 
 ## Mail
 
@@ -186,8 +155,7 @@ Setting it up: the [deployment guide](DEPLOYMENT.md#mail-with-resend-and-porkbun
 ./scripts/cert-fingerprints.sh                        # after replacing certificates by hand (CERT_MODE=external)
 ```
 
-Renew before `CERT_DAYS` runs out (825 days by default). A new key changes the server's fingerprint: then restart
-the hub as well. More in the README's [TLS certificates](../README.md#tls-certificates).
+Renew before `CERT_DAYS` runs out (825 days by default). A new key changes the server's fingerprint: then restart the hub as well. More in the README's [TLS certificates](../README.md#tls-certificates).
 
 With Let's Encrypt (`CERT_MODE=acme`, the [Let's Encrypt guide](LETSENCRYPT.md)), cron renews them; by hand:
 
@@ -206,14 +174,12 @@ docker compose build                # new images
 docker compose up -d                # recreates the containers that changed
 ```
 
-Without Docker: `git pull`, then `sudo ./scripts/install-native.sh ircd --rebuild` (or `services --rebuild`) and
-`systemctl restart` the units. Read the [CHANGELOG](../CHANGELOG.md) first: its "Upgrading" notes say when a release
-needs more than this.
+Without Docker: `git pull`, then `sudo ./scripts/install-native.sh ircd --rebuild` (or `services --rebuild`) and `systemctl restart` the units. Read the [CHANGELOG](../CHANGELOG.md) first: its "Upgrading" notes say when a release needs more than this.
 
 ## The website
 
 | Task | Command |
-|---|---|
+| --- | --- |
 | Rebuild after `.env` or text changes | GitHub Pages rebuilds itself on push; your own server: `docker compose --profile web up -d --build web` |
 | Preview on your computer | `cd web && npm install && npm run dev` |
 | Refresh the services replies and screenshots | `./test/commands_test.sh`, then `cd web && npm run shots` |
@@ -223,9 +189,7 @@ needs more than this.
 
 ## Tests
 
-Run them on a test copy of the network, never on the live one: some empty the services database. They use the
-example network in `.env.example` (hub, sg1, sg2), not your `.env`. The list and what each checks is in the
-README's [tests](../README.md#smoke-test) and [Verification](../README.md#verification).
+Run them on a test copy of the network, never on the live one: some empty the services database. They use the example network in `.env.example` (hub, sg1, sg2), not your `.env`. The list and what each checks is in the README's [tests](../README.md#smoke-test) and [Verification](../README.md#verification).
 
 ```sh
 export GALAXYNET_ENV=.env.example               # the example network
@@ -238,7 +202,7 @@ docker compose --profile test run --rm test     # smoke and edge tests
 ## Troubleshooting
 
 | Symptom | Look at |
-|---|---|
+| --- | --- |
 | Services do not link | `docker compose logs services`: the hub must be in `SERVICES_HUBS` and reachable on 7001, and `SERVICES_LINK_PASSWORD` the same on both sides |
 | A leaf does not link | `docker compose logs sg1`: a "spkifp mismatch" means its certificate changed; run `./scripts/cert-fingerprints.sh` and `./scripts/reload.sh` |
 | services2 never takes over | `./scripts/services-status.sh`: "data imported: no" means `services` has not run on the database yet; start it once |
