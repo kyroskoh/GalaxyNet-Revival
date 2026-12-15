@@ -1,0 +1,88 @@
+/* Night: The Lounge's Morning theme, darker. Served from /themes/, next to
+   morning.css. */
+@import "morning.css";
+
+:root {
+	--body-bg-color: #0b0e11;
+	--window-bg-color: #12161b;
+	--body-color: #e6e9ec;
+	--body-color-muted: #8c99a6;
+	--window-heading-color: #8c99a6;
+	--highlight-bg-color: #3a3122;
+	--overlay-bg-color: #000000b3;
+}
+
+body {
+	scrollbar-color: rgb(255 255 255 / 15%) rgb(0 0 0 / 30%);
+}
+
+/* the sidebar's open and hovered channels */
+#footer button.active,
+.channel-list-item.active {
+	background-color: #1a2027;
+}
+
+#footer button:hover,
+.channel-list-item:hover {
+	background-color: #1a202780;
+}
+
+/* lines between parts of the chat */
+#chat .content,
+#chat .header,
+#chat .user-mode::before,
+#chat .userlist {
+	border-color: #1d242c;
+}
+
+#chat .userlist .count,
+#chat .userlist .user.active {
+	background-color: #1a2027;
+}
+
+/* the message box */
+#form {
+	background-color: #1a2027;
+	border-color: #1a2027;
+}
+
+#form #nick {
+	background: #0b0e11;
+	color: #e6e9ec;
+}
+
+/* text boxes, which Morning leaves white */
+.input,
+.header .topic-input,
+form.message-search input {
+	background-color: #0b0e11;
+	border-color: #2a333d;
+	color: var(--body-color);
+}
+
+.input:disabled {
+	background-color: #1a2027;
+	color: #8c99a6;
+}
+
+.input::placeholder {
+	color: #8c99a6;
+	opacity: 1;
+}
+
+#chat .msg[data-type="monospace_block"] .text,
+code,
+.irc-monospace,
+pre,
+#chat .toggle-content {
+	background: #1a2027;
+	color: #e6e9ec;
+}
+
+.window {
+	box-shadow: 0 0 25px rgb(0 0 0 / 90%);
+}
+
+#chat-container ::placeholder {
+	color: #8c99a6;
+}

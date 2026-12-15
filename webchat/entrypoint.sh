@@ -36,12 +36,19 @@ else
 fi
 chmod 600 "$H/tls/key.pem"
 
-# GalaxyNet's package (webchat/lounge): a stylesheet for phones, on every theme.
-# Copied at every start, so a new image brings its new version.
+# GalaxyNet's packages (webchat/lounge/*): thelounge-galaxynet (a stylesheet for
+# phones on every theme, and the default theme, light or dark as the device is
+# set) and thelounge-galaxynet-night (Night, darker than Morning). Copied at
+# every start, so a new image brings their new versions.
 mkdir -p "$H/packages/node_modules"
-rm -rf "$H/packages/node_modules/thelounge-galaxynet"
-cp -r /opt/galaxynet-lounge "$H/packages/node_modules/thelounge-galaxynet"
-printf '{\n\t"private": true,\n\t"description": "Written by webchat/entrypoint.sh",\n\t"dependencies": { "thelounge-galaxynet": "1.0.0" }\n}\n' > "$H/packages/package.json"
+deps=""
+for d in /opt/galaxynet-lounge/*/; do
+	n=$(basename "$d")
+	rm -rf "$H/packages/node_modules/$n"
+	cp -r "$d" "$H/packages/node_modules/$n"
+	deps="$deps${deps:+, }\"$n\": \"1.0.0\""
+done
+printf '{\n\t"private": true,\n\t"description": "Written by webchat/entrypoint.sh",\n\t"dependencies": { %s }\n}\n' "$deps" > "$H/packages/package.json"
 
 # config.js, values escaped by JSON.stringify
 node - <<'JS'
@@ -61,7 +68,7 @@ module.exports = {
 		certificate: ${s(e.THELOUNGE_HOME + "/tls/cert.pem")},
 		ca: "",
 	},
-	theme: "default",
+	theme: "thelounge-galaxynet",
 	prefetch: false,
 	disableMediaPreview: true,
 	prefetchStorage: false,
