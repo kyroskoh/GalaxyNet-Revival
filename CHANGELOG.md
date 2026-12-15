@@ -104,6 +104,9 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `SERVICES_LEASE_TTL` to 20 seconds, or 30 with a cluster.
 
 ### Changed
+- **`sync-secrets.sh` with a user other than root:** `SYNC_PATH` may be relative to that user's home, and before
+  copying the script checks that the user owns `secrets/` there and can use Docker for the reload, printing the
+  command that fixes each. `.env` syncs to `kyroskoh@hub-na2.galaxynet.cc`, folder `GalaxyNet-Revival`.
 - **Website: connecting with SSL.** The home page, the servers page and the Connect lesson give port `+6697` (the
   `+` turns SSL on in mIRC), with the line for mIRC, HexChat, irssi and WeeChat, how to keep it in mIRC,
   and how to check SSL with `/whois`. With self-signed or network-CA certificates (`CERT_MODE`), the home page says
