@@ -32,6 +32,7 @@ RUN --mount=type=secret,id=ca,required=false \
 	thelounge --version; \
 	npm cache clean --force
 RUN useradd --system --home-dir /var/opt/thelounge --create-home lounge
+COPY lounge /opt/galaxynet-lounge
 COPY --chmod=755 entrypoint.sh /entrypoint.sh
 ENV THELOUNGE_HOME=/var/opt/thelounge
 EXPOSE 9000
