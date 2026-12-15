@@ -17,11 +17,35 @@ network up, see the [deployment guide](DEPLOYMENT.md); for IRC commands as an op
 | Restart one server | `docker compose restart sg2` | `systemctl restart galaxynet-ircd@sg2` |
 | Apply `.env`, secrets or opers changes without restarting | `./scripts/reload.sh` | `./scripts/reload.sh` (it runs `systemctl reload` on each unit) |
 | After changing `HUBS`, `LEAVES`, addresses or ports | `./scripts/compose-servers.sh && docker compose up -d --remove-orphans` | |
+| Copy `secrets/` to the other machines and reload everywhere | `./scripts/sync-secrets.sh` (see below) | |
 | What runs on this machine | `cat .env.local` (`LOCAL_SERVERS`, `SERVICES_HERE`, `DB_HERE`) | |
 
 `reload.sh` covers links, listeners, opers, regions, `SERVICES_HUBS` and certificates. Ports, `LINK_*` settings and
 the services2 or twin names need a restart: `docker compose up -d` (it recreates what changed), or
 `systemctl restart` without Docker.
+
+### Copying secrets to the other machines
+
+`./scripts/sync-secrets.sh` copies `secrets/` from this machine to every machine in `SYNC_HOSTS` with rsync over
+SSH, then runs `./scripts/reload.sh` on each one that changed, and here. It logs in only with its own key pair, and
+never asks for a password.
+
+```sh
+./scripts/sync-secrets.sh --setup-key     # once: makes ~/.ssh/galaxynet_sync and installs it (password asked once)
+./scripts/sync-secrets.sh --dry-run       # what would change
+./scripts/sync-secrets.sh                 # copy and reload
+./scripts/sync-secrets.sh --env           # .env too, when it was changed here and not yet pushed
+```
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `SYNC_HOSTS` | ssh targets, comma separated (an alias from `~/.ssh/config` works, for another port) | none |
+| `SYNC_PATH` | the project folder on them | the same path as here |
+| `SYNC_SSH_KEY` | the private key | `~/.ssh/galaxynet_sync` |
+
+rsync must be installed on both ends (`apt install rsync`). Files that exist only on the other machine are kept, and
+`.env.local` is never copied. The private key stays on this machine: whoever holds it can log in to the others, so
+keep it only on the machine you sync from.
 
 ## Opers
 
@@ -34,8 +58,8 @@ the services2 or twin names need a restart: `docker compose up -d` (it recreates
 ./scripts/oper.sh del dave
 ```
 
-Each change is applied at once (`reload.sh`). Servers on other machines: copy `secrets/opers.conf` there and run
-`./scripts/reload.sh` there too. Roles and rights: [OPERS.md](../OPERS.md#roles).
+Each change is applied at once (`reload.sh`). Servers on other machines: `./scripts/sync-secrets.sh` copies
+`secrets/opers.conf` there and reloads them. Roles and rights: [OPERS.md](../OPERS.md#roles).
 
 ## Services failover
 

@@ -7,6 +7,11 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`scripts/sync-secrets.sh`:** copies `secrets/` (and with `--env`, `.env`) to the machines in `SYNC_HOSTS` with
+  rsync over SSH, then runs `reload.sh` on each one that changed and on this machine. `--setup-key` makes a key pair
+  for it (`SYNC_SSH_KEY`, default `~/.ssh/galaxynet_sync`) and installs it on the machines; every run then logs in
+  with that key only and never asks for a password. `--dry-run` shows what would change. New settings `SYNC_HOSTS`,
+  `SYNC_PATH` and `SYNC_SSH_KEY`; `.env` sends Toronto's secrets to Utah.
 - **Database replication across two machines:** with `DB_CLUSTER=cluster` and one node per machine
   (`scripts/compose-servers.sh --db-node <node>`), PostgreSQL runs a primary (Toronto) and a live copy (Utah), with
   dbproxy on each services machine. The cluster state is on the first node only (`DB_ETCD_NODES`), so a split

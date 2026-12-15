@@ -158,8 +158,9 @@ docker compose up -d --build --remove-orphans
 docker compose up -d --build --remove-orphans
 ```
 
-Copy Toronto's `secrets/` to Salt Lake City over SSH (`scp -r secrets/ user@utah:GalaxyNet-Revival/`), never by
-mail or IRC. services2 needs all of it: the link password, `DB_PASSWORD` and `anope-secrets.conf`.
+Copy Toronto's `secrets/` to Salt Lake City over SSH, never by mail or IRC: on Toronto, `./scripts/sync-secrets.sh
+--setup-key` once, then `./scripts/sync-secrets.sh` after every change (see
+[Copying secrets](MAINTENANCE.md#copying-secrets-to-the-other-machines)). services2 needs all of it: the link password, `DB_PASSWORD` and `anope-secrets.conf`.
 
 | DNS record | Points to |
 |---|---|
