@@ -1,8 +1,9 @@
 /*
  * The server map on the Servers page, drawn at build time: the world's land
- * (Natural Earth, from world-atlas) as one SVG path, a marker for each place
- * with servers, and lines from each place to the core hub's (the first hub).
- * A server's place is SERVER_<ID>_COORDS ("lat,lon"), else its location looked
+ * (Natural Earth, from world-atlas) as one SVG path and a marker for each place
+ * with leaves, the servers people connect to. Hubs take no clients and the
+ * services servers are not shown, so neither is on it.
+ * A leaf's place is SERVER_<ID>_COORDS ("lat,lon"), else its location looked
  * up in src/data/places.json; one in neither is listed under the map, not drawn.
  */
 import { geoNaturalEarth1, geoPath, type GeoPermissibleObjects } from "d3-geo";
@@ -12,7 +13,7 @@ import land110 from "world-atlas/land-110m.json";
 import places from "../data/places.json";
 import { net } from "./network";
 
-export interface MapServer { name: string; role: "Hub" | "Leaf" | "Services"; leaf: boolean }
+export interface MapServer { name: string; role: "Leaf"; leaf: boolean }
 export interface Place { id: string; city: string; country: string; x: number; y: number; lat: number; lon: number; servers: MapServer[]; label: { x: number; y: number; anchor: "start" | "end" | "middle" } }
 
 const W = 960;
@@ -34,10 +35,7 @@ export function serverMap() {
   const land = path(feature(topo, topo.objects.land) as unknown as GeoPermissibleObjects) ?? "";
 
   const all: { name: string; location: string; coords: string; role: MapServer["role"] }[] = [
-    ...net.hubs.map((s) => ({ name: s.name, location: s.location, coords: s.coords, role: "Hub" as const })),
     ...net.leaves.map((s) => ({ name: s.name, location: s.location, coords: s.coords, role: "Leaf" as const })),
-    ...(net.servicesLocation ? [{ name: net.services, location: net.servicesLocation, coords: "", role: "Services" as const }] : []),
-    ...(net.services2Location ? [{ name: net.services2, location: net.services2Location, coords: "", role: "Services" as const }] : []),
   ];
   const byPlace = new Map<string, Place>();
   const unplaced: { name: string; location: string; role: string }[] = [];
@@ -71,8 +69,5 @@ export function serverMap() {
     p.label = tries.find((l) => free(box(l))) ?? tries[0];
     boxes.push(box(p.label));
   }
-  // the core: the place of the first hub that has one
-  const core = list.find((p) => p.servers.some((s) => s.role === "Hub")) ?? list[0];
-  const links = core ? list.filter((p) => p !== core).map((p) => path({ type: "LineString", coordinates: [[core.lon, core.lat], [p.lon, p.lat]] } as GeoPermissibleObjects) ?? "") : [];
-  return { width: W, height: Math.round(bottom - top), top, land, places: list, core, links, unplaced };
+  return { width: W, height: Math.round(bottom - top), top, land, places: list, unplaced };
 }

@@ -29,15 +29,6 @@ const pad = (n: number) => `.${String(n).padStart(2, "0")}`;
       </ol>
     </section>
   ))}
-  <section class="doc-section" aria-labelledby="hubs">
-    <h2 id="hubs">Hubs</h2>
-    <p class="section-line">Hubs carry the network between leaves. They take servers only, never people.</p>
-    <ol class="numbered">
-      {net.hubs.map((s, i) => (
-        <li><span class="num">{pad(i + 1)}</span><span class="name name--title">{s.name}</span><span class="line">{s.location}</span></li>
-      ))}
-    </ol>
-  </section>
   <section class="doc-section" aria-label="Run a server">
     <p class="statement-line">Want to run a leaf?</p>
     <p class="section-line">New servers start on a trial link. Read the <a class="link" href={`${base}/policy/`}>server policy</a>, then the <a class="link" href={`${base}/guides/server-owners/`}>server owners guide</a>.</p>

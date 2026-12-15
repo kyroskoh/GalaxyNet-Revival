@@ -239,7 +239,7 @@ Without Docker: `git pull`, then `sudo ./scripts/install-native.sh ircd --rebuil
 | Team names | `web/src/data/staff.ts` |
 | Next GalaxySchool class | `web/src/data/school.ts` |
 | A new Gazette issue | a Markdown file in `web/src/content/gazette/` |
-| The server map (Servers page) | a server's place: its location in `web/src/data/places.json`, or `SERVER_<ID>_COORDS=lat,lon` in `.env`; services: `SERVICES_LOCATION`, `SERVICES2_LOCATION` |
+| The server map (Servers page, leaves only) | a leaf's place: its location in `web/src/data/places.json`, or `SERVER_<ID>_COORDS=lat,lon` in `.env` |
 | The guides | the documents themselves (`docs/*.md`, `OPERS.md`, `ARCHITECTURE.md`); which ones and in what order: `web/src/lib/guide-list.mjs` |
 
 ### Protected guides and invites
