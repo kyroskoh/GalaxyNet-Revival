@@ -14,9 +14,9 @@
 #   --no-reload  copy only
 #   user@host    the machines to copy to (default: SYNC_HOSTS in .env)
 #
-# Settings in .env: SYNC_HOSTS (ssh targets, e.g. root@hub-na2.galaxynet.cc; an
-# alias from ~/.ssh/config works too, for another port), SYNC_PATH (the project
-# folder there; empty: the same path as here) and SYNC_SSH_KEY (the private key;
+# Settings in .env: SYNC_HOSTS (ssh targets, e.g. kyroskoh@hub-na2.galaxynet.cc;
+# an alias from ~/.ssh/config works too, for another port), SYNC_PATH (the project
+# folder there; relative: from that user's home; empty: the same path as here) and SYNC_SSH_KEY (the private key;
 # empty: ~/.ssh/galaxynet_sync). rsync must be installed on
 # both ends. Files only on the other machine are kept. .env.local is never copied:
 # each machine has its own.
@@ -84,8 +84,20 @@ q() { printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")"; }   # quoted for 
 failed=""
 for h in $hosts; do
 	echo "== $h:$REMOTE"
-	if ! $SSH "$h" "test -x $(q "$REMOTE")/scripts/reload.sh && command -v rsync >/dev/null" 2>/dev/null; then
-		echo "   cannot use it: SSH with the key refused (--setup-key), no project at $REMOTE (SYNC_PATH), or no rsync there" >&2
+	if ! $SSH "$h" true 2>/dev/null; then
+		echo "   SSH with the key refused: ./scripts/sync-secrets.sh --setup-key $h" >&2
+		failed="$failed $h"; continue
+	fi
+	# what the user there lacks, in plain words (it need not be root)
+	why=$($SSH "$h" "cd $(q "$REMOTE") 2>/dev/null || { echo \"no project at $REMOTE (SYNC_PATH; a relative path is from \$(whoami)'s home)\"; exit; }
+		test -x scripts/reload.sh || { echo \"no project at $REMOTE (scripts/reload.sh missing)\"; exit; }
+		command -v rsync >/dev/null || { echo 'rsync is not installed there: sudo apt install rsync'; exit; }
+		mkdir -p secrets 2>/dev/null; test -w secrets && test -x secrets && ! find secrets ! -user \$(whoami) -print -quit 2>/dev/null | grep -q . \
+			|| { echo \"\$(whoami) does not own $REMOTE/secrets there: sudo chown -R \$(whoami): $(q "$REMOTE")/secrets\"; exit; }
+		[ $(q "$reload") = no ] || docker ps >/dev/null 2>&1 \
+			|| echo \"\$(whoami) cannot use Docker there, so it cannot reload: sudo usermod -aG docker \$(whoami), then log in again\"" 2>&1)
+	if [ -n "$why" ]; then
+		echo "   $why" >&2
 		failed="$failed $h"; continue
 	fi
 	opts="-a --itemize-changes"

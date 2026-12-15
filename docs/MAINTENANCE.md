@@ -40,8 +40,16 @@ never asks for a password.
 | Setting | Meaning | Default |
 |---|---|---|
 | `SYNC_HOSTS` | ssh targets, comma separated (an alias from `~/.ssh/config` works, for another port) | none |
-| `SYNC_PATH` | the project folder on them | the same path as here |
+| `SYNC_PATH` | the project folder on them; a relative path is from that user's home | the same path as here |
 | `SYNC_SSH_KEY` | the private key | `~/.ssh/galaxynet_sync` |
+
+The user on the other machine need not be root. It must own the project's `secrets/` there and be allowed to use
+Docker, which the reload needs. The script checks both and prints the fix:
+
+```sh
+sudo chown -R kyroskoh: ~kyroskoh/GalaxyNet-Revival/secrets
+sudo usermod -aG docker kyroskoh            # then log in again
+```
 
 rsync must be installed on both ends (`apt install rsync`). Files that exist only on the other machine are kept, and
 `.env.local` is never copied. The private key stays on this machine: whoever holds it can log in to the others, so
