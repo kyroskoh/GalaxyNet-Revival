@@ -44,6 +44,7 @@ All notable changes are documented here, following [Keep a Changelog](https://ke
 - **Settings:** `DB_MYSQL_PUBLISH` and `DB_PGSQL_PUBLISH` publish the bundled database for services2 on another machine (127.0.0.1 by default). `DB_HOST` now defaults to `db`, or `dbproxy` with a cluster, and `SERVICES_LEASE_TTL` to 20 seconds, or 30 with a cluster.
 
 ### Changed
+- **Docs: the MOTD:** docs/MAINTENANCE.md says how to set it up on a running network, what to edit for each change, and how to look the location up again; README (scripts), ARCHITECTURE and SERVER-OWNERS mention it.
 - **Website: the Support page lists #Cservice, #Help and #Outerlimits**, from `web/src/data/channels.json`; #GalaxySchool and #Spam keep their own pages.
 - **Website: Kyros is listed as Founder of every team** (Net-Com, Cservice, the helpers, Spam-Com, GalaxySchool, the Gazette and Web-Com), on the Committees page and each team's own page. A team with members now shows its remaining open seats after them, up to three.
 - **Website: the Operators page lists every server and its admin:** the hubs and leaves from `.env` with their place, and both services servers, each with its admins from `serverOpers` in `web/src/data/staff.ts`. Kyros is server admin of `hub-na`, `hub-na2`, `toronto` and `utah`, and kyroskoh of `services` and `services2`. A server without an admin shows an open seat. Below, under Network-wide, Kyros is Network admin.

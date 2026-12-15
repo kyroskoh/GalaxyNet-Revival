@@ -19,7 +19,7 @@ How the parts of GalaxyNet Revival fit together: the IRC servers, services, the 
 
 Everything about the network is in `.env`: its name and domain, every server (`HUBS`, `LEAVES`, `SERVER_<ID>_*`), services, the database, mail, the web chat and the website. It is the same file on every machine. Passwords and keys are in `secrets/` (made by `setup.sh`, copied between machines by `scripts/sync-secrets.sh`). What runs on a machine is in its own `.env.local`, written by `scripts/compose-servers.sh`, which also writes the machine's `docker-compose.override.yml`.
 
-Configuration is generated, not edited: each server's links, listeners and opers come from `scripts/gen-unreal-topology.sh` and `scripts/gen-unreal-opers.sh`, and services' uplinks and rights from `scripts/gen-anope.sh`. `scripts/reload.sh` regenerates them and rehashes, without a restart.
+Configuration is generated, not edited: each server's links, listeners and opers come from `scripts/gen-unreal-topology.sh` and `scripts/gen-unreal-opers.sh`, and services' uplinks and rights from `scripts/gen-anope.sh`. Each server's MOTD comes from a template in `unrealircd/conf/motd/` (`scripts/gen-unreal-motd.sh`), with its location from a GeoIP lookup and the opers and channels from the website's `web/src/data/opers.json` and `channels.json`, so the site and the servers show the same. `scripts/reload.sh` regenerates them all and rehashes, without a restart.
 
 ## IRC servers and linking
 
