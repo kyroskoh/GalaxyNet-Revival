@@ -120,7 +120,9 @@ Good to know:
 
 - **Two nodes (Toronto and Utah):** Toronto holds the cluster state. Utah down: nothing to do, it catches up when
   back. Toronto down: Utah has everything but waits for `takeover`; see
-  [Two machines](DEPLOYMENT.md#two-machines-a-primary-and-a-live-copy).
+  [Two machines](DEPLOYMENT.md#two-machines-a-primary-and-a-live-copy). With a witness
+  ([DB_WITNESS](DEPLOYMENT.md#a-witness-automatic-failover-with-two-nodes)), Utah takes over by itself, and Toronto
+  comes back as a replica by itself.
 - **Two of three must be up.** With only one node left, PostgreSQL stops taking writes and Galera stops answering
   (so a split network cannot end up with two databases). Services stop when their lease runs out, and carry on by
   themselves when a second node is back.

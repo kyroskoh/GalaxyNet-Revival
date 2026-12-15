@@ -7,6 +7,11 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **A witness for the database cluster (`DB_WITNESS`):** a third machine that only votes (an etcd member, no
+  database, no secrets), set up with `scripts/compose-servers.sh --db-witness`. With it, two PostgreSQL nodes fail
+  over by themselves: the side that reaches two of the three machines keeps or takes the primary, and a primary cut
+  off from both stops taking writes. `db-cluster.sh status` lists the members of the cluster state; `takeover` is
+  refused while they can decide. `.env` adds `db-witness` at `tnahosting.layeredserver.com`.
 - **`scripts/sync-secrets.sh`:** copies `secrets/` (and with `--env`, `.env`) to the machines in `SYNC_HOSTS` with
   rsync over SSH, then runs `reload.sh` on each one that changed and on this machine. `--setup-key` makes a key pair
   for it (`SYNC_SSH_KEY`, default `~/.ssh/galaxynet_sync`) and installs it on the machines; every run then logs in

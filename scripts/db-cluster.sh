@@ -53,7 +53,8 @@ default_etcd() {   # where the cluster state is by .env alone, without this mach
 	e=$(sed -n 's/^DB_ETCD_NODES=//p' "$ENVF" | tr -d '"' | tr ',' ' ')
 	[ -n "$e" ] && { echo $e; return; }
 	n=$(echo "${DB_NODES:-db1,db2,db3}" | tr ',' ' ')
-	if [ "$(echo $n | wc -w)" -ge 3 ]; then echo $n; else echo $n | awk '{print $1}'; fi
+	v=$(echo $n ${DB_WITNESS:-})    # the witness votes too
+	if [ "$(echo $v | wc -w)" -ge 3 ]; then echo $v; else echo $n | awk '{print $1}'; fi
 }
 set_etcd() {   # set_etcd NODE: the cluster state is on NODE; no line in .env.local when that is the default
 	if [ "$(default_etcd)" = "$1" ]; then [ -f "$LOCAL" ] && sed -i '/^DB_ETCD_NODES=/d' "$LOCAL"; DB_ETCD_NODES=""
@@ -63,7 +64,8 @@ etcd_nodes() {
 	e=$(echo "${DB_ETCD_NODES:-}" | tr ',' ' ')
 	[ -n "$e" ] && { echo $e; return; }
 	n=$(echo "${DB_NODES:-db1,db2,db3}" | tr ',' ' ')
-	if [ "$(echo $n | wc -w)" -ge 3 ]; then echo $n; else echo $n | awk '{print $1}'; fi
+	v=$(echo $n ${DB_WITNESS:-})    # the witness votes too
+	if [ "$(echo $v | wc -w)" -ge 3 ]; then echo $v; else echo $n | awk '{print $1}'; fi
 }
 any_node() { n=$(nodes_here | head -1); [ -n "$n" ] || { echo "no database node runs on this machine"; exit 1; }; echo "$n"; }
 streaming() {   # streaming <node>: 0 when it streams from the primary with nothing left to replay
@@ -108,7 +110,17 @@ status)
 	n=$(any_node)
 	if [ "$ENGINE" = pgsql ]; then
 		docker compose exec -T "$n" setpriv --reuid=postgres --regid=postgres --init-groups \
-			patronictl -c /run/postgresql/patroni.yml list 2>/dev/null
+			timeout 20 patronictl -c /run/postgresql/patroni.yml list 2>/dev/null \
+			|| { [ "${DB_NODE_ID:-}" = "${DB_WITNESS:-}" ] && echo "(the witness: it holds no database)"; }
+		# the cluster state: a failover needs most of these members up
+		e=$(etcd_nodes)
+		if [ "$(echo $e | wc -w)" -ge 2 ]; then
+			echo "cluster state (etcd), a majority needed to fail over:"
+			for m in $e; do
+				docker compose exec -T "$n" env ETCDCTL_API=3 etcdctl --endpoints="http://$(naddr "$m"):2379" --dial-timeout=3s endpoint health >/dev/null 2>&1 \
+					&& echo "  $m: up" || echo "  $m: not answering"
+			done
+		fi
 	else
 		for n in $(nodes_here); do
 			docker compose exec -T "$n" mariadb --protocol=socket -N -B -e \
@@ -148,7 +160,7 @@ takeover)
 	for n in $(etcd_nodes); do
 		[ "$n" = "$me" ] && continue
 		in_node env ETCDCTL_API=3 etcdctl --endpoints="http://$(naddr "$n"):2379" --dial-timeout=3s endpoint health >/dev/null 2>&1 \
-			&& { echo "The cluster state on $n still answers: no takeover needed (or use: db-cluster.sh switchover $me)"; exit 1; }
+			&& { if [ -n "${DB_WITNESS:-}" ]; then echo "The cluster state on $n still answers: the cluster fails over by itself (db-cluster.sh status), no takeover needed"; else echo "The cluster state on $n still answers: no takeover needed (or use: db-cluster.sh switchover $me)"; fi; exit 1; }
 	done
 	for n in $(echo "$DB_NODES" | tr ',' ' '); do
 		[ "$n" = "$me" ] && continue

@@ -20,6 +20,8 @@
 #              runs this machine's node of the cluster (one of DB_NODES), its
 #              ports published on --db-bind (default 0.0.0.0: firewall them to
 #              the other nodes), and dbproxy runs wherever services do.
+#              --db-witness: this machine is DB_WITNESS, which only votes (ports
+#              2379 and 2380); it needs no secrets and runs nothing else.
 # Servers on this machine reach each other inside Docker; SERVER_<ID>_ADDRESS
 # (a public name or IP) is how the OTHER machines reach them.
 # Ports, per server: SERVER_<ID>_PORTS in .env ("host:container", comma
@@ -37,7 +39,10 @@ ENVFILE="${GALAXYNET_ENV:-./.env}"; case "$ENVFILE" in /*|./*) ;; *) ENVFILE="./
 . ./scripts/topology.sh
 set +a
 topo_check || exit 1
-[ -f secrets/galaxynet.env ] || { echo "Run ./setup.sh first (Docker Compose needs secrets/galaxynet.env)"; exit 1; }
+# (a witness needs none: it is made below)
+case " $* " in *" --db-witness "*) ;; *)
+	[ -f secrets/galaxynet.env ] || [ "${DB_NODE_ID:-}" = "${DB_WITNESS:--}" ] || { echo "Run ./setup.sh first (Docker Compose needs secrets/galaxynet.env)"; exit 1; } ;;
+esac
 OUT=docker-compose.override.yml
 MARK="# Written by scripts/compose-servers.sh"
 die() { echo "compose-servers.sh: $*" >&2; exit 1; }
@@ -48,6 +53,8 @@ while [ $# -gt 0 ]; do
 		--db-node) [ $# -ge 2 ] || die "--db-node needs a node from DB_NODES"; node=$2; shift 2 ;;
 		--db-bind) [ $# -ge 2 ] || die "--db-bind needs an address"; bind=$2; shift 2 ;;
 		--no-db-node) node=none; shift ;;
+		--db-witness) [ -n "${DB_WITNESS:-}" ] || die "--db-witness: set DB_WITNESS (and its DB_NODE_<WITNESS>_ADDRESS) in .env first"
+			node=$DB_WITNESS; shift ;;
 		--services) [ $# -ge 2 ] || die "--services needs a value"; svc=$2; shift 2 ;;
 		--db) db=yes; shift ;;
 		--no-db) db=no; shift ;;
@@ -91,7 +98,12 @@ fi
 if [ -z "$node" ]; then [ "${DB_NODE_HERE:-no}" = yes ] && node=${DB_NODE_ID:-} || node=none; fi
 if [ "$node" != none ]; then
 	[ "${DB_CLUSTER:-single}" = cluster ] || die "--db-node: set DB_CLUSTER=cluster (scripts/db-cluster.sh init) first"
-	case ",${DB_NODES:-db1,db2,db3}," in *",$node,"*) ;; *) die "--db-node $node is not in DB_NODES (${DB_NODES:-db1,db2,db3})" ;; esac
+	case ",${DB_NODES:-db1,db2,db3},${DB_WITNESS:-}," in *",$node,"*) ;; *) die "--db-node $node is not in DB_NODES (${DB_NODES:-db1,db2,db3}) nor DB_WITNESS" ;; esac
+	if [ "$node" = "${DB_WITNESS:-}" ]; then
+		[ "${SERVICES_DB:-}" = pgsql ] || die "a witness is for SERVICES_DB=pgsql"
+		# it needs no secrets; Compose only wants the file to exist
+		[ -f secrets/galaxynet.env ] || { mkdir -p secrets && chmod 700 secrets && echo "# the witness needs no secrets" > secrets/galaxynet.env && chmod 600 secrets/galaxynet.env; }
+	fi
 	[ -n "$bind" ] || bind=${DB_NODE_BIND_HERE:-0.0.0.0}
 	[ "$db" = yes ] && die "--db (one database) and --db-node (a cluster) don't go together"
 	db=no
@@ -195,7 +207,8 @@ EOF
 		echo "    profiles: !reset []"
 		echo "    env_file: !override $ENVF"
 		echo "    environment: { DB_NODE_ID: $node }"
-		if [ "${SERVICES_DB:-mysql}" = pgsql ]; then dbports="5432 8008 2379 2380"; else dbports="3306 4444 4567 4568 9200"; fi
+		if [ "$node" = "${DB_WITNESS:-}" ]; then dbports="2379 2380"     # the witness: etcd only
+		elif [ "${SERVICES_DB:-mysql}" = pgsql ]; then dbports="5432 8008 2379 2380"; else dbports="3306 4444 4567 4568 9200"; fi
 		echo "    ports: !override [$(for p in $dbports; do printf '"%s:%s:%s",' "$bind" "$p" "$p"; done | sed 's/,$//')]"
 	fi
 	if [ "${DB_CLUSTER:-single}" = cluster ] && [ "$svc" != none ]; then

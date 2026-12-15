@@ -6,26 +6,36 @@
 #
 #   DB_NODE_ID     this node: one of DB_NODES (db1,db2,db3)
 #   DB_NODES       every node; DB_NODE_<ID>_ADDRESS where the others reach it
+#   DB_WITNESS     pgsql: a third machine that only votes (an etcd member, no
+#                  database): with it, two nodes fail over by themselves
 #   DB_ETCD_NODES  pgsql: the nodes that run an etcd member (default: every node
-#                  when there are 3 or more, else the first node only: two
-#                  members can never outvote each other, so with two nodes the
-#                  first one holds the cluster's state and the second is a
-#                  copy, promoted with ./scripts/db-cluster.sh takeover)
+#                  and the witness when there are 3 or more of them, else the
+#                  first node only: two members can never outvote each other, so
+#                  with two nodes the first one holds the cluster's state and
+#                  the second is a copy, promoted with db-cluster.sh takeover)
 #   DB_CLUSTER_NAME, DB_SYNC (pgsql: a commit waits for a standby)
 #   secrets: DB_PASSWORD (services' user), DB_ADMIN_PASSWORD, DB_REPLICATION_PASSWORD
 # Started by entrypoint.sh when DB_NODE_ID is set. Health on port 8008 (pgsql,
 # Patroni's API) or 9200 (mysql): what dbproxy checks to find the right node.
 set -eu
 : "${DB_NODE_ID:?}" "${DB_NAME:=anope}" "${DB_USER:=anope}"
-: "${DB_PASSWORD:?DB_PASSWORD is not set (secrets/galaxynet.env)}"
-: "${DB_ADMIN_PASSWORD:?DB_ADMIN_PASSWORD is not set: run ./scripts/db-cluster.sh init}"
-: "${DB_REPLICATION_PASSWORD:?DB_REPLICATION_PASSWORD is not set: run ./scripts/db-cluster.sh init}"
 NODES=$(echo "${DB_NODES:-db1,db2,db3}" | tr ',' ' ')
+WITNESS=${DB_WITNESS:-}
+# the witness votes only: no database, so it needs none of the passwords
+if [ -n "$WITNESS" ] && [ "$DB_NODE_ID" = "$WITNESS" ]; then
+	[ "$DB_ENGINE" = pgsql ] || { echo "db: DB_WITNESS is for SERVICES_DB=pgsql" >&2; exit 1; }
+	ROLE=witness
+else
+	ROLE=node
+	: "${DB_PASSWORD:?DB_PASSWORD is not set (secrets/galaxynet.env)}"
+	: "${DB_ADMIN_PASSWORD:?DB_ADMIN_PASSWORD is not set: run ./scripts/db-cluster.sh init}"
+	: "${DB_REPLICATION_PASSWORD:?DB_REPLICATION_PASSWORD is not set: run ./scripts/db-cluster.sh init}"
+fi
 NAME=${DB_CLUSTER_NAME:-galaxynet}
 up() { echo "$1" | tr 'a-z.-' 'A-Z__'; }
 addr() { eval "a=\${DB_NODE_$(up "$1")_ADDRESS:-}"; echo "${a:-$1}"; }   # default: the node's name (one machine)
 ME=$(addr "$DB_NODE_ID")
-case " $NODES " in *" $DB_NODE_ID "*) ;; *) echo "db: DB_NODE_ID $DB_NODE_ID is not in DB_NODES ($NODES)" >&2; exit 1 ;; esac
+case " $NODES $WITNESS " in *" $DB_NODE_ID "*) ;; *) echo "db: DB_NODE_ID $DB_NODE_ID is not in DB_NODES ($NODES) nor DB_WITNESS" >&2; exit 1 ;; esac
 case "$DB_NAME$DB_USER$NAME" in *[!A-Za-z0-9_-]*) echo "db: DB_NAME, DB_USER and DB_CLUSTER_NAME: letters, digits, - and _" >&2; exit 1 ;; esac
 sq() { printf '%s' "$1" | sed "s/'/''/g"; }     # a quoted SQL string
 D=/var/lib/galaxynet-db
@@ -41,8 +51,10 @@ if [ "$DB_ENGINE" = pgsql ]; then
 	# etcd: the cluster's shared memory of who is primary
 	ETCD=$(echo "${DB_ETCD_NODES:-}" | tr ',' ' ')
 	if [ -z "$ETCD" ]; then
-		if [ "$(echo $NODES | wc -w)" -ge 3 ]; then ETCD=$NODES; else ETCD=$(echo $NODES | awk '{print $1}'); fi
+		voters=$(echo $NODES $WITNESS)
+		if [ "$(echo $voters | wc -w)" -ge 3 ]; then ETCD=$voters; else ETCD=$(echo $NODES | awk '{print $1}'); fi
 	fi
+	case " $ETCD " in *" $DB_NODE_ID "*) ;; *) [ "$ROLE" = witness ] && { log "the witness is not among the etcd nodes ($ETCD): nothing to do"; exit 1; } ;; esac
 	hosts=""; for n in $ETCD; do hosts="$hosts${hosts:+,}$(addr "$n"):2379"; done
 	http_get() { # http_get <url>: the body when the answer is 200
 		python3 - "$1" <<'PY' 2>/dev/null
@@ -58,7 +70,7 @@ PY
 	# The fence: after ./scripts/db-cluster.sh takeover, another node is the
 	# primary with a cluster state of its own, which does not know this node.
 	# Starting here would make a second primary: wait for rejoin instead.
-	if [ -s "$D/pgsql-cluster/PG_VERSION" ]; then
+	if [ "$ROLE" = node ] && [ -s "$D/pgsql-cluster/PG_VERSION" ]; then
 		while :; do
 			fenced=""
 			for n in $NODES; do
@@ -122,6 +134,13 @@ PY
 			log "joined etcd"
 		fi ;;
 	esac
+
+	if [ "$ROLE" = witness ]; then
+		log "witness at $ME: votes in the cluster state (etcd on: $ETCD), holds no database"
+		trap 'kill -TERM "$etcd_pid"; wait "$etcd_pid"; exit 0' TERM INT
+		wait "$etcd_pid"
+		exit 1
+	fi
 
 	# runs once, on the node that creates the cluster: the services' user and database
 	cat > /run/postgresql/post-bootstrap.sh <<EOF

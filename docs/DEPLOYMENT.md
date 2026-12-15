@@ -358,6 +358,28 @@ primaries.
 Run `takeover` only when Toronto is really gone or kept stopped: it refuses while Toronto's etcd or Patroni still
 answers. Takeover and rejoin write `DB_ETCD_NODES` to the machine's `.env.local`; `add` removes it again.
 
+### A witness: automatic failover with two nodes
+
+Two machines cannot tell "the other one is down" from "the line between us is down", so with two nodes a failover
+waits for `takeover`. A witness is a third machine that only votes: it runs an etcd member, no database, and gets
+no secrets. With it the cluster state is on all three, and the side that still reaches two of them keeps (or takes)
+the primary. Toronto down: Utah takes over by itself within about 30 seconds, and Toronto comes back as a replica by
+itself. Toronto cut off but running: it stops taking writes, so there is never a second primary. The witness down:
+nothing changes. The witness should not share a provider or a network with Toronto or Utah. It needs Docker and
+about 100 MB of memory.
+
+1. In `.env`: `DB_WITNESS=db-witness` and `DB_NODE_DB_WITNESS_ADDRESS=<its address>`; commit it, `git pull` on
+   Toronto and Utah.
+2. **On the witness:** clone the repository, then `./scripts/compose-servers.sh --db-witness` and
+   `docker compose up -d --build dbnode`. It joins Toronto's cluster state.
+3. **On Utah:** `docker compose up -d --force-recreate dbnode`. **Then on Toronto** the same (the primary moves to
+   Utah for a moment; `./scripts/db-cluster.sh switchover db-toronto` brings it back).
+4. `./scripts/db-cluster.sh status` lists the three members of the cluster state, all up.
+5. Firewall: 2379 and 2380 on the witness to Toronto and Utah; on Toronto and Utah, the same ports to the witness.
+
+`takeover` is then refused while two of the three answer. It stays for when both Toronto and the witness are lost.
+An automatic failover can lose the last writes Utah had not received yet (at most 1 MB, `DB_SYNC=no`).
+
 **Without Docker:** `sudo ./scripts/install-native.sh dbnode` on each node machine (with `DB_CLUSTER=cluster` and
 `DB_NODE_ID` in its `.env`) and `sudo ./scripts/install-native.sh dbproxy` on each services machine, then
 `systemctl enable --now galaxynet-db` and `galaxynet-dbproxy`, and `DB_HOST=127.0.0.1` in the services machines'
