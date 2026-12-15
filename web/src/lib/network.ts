@@ -119,7 +119,6 @@ if (accent && contrast(accent, PAGE) < 4.5)
   console.warn(`[branding] SITE_ACCENT ${accent} has ${contrast(accent, PAGE).toFixed(2)}:1 contrast on the page; 4.5:1 or more reads better.`);
 
 const font = env("SITE_HEADING_FONT");
-const sourceUrl = or("SITE_SOURCE_URL", "https://github.com/kyroskoh/GalaxyNet-Revival");
 
 export const brand = {
   /** the wordmark and page titles */
@@ -138,5 +137,4 @@ export const brand = {
   headingFontCss: font === "none" ? "" : or("SITE_HEADING_FONT_CSS", font ? "" : "https://api.fontshare.com/v2/css?f[]=boska@500&display=swap"),
   footerNote: env("SITE_FOOTER_NOTE"),
   /** link to the source code in the footer; "none" hides it */
-  sourceUrl: sourceUrl === "none" ? "" : sourceUrl,
 };

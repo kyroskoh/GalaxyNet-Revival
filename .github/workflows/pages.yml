@@ -5,12 +5,17 @@
 # the repository variables SITE_URL / SITE_BASE if set. When SITE_URL in .env
 # names another address, the build warns: the custom domain is not active yet.
 # Changing the custom domain does not start a build: run this workflow again.
+# The operations runbooks under /guides/ are encrypted with the Actions secret
+# OPS_DOCS_PASSWORD (scripts/docs-invite.sh); without it they are not published.
+# A daily build makes new keys and drops expired invites (web/src/data/invites.json).
 name: Website
 
 on:
   push:
     branches: [main]
-    paths: ["web/**", ".env", ".github/workflows/pages.yml"]
+    paths: ["web/**", ".env", ".github/workflows/pages.yml", "docs/**", "OPERS.md", "ARCHITECTURE.md"]
+  schedule:
+    - cron: "17 19 * * *"   # daily, 03:17 in Singapore
   workflow_dispatch:
 
 permissions:
@@ -41,6 +46,7 @@ jobs:
           VAR_SITE_BASE: ${{ vars.SITE_BASE }}
           PAGES_ORIGIN: ${{ steps.pages.outputs.origin }}
           PAGES_BASE: ${{ steps.pages.outputs.base_path }}
+          OPS_DOCS_PASSWORD: ${{ secrets.OPS_DOCS_PASSWORD }}
         run: |
           if [ -n "$VAR_SITE_URL" ]; then url=$VAR_SITE_URL; base=${VAR_SITE_BASE:-/}
           else url=$PAGES_ORIGIN; base=${PAGES_BASE:-/}; fi
@@ -52,6 +58,7 @@ jobs:
             echo "::warning::Pages serves the site at $url, but SITE_URL in .env is $env_url: add it as the custom domain (Settings > Pages)"
           fi
           echo "Building for $url$base"
+          [ -n "$OPS_DOCS_PASSWORD" ] || echo "::notice::No OPS_DOCS_PASSWORD secret: the protected guides are not published"
           npm ci
           SITE_URL=$url SITE_BASE=$base npm run build
       - uses: actions/upload-pages-artifact@v5

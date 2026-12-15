@@ -1,0 +1,33 @@
+---
+import Doc from "../../layouts/Doc.astro";
+import { net } from "../../lib/network";
+import { about } from "../../lib/sections";
+import { allGuides } from "../../lib/guides";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const guides = await allGuides();
+const groups = [...new Set(guides.map((g) => g.group))];
+---
+<Doc title="Guides" description={`How to use, join and run ${net.name}.`} page="about" heading="Guides" lead="How to use the network, run a channel or a server, and oper." menu={{ items: about, current: "/guides/", label: "Network" }} mark="about">
+  {groups.map((group) => (
+    <section class="doc-section" aria-labelledby={`g-${group}`}>
+      <h2 id={`g-${group}`}>{group}</h2>
+      {group === "Operations" && <p class="section-line" id="ops-note">For the network's admins: these pages open with the operations password or an invite link.</p>}
+      <ul class="rows">
+        {guides.filter((g) => g.group === group).map((g) => (
+          <li><span class="name name--title"><a class="link" href={`${base}/guides/${g.slug}/`}>{g.title}</a>{g.protected && <span class="lock" aria-label="protected"> 🔒</span>}</span><span class="line">{g.protected ? "Protected." : g.lead}</span></li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <script is:inline>
+    // An invite link to all the protected pages (/guides/#invite=<id>.<secret>):
+    // kept for this tab, so each protected page opens with it, and taken out of the address bar.
+    (() => {
+      if (!location.hash.startsWith("#invite=")) return;
+      try { sessionStorage.setItem("galaxynet-ops-invite", location.hash.slice(8)); } catch {}
+      history.replaceState(null, "", location.pathname + location.search);
+      const n = document.getElementById("ops-note");
+      if (n) n.textContent = "Your invite link is ready: open any of these pages. It works in this tab until it expires.";
+    })();
+  </script>
+</Doc>

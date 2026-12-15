@@ -8,6 +8,7 @@ export const about: Item[] = [
   { to: "/committees/", label: "Committees" },
   { to: "/operators/", label: "Operators" },
   { to: "/support/", label: "Support" },
+  { to: "/guides/", label: "Guides" },
 ];
 
 export const cservice: Item[] = [

@@ -1,0 +1,80 @@
+---
+import Doc from "../../layouts/Doc.astro";
+import { allGuides } from "../../lib/guides";
+import { protect } from "../../lib/protect";
+
+export async function getStaticPaths() {
+  return (await allGuides()).map((g) => ({ params: { slug: g.slug }, props: { guide: g } }));
+}
+const { guide } = Astro.props;
+const all = await allGuides();
+const menu = { items: all.map((g) => ({ to: `/guides/${g.slug}/`, label: g.title.replace(/^GalaxyNet:?\s*/i, "") })), current: `/guides/${guide.slug}/`, label: "Guides" };
+const sealed = guide.protected ? protect(guide.html, guide.slug) : null;
+---
+<Doc title={guide.title} description={guide.protected ? "Protected page." : guide.lead} page="about" heading={guide.title} lead={guide.protected ? undefined : guide.lead} menu={menu} mark="about" noindex={guide.protected}>
+  {!guide.protected && <div class="prose guide" set:html={guide.html} />}
+  {sealed && (
+    <>
+      <form class="unlock" id="unlock" hidden>
+        <p class="unlock__line">This page is for the network's admins. Enter the operations password, or open the invite link you were given.</p>
+        <label for="unlock-pw">Password</label>
+        <div class="unlock__row">
+          <input id="unlock-pw" type="password" autocomplete="current-password" required />
+          <button class="btn btn--primary btn--small" type="submit">Open</button>
+        </div>
+        <p class="unlock__msg" id="unlock-msg" role="status"></p>
+      </form>
+      <noscript><p>This page needs JavaScript to open.</p></noscript>
+      <div class="prose guide" id="sealed-body"></div>
+      <script is:inline type="application/json" id="sealed" set:html={JSON.stringify(sealed)} />
+      <script is:inline>
+        // Opens a protected guide in the browser: src/lib/protect.ts says how it is sealed.
+        (async () => {
+          const box = JSON.parse(document.getElementById("sealed").textContent);
+          const form = document.getElementById("unlock"), msg = document.getElementById("unlock-msg"), body = document.getElementById("sealed-body");
+          const bin = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+          const fromUrl64 = (s) => bin(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4));
+          const S = window.crypto && window.crypto.subtle;
+          const store = { get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
+          const aes = (raw, use) => S.importKey("raw", raw, "AES-GCM", false, [use]);
+          const open = async (wrapKey, w, aad) => {
+            const key = await S.decrypt({ name: "AES-GCM", iv: bin(w.iv), ...(aad ? { additionalData: new TextEncoder().encode(aad) } : {}) }, wrapKey, bin(w.data));
+            const html = await S.decrypt({ name: "AES-GCM", iv: bin(box.iv) }, await aes(key, "decrypt"), bin(box.data));
+            body.innerHTML = new TextDecoder().decode(html);
+            form.hidden = true;
+            if (location.hash && !location.hash.startsWith("#invite=")) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+          };
+          const byPassword = async (pw) => {
+            const base = await S.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+            const k = await S.deriveKey({ name: "PBKDF2", salt: bin(box.pw.salt), iterations: box.pw.rounds, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+            await open(k, box.pw);
+          };
+          const byInvite = async (code) => {
+            const [id, secret] = code.split(".");
+            const inv = box.invites.find((i) => i.id === id);
+            if (!inv) throw new Error("This invite link is not valid for this page, or was withdrawn.");
+            if (Date.parse(inv.expires) <= Date.now()) throw new Error(`This invite link expired on ${new Date(inv.expires).toLocaleString()}.`);
+            await open(await aes(fromUrl64(secret), "decrypt"), inv, `${id}|${inv.expires}`);
+            store.set("galaxynet-ops-invite", code);
+          };
+          if (!S) { form.hidden = false; msg.textContent = "This browser cannot open protected pages (it needs HTTPS and Web Crypto)."; return; }
+          // an invite in the link (#invite=<id>.<secret>): kept for this tab, then taken out of the address bar
+          const fromHash = location.hash.startsWith("#invite=") ? location.hash.slice(8) : "";
+          if (fromHash) history.replaceState(null, "", location.pathname + location.search);
+          for (const [kind, v] of [["invite", fromHash], ["invite", store.get("galaxynet-ops-invite")], ["password", store.get("galaxynet-ops-pw")]]) {
+            if (!v) continue;
+            try { await (kind === "invite" ? byInvite(v) : byPassword(v)); return; } catch (e) { if (kind === "invite" && v === fromHash) msg.textContent = e.message || "This invite link does not open this page."; }
+          }
+          form.hidden = false;
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const pw = document.getElementById("unlock-pw").value;
+            msg.textContent = "Opening…";
+            try { await byPassword(pw); store.set("galaxynet-ops-pw", pw); msg.textContent = ""; }
+            catch { msg.textContent = "Wrong password."; }
+          });
+        })();
+      </script>
+    </>
+  )}
+</Doc>

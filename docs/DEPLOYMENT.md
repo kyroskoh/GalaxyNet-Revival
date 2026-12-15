@@ -202,7 +202,8 @@ On Ubuntu 24.04 or Debian 12 or newer, with Docker and its compose plugin (`curl
 **One machine, everything:**
 
 ```sh
-git clone https://github.com/kyroskoh/GalaxyNet-Revival.git && cd GalaxyNet-Revival
+# a copy of the project comes from the network admins: ask them (Net-Com)
+cd GalaxyNet-Revival
 nano .env                          # at least NETWORK_NAME, NETWORK_DOMAIN, CERT_MODE (before setup.sh)
 ./setup.sh yournick                # secrets, certificates, your /oper password (printed once), the containers
 docker compose up -d --build       # the servers in HUBS / LEAVES and services; the first build takes minutes
@@ -230,7 +231,8 @@ A leaf or hub on another machine only needs part of `secrets/`: see the [server 
 The same software, built from source into `/opt` and run by systemd, on Ubuntu 24.04 or Debian 12 or newer. `scripts/install-native.sh` installs the build tools, builds UnrealIRCd or Anope exactly as the Docker images do, and adds the systemd units.
 
 ```sh
-git clone https://github.com/kyroskoh/GalaxyNet-Revival.git && cd GalaxyNet-Revival
+# a copy of the project comes from the network admins: ask them (Net-Com)
+cd GalaxyNet-Revival
 nano .env
 ./setup.sh yournick                               # once, on one machine; copy .env and secrets/ to the others
 
