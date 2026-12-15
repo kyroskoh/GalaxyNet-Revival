@@ -17,8 +17,8 @@ export const teams: Team[] = [
   { id: "webcom", name: "Web-Com", does: "Keeps this website running.", members: [{ nick: "Kyros", role: "Founder" }] },
 ];
 
-/** Network-wide opers (network admins, helpers): shown under "Who". */
-export const operators: Member[] = [];
+/** Network-wide opers (network admins, helpers): shown under "Network-wide". */
+export const operators: Member[] = [{ nick: "Kyros", role: "Network admin" }];
 
 /**
  * Each server's opers, by server id: the ids in HUBS and LEAVES (.env), and
