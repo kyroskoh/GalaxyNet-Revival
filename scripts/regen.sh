@@ -1,7 +1,8 @@
 #!/bin/sh
 # regen.sh - (inside an UnrealIRCd container) takes the current common.conf and
 # server.conf, regenerates topology.conf and opers.conf from .env /
-# secrets/opers.conf (oper passwords as argon2 hashes), takes a renewed certificate from
+# secrets/opers.conf (oper passwords as argon2 hashes), writes the MOTD (unrealircd/conf/motd/),
+# takes a renewed certificate from
 # secrets/tls/ and rehashes the server.
 # Used by the entrypoint at start, scripts/reload.sh and scripts/oper.sh apply.
 #   regen.sh [--no-rehash]
@@ -20,6 +21,12 @@ done
 export TOPOLOGY_JSON=/opt/unrealircd/data/topology.json
 /galaxynet/scripts/gen-unreal-topology.sh "$SERVER_ID" > "$C/topology.conf.new"
 /galaxynet/scripts/gen-unreal-opers.sh "$SERVER_ID" /galaxynet/secrets/opers.conf "$C/galaxynet-linkpolicy.txt" > "$C/opers.conf.new"
+# the MOTD, from the repository's unrealircd/conf/motd/ (scripts/motd.sh)
+if /galaxynet/scripts/gen-unreal-motd.sh "$SERVER_ID" > "$C/ircd.motd.new"; then
+	chown ircd:ircd "$C/ircd.motd.new" 2>/dev/null || true; mv "$C/ircd.motd.new" "$C/ircd.motd"
+else
+	rm -f "$C/ircd.motd.new"; echo "regen.sh: no MOTD made, keeping the old one" >&2
+fi
 mv "$C/topology.conf.new" "$C/topology.conf"
 mv "$C/opers.conf.new" "$C/opers.conf"
 chmod 600 "$C/topology.conf" "$C/opers.conf"

@@ -1,0 +1,5 @@
+[
+  { "env": "HELP_CHANNEL", "line": "Cservice: registered nicks and channels, transfers and requests.", "link": "join" },
+  { "name": "#Help", "line": "Live help from the helpers: questions about IRC and services.", "link": "join" },
+  { "env": "ABUSE_CHANNEL", "line": "Floods, impersonators and other abuse.", "link": "join" }
+]

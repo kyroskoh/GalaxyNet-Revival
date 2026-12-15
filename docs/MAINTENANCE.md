@@ -61,6 +61,28 @@ rsync must be installed on both ends (`apt install rsync`). Files that exist onl
 
 Each change is applied at once (`reload.sh`). Servers on other machines: `./scripts/sync-secrets.sh` copies `secrets/opers.conf` there and reloads them. Roles and rights: [OPERS.md](../OPERS.md#roles).
 
+## MOTD
+
+Each server's MOTD (`/MOTD`, and shown on connecting) is made from a template in `unrealircd/conf/motd/`. A server uses the first of these files that exists:
+
+| File | Used by |
+| --- | --- |
+| `<id>.motd` (`toronto.motd`) | that server only |
+| `hub.motd` or `leaf.motd` | servers with that role; clients only reach leaves |
+| `default.motd` | every other server |
+
+Placeholders like `{SERVER}`, `{LOCATION}` and `{CHANNELS}` are filled in per server; the list is at the top of `default.motd`. A line whose placeholder has no value is left out.
+
+* **Location:** with `MOTD_LOCATION=geoip` (the default) each server looks up its machine's public address (`MOTD_GEOIP_URL`, default ipwho.is) and keeps the answer for 7 days. When the lookup fails it uses `SERVER_<ID>_LOCATION`; `MOTD_LOCATION=env` always does.
+* **Opers and channels:** from the website's `web/src/data/opers.json` and `web/src/data/channels.json`, the same lists as the Operators and Support pages.
+
+```sh
+./scripts/motd.sh show toronto     # what toronto would show, from the files here
+./scripts/motd.sh apply            # give the running servers on this machine the new MOTD
+```
+
+After editing a template, `opers.json` or `channels.json`: commit, then `git pull` and `./scripts/motd.sh apply` on each machine. No restart is needed.
+
 ## Services failover
 
 | Task | Command |
