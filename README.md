@@ -462,6 +462,9 @@ Pages rebuilds when `.env` changes on `main`).
 * A witness (`dbwitness_test.sh`, Toronto, Utah and the witness simulated on one host): added to a running two-node
   cluster; Toronto's node killed and Utah taking over by itself, Toronto back as a replica by itself; the primary cut
   off from the other two machines stopping, never two primaries; the witness down without harm.
+* The web chat (`webchat_test.sh`): started with `--webchat`, WEBIRC on both leaves and not the hub, then a real
+  browser connecting through it to a leaf with SSL, shown with its own address, and messages both ways; a new
+  certificate restarting it.
 * Every services command (`commands_test.sh`, 143 checks, twins included): each Q, NS, MS and NOVA command in the reference, as a
   user, a channel owner, someone with too little access and a network admin. It found three faults, now fixed: `NS PASS`
   ignored the old password, network and hub admins were refused `NOVA LIST`, `APPROVE` and `REJECT` (only Services

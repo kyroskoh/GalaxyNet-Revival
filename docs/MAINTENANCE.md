@@ -18,6 +18,7 @@ network up, see the [deployment guide](DEPLOYMENT.md); for IRC commands as an op
 | Apply `.env`, secrets or opers changes without restarting | `./scripts/reload.sh` | `./scripts/reload.sh` (it runs `systemctl reload` on each unit) |
 | After changing `HUBS`, `LEAVES`, addresses or ports | `./scripts/compose-servers.sh && docker compose up -d --remove-orphans` | |
 | Copy `secrets/` to the other machines and reload everywhere | `./scripts/sync-secrets.sh` (see below) | |
+| Web chat here or not | `./scripts/compose-servers.sh --webchat` (or `--no-webchat`), then `docker compose up -d --build --remove-orphans` | |
 | What runs on this machine | `cat .env.local` (`LOCAL_SERVERS`, `SERVICES_HERE`, `DB_HERE`) | |
 
 `reload.sh` covers links, listeners, opers, regions, `SERVICES_HUBS` and certificates. Ports, `LINK_*` settings and

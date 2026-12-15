@@ -12,6 +12,12 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   over by themselves: the side that reaches two of the three machines keeps or takes the primary, and a primary cut
   off from both stops taking writes. `db-cluster.sh status` lists the members of the cluster state; `takeover` is
   refused while they can decide. `.env` adds `db-witness` at `tnahosting.layeredserver.com`.
+- **Web chat (`webchat/`):** The Lounge in public mode at `WEBCHAT_HOST` (`chat.galaxynet.cc`), started with
+  `scripts/compose-servers.sh --webchat` on any machine. From the browser over HTTPS, it connects each user to
+  `irc.<domain>` with SSL on 6697 (the round-robin DNS picks the leaf), with the server, port and SSL locked. The
+  leaves accept it through WEBIRC (`WEBCHAT_WEBIRC_PASSWORD`, made by `--webchat`), so users show with their own
+  address. Its certificate comes from `letsencrypt.sh issue webchat <name>`; `reload.sh` restarts it on a new one.
+  The website links to it. Settings `WEBCHAT_*` in both `.env` files.
 - **`scripts/sync-secrets.sh`:** copies `secrets/` (and with `--env`, `.env`) to the machines in `SYNC_HOSTS` with
   rsync over SSH, then runs `reload.sh` on each one that changed and on this machine. `--setup-key` makes a key pair
   for it (`SYNC_SSH_KEY`, default `~/.ssh/galaxynet_sync`) and installs it on the machines; every run then logs in

@@ -42,3 +42,9 @@ for svc in services services2; do
 		&& if pgrep -x services >/dev/null; then kill -HUP $(cat /opt/anope/data/services.pid); fi' \
 		&& echo "reloaded $svc"
 done
+# the web chat reads its certificate when it starts: restart it on a new one
+if echo "$running" | grep -qx webchat; then
+	if ! docker compose exec -T webchat sh -c 'cmp -s /galaxynet/secrets/tls/webchat.cert.pem "$THELOUNGE_HOME/tls/cert.pem" || [ ! -s /galaxynet/secrets/tls/webchat.cert.pem ]'; then
+		docker compose restart webchat >/dev/null && echo "restarted webchat (new certificate)"
+	fi
+fi

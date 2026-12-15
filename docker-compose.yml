@@ -141,6 +141,20 @@ services:
       - "${MAILPIT_UI_PORT:-127.0.0.1:8025}:8025"
     networks: [galaxynet]
 
+  # The web chat (webchat/): The Lounge, from the browser over HTTPS to the IRC
+  # servers with SSL (WEBCHAT_IRC_HOST:6697). On a machine: scripts/compose-servers.sh --webchat
+  webchat:
+    profiles: [webchat]
+    image: galaxynet/webchat
+    build: ./webchat
+    restart: unless-stopped
+    env_file: ["${GALAXYNET_ENV:-./.env}", ./secrets/galaxynet.env]
+    volumes:
+      - ./secrets:/galaxynet/secrets:ro
+    networks: [galaxynet]
+    ports:
+      - "${WEBCHAT_PUBLISH:-443}:9000"
+
   # The website (web/): docker compose --profile web up -d --build web
   # then http://127.0.0.1:8080 (WEB_PORT). Behind your own web server or a
   # reverse proxy for www.<domain>; GitHub Pages builds it on its own.
