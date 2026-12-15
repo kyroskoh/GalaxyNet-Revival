@@ -1,12 +1,9 @@
 # Services screenshots
 
-What every Q, NS, MS and NOVA command looks like, recorded on a running network by
-[test/commands_test.sh](../test/commands_test.sh) and drawn by [web/scripts/shots.mjs](../web/scripts/shots.mjs).
-The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are services' own. See the
-[command reference](../README.md#command-reference) for what each command does.
+What every Q, NS, MS and NOVA command looks like, recorded on a running network by [test/commands_test.sh](../test/commands_test.sh) and drawn by [web/scripts/shots.mjs](../web/scripts/shots.mjs). The nicks (Mei, Wei, Ling ...) and channels are samples; the replies are services' own. See the [command reference](../README.md#command-reference) for what each command does.
 
 | Service | Screenshots |
-|---|---|
+| --- | --- |
 | [NS, nickname services](#ns-nickname-services) | 23 |
 | [Q, channel services](#q-channel-services) | 68 |
 | [MS, memo services](#ms-memo-services) | 9 |
