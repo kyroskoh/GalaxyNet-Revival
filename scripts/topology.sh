@@ -91,3 +91,17 @@ topo_check() {
 	done
 	return $bad
 }
+
+# topo_oper_password <password>: the oper password for a generated config, as
+# an argon2 hash (UnrealIRCd advises against plaintext ones). Hashed by
+# UnrealIRCd itself, the password given on standard input; a value that is a
+# hash already, or a machine without UnrealIRCd, gets the value unchanged.
+topo_oper_password() {
+	case "$1" in '$argon2'*|'$2'*|'$6$'*) printf '%s' "$1"; return ;; esac
+	_u=${UNREALIRCD_BIN:-/opt/unrealircd/unrealircd}
+	if [ -x "$_u" ]; then
+		_h=$(printf '%s\n' "$1" | "$_u" mkpasswd argon2 2>/dev/null | sed -n 's/.*\(\$argon2[A-Za-z0-9$=,+\/.-]*\).*/\1/p' | tail -1)
+		[ -n "$_h" ] && { printf '%s' "$_h"; return; }
+	fi
+	printf '%s' "$1"
+}

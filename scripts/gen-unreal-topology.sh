@@ -147,6 +147,7 @@ EOF
 		echo "No SERVER_$(topo_upper "$ME")_ADMIN_PASSWORD: /oper serveradmin is disabled on $ME" >&2
 		PW=$(LC_ALL=C tr -dc A-Za-z0-9 </dev/urandom | head -c 32)
 	fi
+	PW_HASH=$(topo_oper_password "$PW")      # one hash for both blocks
 	for o in serveradmin leafadmin; do
 		cat <<EOF
 
@@ -155,7 +156,7 @@ EOF
 oper $o {
 	class opers;
 	mask *;
-	password $(q "$PW");
+	password $(q "$PW_HASH");
 	operclass locop;
 	swhois $(q "is the $(topo_name "$ME") server admin");
 }
