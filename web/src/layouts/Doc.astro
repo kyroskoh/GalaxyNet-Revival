@@ -14,10 +14,11 @@ interface Props {
   mark?: string;
   /** a Cservice service number, shown above the heading as 01.service */
   number?: string;
+  noindex?: boolean;
 }
-const { title, description, page, heading, lead, menu, mark, number } = Astro.props;
+const { title, description, page, heading, lead, menu, mark, number, noindex = false } = Astro.props;
 ---
-<Base title={title} description={description} page={page}>
+<Base title={title} description={description} page={page} noindex={noindex}>
   <article class:list={["doc", mark && `doc--${mark}`]}>
     <div class="container">
       {menu && <SubNav {...menu} />}

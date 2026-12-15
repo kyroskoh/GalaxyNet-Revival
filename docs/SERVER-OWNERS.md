@@ -78,7 +78,8 @@ Do **not** send `OPER_PASSWORD` (the break-glass network admin login: a server w
 ### On the other machine (the server's owner)
 
 ```sh
-git clone https://github.com/kyroskoh/GalaxyNet-Revival.git && cd GalaxyNet-Revival
+# a copy of the project comes from the network admins: ask them (Net-Com)
+cd GalaxyNet-Revival
 # put .env, secrets/galaxynet.env, secrets/tls/us1.* (and secrets/opers.conf) in place
 chmod 700 secrets && chmod 600 secrets/galaxynet.env secrets/tls/*.key.pem
 ```

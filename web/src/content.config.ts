@@ -1,6 +1,7 @@
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
+import { guides as guideFiles } from "./lib/guide-list.mjs";
 
 /* The Gazette: one Markdown file per issue. */
 const gazette = defineCollection({
@@ -24,4 +25,9 @@ const lessons = defineCollection({
   }),
 });
 
-export const collections = { gazette, lessons };
+/* The project's guides and runbooks, read from the repository (src/lib/guide-list.mjs). */
+const guides = defineCollection({
+  loader: glob({ pattern: guideFiles.map((g) => g.file), base: "..", generateId: ({ entry }) => guideFiles.find((g) => g.file === entry)?.slug ?? entry }),
+});
+
+export const collections = { gazette, lessons, guides };

@@ -239,6 +239,33 @@ Without Docker: `git pull`, then `sudo ./scripts/install-native.sh ircd --rebuil
 | Team names | `web/src/data/staff.ts` |
 | Next GalaxySchool class | `web/src/data/school.ts` |
 | A new Gazette issue | a Markdown file in `web/src/content/gazette/` |
+| The guides | the documents themselves (`docs/*.md`, `OPERS.md`, `ARCHITECTURE.md`); which ones and in what order: `web/src/lib/guide-list.mjs` |
+
+### Protected guides and invites
+
+The operations runbooks (architecture, deployment, maintenance, Let's Encrypt) are published under `/guides/` encrypted. A page opens in the browser with the operations password, or with an invite link; anyone else gets only the encrypted text, and the pages are kept out of search engines.
+
+**Once:** make the password and give it to the website's build:
+
+```sh
+./scripts/docs-invite.sh password       # adds OPS_DOCS_PASSWORD to secrets/galaxynet.env and prints it
+```
+
+Put the same value in the repository's Actions secret `OPS_DOCS_PASSWORD` (Settings > Secrets and variables > Actions), run the *Website* workflow, and copy `secrets/` to the other machines (`./scripts/sync-secrets.sh`). Without the secret, the build leaves the runbooks out; a build on your own server (`docker compose --profile web`) always does.
+
+**Invite links:** for someone without the password, for a while:
+
+```sh
+./scripts/docs-invite.sh new --ttl 7d                    # all the runbooks, for 7 days (m, h, d or w)
+./scripts/docs-invite.sh new --ttl 12h --page maintenance  # one page (or several: deployment,maintenance)
+./scripts/docs-invite.sh list                            # the invites, open or expired
+./scripts/docs-invite.sh link <id>                       # the link again
+./scripts/docs-invite.sh revoke <id>                     # withdraw one
+./scripts/docs-invite.sh prune                           # drop the expired ones from the list
+```
+
+The list, `web/src/data/invites.json`, holds only ids, expiry times and pages; each link's secret is made from the password and travels after the `#`, which browsers never send to the server. After `new`, `revoke` or `prune`, commit and push the list: a link works once the website is rebuilt, and a withdrawn one stops opening the rebuilt pages. The browser refuses a link after its expiry time, and the daily build drops expired invites and makes new keys, so an old link opens nothing new. What someone already opened stays in their hands: send links only to people you trust.
+
 
 ## Tests
 

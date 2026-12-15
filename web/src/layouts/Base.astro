@@ -10,8 +10,10 @@ interface Props {
   description: string;
   /** which top-level menu item to mark as the current page */
   page?: "home" | "about" | "services" | "cservice" | "school" | "gazette" | "other";
+  /** keep the page out of search engines (the protected guides) */
+  noindex?: boolean;
 }
-const { title, description, page = "other" } = Astro.props;
+const { title, description, page = "other", noindex = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const href = (p: string) => `${base}${p}`;
 const links = [
@@ -31,6 +33,7 @@ const footer = [
   { label: "Policy", to: "/policy/" },
   { label: "Committees", to: "/committees/" },
   { label: "Support", to: "/support/" },
+  { label: "Guides", to: "/guides/" },
 ];
 const fullTitle = page === "home" ? title : `${title} | ${brand.name}`;
 const asset = (p: string) => (/^https?:\/\//.test(p) ? p : href(p.startsWith("/") ? p : `/${p}`));
@@ -48,6 +51,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     {canonical && <link rel="canonical" href={canonical} />}
     <meta name="theme-color" content="#140f0d" />
     <meta property="og:site_name" content={brand.name} />
@@ -81,7 +85,6 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
         <nav aria-label="Footer">
           {footer.map((l) => <a href={href(l.to)}>{l.label}</a>)}
           <a href={`mailto:${net.adminEmail}`}>{net.adminEmail}</a>
-          {brand.sourceUrl && <a href={brand.sourceUrl}>Source code</a>}
         </nav>
         <p class="legal">{brand.footerNote || `A community revival of the ${net.name} IRC network in ${net.location}, built on UnrealIRCd and Anope.`}</p>
       </div>

@@ -307,6 +307,8 @@ docker compose run --rm --entrypoint python3 test /test/link_test.py \
 | Your own web server | `docker compose --profile web up -d --build web` serves it on `WEB_PORT` (127.0.0.1:8080) for a reverse proxy at `www.<domain>`; or `cd web && npm run build` and copy `web/dist/` to any web server |
 | Your own domain on GitHub Pages | `SITE_URL=https://www.galaxynet.cc` in `.env`, then verify the domain, set it under Settings > Pages and add the DNS records, in the order in [the deployment guide](docs/DEPLOYMENT.md#the-website-on-your-own-domain-github-pages). The workflow builds for wherever Pages serves the site, and warns until the custom domain is active |
 
+The **Guides** section (`/guides/`) publishes the project's own documents from the repository, one copy each: the user, channel owners, server owners and oper guides for everyone, and the operations runbooks (architecture, deployment, maintenance, Let's Encrypt) encrypted for the admins. Links to other files of the project become plain text, so the site never points at the source. See [MAINTENANCE.md](docs/MAINTENANCE.md#protected-guides-and-invites).
+
 The design is dark (near-black, cream, one ember accent), with one nod to each of the original sites: numbered service tiles for Cservice, slanted tabs for the helpers, a star band for GalaxySchool and a vertical issue tab for the Gazette. It meets 4.5:1 contrast, 44px targets, visible keyboard focus and reduced motion; its design decisions are recorded at the top of `web/src/styles/site.css`. Headings use Boska from Fontshare; Geist is bundled with the site.
 
 | Section | Pages | Settings |
@@ -346,7 +348,6 @@ The site's look and words come from the **Website branding** section of `.env`, 
 | `SITE_ACCENT` | The accent colour (`#rrggbb`) of buttons, links and marks; button text turns dark or light by itself | ember orange |
 | `SITE_HEADING_FONT`, `SITE_HEADING_FONT_CSS` | The heading font and the stylesheet that loads it; `none` uses the system serif | Boska (Fontshare) |
 | `SITE_FOOTER_NOTE` | The small print on every page | "A community revival of …" |
-| `SITE_SOURCE_URL` | The footer's source code link; `none` hides it | this repository |
 
 The build warns when the accent has less than 4.5:1 contrast on the page. Rebuild the site after a change (GitHub Pages rebuilds when `.env` changes on `main`).
 
