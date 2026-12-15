@@ -510,6 +510,8 @@ The [deployment guide](docs/DEPLOYMENT.md#quick-start-without-docker) has the de
 | `scripts/gen-twins.sh` | The twins NS2, Q2, MS2 and NOVA2 (SERVICES_TWINS) |
 | `scripts/linkd.py` | Automatic linking: best hub, failover, back to the core, emergency links |
 | `scripts/oper.sh` | Grant / remove oper roles (netadmin, hubadmin, serveradmin, helper) |
+| `scripts/motd.sh` | The servers' MOTD from `unrealircd/conf/motd/`: `show <id>` previews it, `apply` applies it |
+| `scripts/gen-unreal-motd.sh`, `scripts/motd-info.py` | Fill in the MOTD per server: location by GeoIP, opers and channels from the website |
 | `scripts/reload.sh` | Apply .env / secrets / opers changes to running servers and services (Docker or systemd) |
 | `scripts/services-status.sh` | Which services process runs, and the failover lease |
 | `scripts/backup.sh` | Saves the services data (file or database dump) and secrets/ |

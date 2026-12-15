@@ -9,6 +9,7 @@ How to add servers to the network: on the same machine, or on **another machine 
 * **Services** link only to hubs, never to a leaf.
 * Servers recognise each other by **certificate fingerprint** (`<ID>_SPKIFP`), not by a shared password. A server with the right name but the wrong key is refused.
 * Every server generates its own config from `.env` and `secrets/` when it starts. After a change, `./scripts/reload.sh` applies it to the running servers on that machine **without a restart**.
+* Every server's **MOTD** comes from `unrealircd/conf/motd/`, with your server's name and location filled in. For text of your own, add `unrealircd/conf/motd/<id>.motd` and run `./scripts/motd.sh apply` ([MAINTENANCE.md](MAINTENANCE.md#motd)).
 * The network admins also decide **which servers may join at all**: `/msg OS SERVER` (allow and deny lists, [OPERS.md](../OPERS.md#server-policy-which-servers-may-join)). Ask them to allow your server if they run in ALLOWLIST mode.
 
 Each server has an **id** (`sg1`, `ushub`, ...). Its settings use the id in capitals, `<ID>` (`sg1` → `SG1`):

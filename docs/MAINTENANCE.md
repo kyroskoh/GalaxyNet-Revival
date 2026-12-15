@@ -76,12 +76,43 @@ Placeholders like `{SERVER}`, `{LOCATION}` and `{CHANNELS}` are filled in per se
 * **Location:** with `MOTD_LOCATION=geoip` (the default) each server looks up its machine's public address (`MOTD_GEOIP_URL`, default ipwho.is) and keeps the answer for 7 days. When the lookup fails it uses `SERVER_<ID>_LOCATION`; `MOTD_LOCATION=env` always does.
 * **Opers and channels:** from the website's `web/src/data/opers.json` and `web/src/data/channels.json`, the same lists as the Operators and Support pages.
 
+### Setting it up
+
+A server makes its MOTD whenever it starts, so a new server has one from the first start. On a network that was running before the MOTD existed, run this once on **each machine**, after pulling (with `sudo` where your user is not root):
+
 ```sh
-./scripts/motd.sh show toronto     # what toronto would show, from the files here
-./scripts/motd.sh apply            # give the running servers on this machine the new MOTD
+git pull
+./scripts/motd.sh apply            # prints "new MOTD on <id> (<name>)" for each running server
 ```
 
-After editing a template, `opers.json` or `channels.json`: commit, then `git pull` and `./scripts/motd.sh apply` on each machine. No restart is needed.
+Then `/motd` in your IRC client shows it. No restart is needed.
+
+### Changing it
+
+| To change | Edit | Also changes |
+| --- | --- | --- |
+| The text on the leaves | `unrealircd/conf/motd/default.motd` | |
+| The text on the hubs | `unrealircd/conf/motd/hub.motd` | |
+| One server only | a new `unrealircd/conf/motd/<id>.motd` (copy `default.motd`) | |
+| The opers | `web/src/data/opers.json` | the website's Operators page |
+| The channels | `web/src/data/channels.json` (`env` for a channel set in `.env`, `name` for a fixed one) | the website's Support page |
+
+1. Edit the file and preview it: `./scripts/motd.sh show toronto` shows what `toronto` would show, from the files here, and changes nothing.
+2. Commit and push.
+3. On each machine: `git pull`, then `./scripts/motd.sh apply`.
+
+`./scripts/reload.sh` and a server's restart rebuild the MOTD too, so a server never keeps an old one after a pull and either of these.
+
+### The location
+
+Each server remembers its looked-up location for 7 days, in its data volume. To look it up again at once (after moving a server to another machine, say), on that machine:
+
+```sh
+docker compose exec toronto rm -f /opt/unrealircd/data/motd-location.json
+./scripts/motd.sh apply
+```
+
+If a server shows its `.env` location instead, the lookup failed: `docker compose logs toronto | grep GeoIP` says why. Set `MOTD_LOCATION=env` in `.env` to always use `SERVER_<ID>_LOCATION`, or `MOTD_GEOIP_URL` to use another lookup service that answers JSON with `city` and `country` (`https://ipinfo.io/json`, say).
 
 ## Services failover
 
