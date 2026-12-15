@@ -86,9 +86,17 @@ if [ "$CMD" = cron ]; then
 	exit 0
 fi
 
+# servers' certificates need CERT_MODE=acme (or setup.sh and issue-cert.sh would
+# overwrite them); others, like the web chat's, are this script's alone
+SERVERS_ACME=yes
 case "$CERT_MODE" in
 	acme|external) ;;
-	*) die "set CERT_MODE=acme in .env first (it is $CERT_MODE): setup.sh and issue-cert.sh would otherwise overwrite these certificates" ;;
+	*) SERVERS_ACME=no
+	   _id=""; for _a in "$@"; do case "$_a" in -*) ;; *) _id=$_a; break ;; esac; done
+	   if [ -n "$_id" ] && [ "$(topo_role "$_id")" != none ]; then
+	       die "set CERT_MODE=acme in .env first (it is $CERT_MODE): setup.sh and issue-cert.sh would otherwise overwrite the certificate of server $_id"
+	   fi
+	   [ -n "$_id" ] || [ "$CMD" = renew ] || [ "$CMD" = status ] || die "set CERT_MODE=acme in .env first (it is $CERT_MODE), or name a certificate that is not a server's (issue webchat chat.$NETWORK_DOMAIN)" ;;
 esac
 case "$AH" in *" "*) die "ACME_HOME can't contain spaces (acme.sh does not support it): set ACME_HOME in .env" ;; esac
 case "$(pwd)" in *" "*) [ -n "${ACME_HOME:-}" ] || die "this folder's path has a space, which acme.sh does not support: set ACME_HOME to a path without one" ;; esac
@@ -347,15 +355,19 @@ issue_one() { # issue_one <id> <force: yes|no> <new key: yes|no>
 }
 
 # ---------------------------------------------------------------- commands
-ids_for() { # the ids to work on: arguments, ACME_SERVERS, or the leaves running here
+ids_for() { # the ids to work on: arguments, ACME_SERVERS, or the leaves running here (and the web chat)
 	if [ $# -gt 0 ]; then echo "$*"; return; fi
-	case "${ACME_SERVERS:-local}" in
-		local)
-			l=""; for id in $(topo_leaves); do [ -n "$(running_here "$id")" ] && l="$l $id"; done
-			[ -n "$l" ] || die "no leaf runs on this machine: name the ids (renew sg1 sg2) or set ACME_SERVERS"
-			echo $l ;;
-		*) echo "$ACME_SERVERS" | tr ',' ' ' ;;
-	esac
+	l=""
+	if [ "$SERVERS_ACME" = yes ]; then
+		case "${ACME_SERVERS:-local}" in
+			local) for id in $(topo_leaves); do [ -n "$(running_here "$id")" ] && l="$l $id"; done ;;
+			*) l=$(echo "$ACME_SERVERS" | tr ',' ' ') ;;
+		esac
+	fi
+	# the web chat's certificate, once issued, when the web chat runs here
+	if [ "${WEBCHAT_HERE:-no}" = yes ] && [ -s "$TLS/webchat.cert.pem" ] && ! self_signed "$TLS/webchat.cert.pem"; then l="$l webchat"; fi
+	[ -n "$l" ] || die "nothing to renew here: name the ids (renew sg1 sg2), set ACME_SERVERS, or issue one (issue webchat chat.$NETWORK_DOMAIN)"
+	echo $l
 }
 
 rc=0

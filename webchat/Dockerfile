@@ -9,11 +9,13 @@ FROM ubuntu:24.04
 ARG NODE=nodejs.org
 ARG NODE_VERSION=22.24.0
 ARG THELOUNGE_VERSION=4.5.2
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl xz-utils openssl \
+# git: The Lounge installs one dependency (irc-framework) from GitHub, over HTTPS.
+# It is installed into /opt/thelounge, not with npm -g: npm -g cannot build such a dependency.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl xz-utils openssl git \
 	&& if [ "$NODE" = apt ]; then apt-get install -y --no-install-recommends nodejs npm; fi \
 	&& rm -rf /var/lib/apt/lists/*
 RUN --mount=type=secret,id=ca,required=false \
-	set -e; if [ -s /run/secrets/ca ]; then export CURL_CA_BUNDLE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; \
+	set -e; if [ -s /run/secrets/ca ]; then export CURL_CA_BUNDLE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca GIT_SSL_CAINFO=/run/secrets/ca; fi; \
 	if [ "$NODE" != apt ]; then \
 		case "$(dpkg --print-architecture)" in amd64) a=x64 ;; arm64) a=arm64 ;; *) echo "no Node.js build for this CPU" >&2; exit 1 ;; esac; \
 		f=node-v$NODE_VERSION-linux-$a.tar.xz; cd /tmp; \
@@ -22,7 +24,12 @@ RUN --mount=type=secret,id=ca,required=false \
 		tar -xJf "$f" -C /usr/local --strip-components=1 --exclude='*.md' --exclude=LICENSE; rm -f "$f"; \
 	fi; \
 	node --version; \
-	npm install -g --omit=dev --no-audit --no-fund "thelounge@$THELOUNGE_VERSION"; \
+	git config --global url."https://github.com/".insteadOf ssh://git@github.com/; \
+	git config --global --add url."https://github.com/".insteadOf git@github.com:; \
+	mkdir -p /opt/thelounge; cd /opt/thelounge; \
+	npm install --no-audit --no-fund "thelounge@$THELOUNGE_VERSION"; \
+	ln -s /opt/thelounge/node_modules/.bin/thelounge /usr/local/bin/thelounge; \
+	thelounge --version; \
 	npm cache clean --force
 RUN useradd --system --home-dir /var/opt/thelounge --create-home lounge
 COPY --chmod=755 entrypoint.sh /entrypoint.sh

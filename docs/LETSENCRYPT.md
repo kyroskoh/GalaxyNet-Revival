@@ -32,6 +32,8 @@ IP addresses and private names (`.local`, `.lan`, `.internal`, names without a d
 
 The server's ports and firewall do not matter: the CA never connects to the servers.
 
+A certificate that is not a server's, such as the web chat's (`issue webchat chat.<domain>`), needs the ACME settings below but not `CERT_MODE=acme`, so the servers can keep their own certificates.
+
 ## Setting it up
 
 1. In `.env`, choose the mode and your DNS provider:
