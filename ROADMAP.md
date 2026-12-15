@@ -13,7 +13,7 @@
 | 7. services2 and failover | MS and NOVA on services2 as on the old network; a standby services process on a shared MySQL, MariaDB or PostgreSQL database that takes over and hands back; the database as a three-node cluster (Patroni or Galera) behind dbproxy; the twins NS2, Q2, MS2 and NOVA2; deployment and maintenance guides, and running without Docker; `AUTH` in NS's login reminder | ✅ Done |
 | 8. Cservice by services | **8a** lost passwords by mail (`NS LOSTPASS`), confirmed email changes (`NS EMAIL`, no free mail), nick changes keeping access (`NS CHANGENICK`), bot flags with a `[BOT]` marker (`NS BOTFLAG`), rejected channels wait 14 days ✅ · **8b** channel transfers (`Q TRANSFER`: 60 days, new owner at 499, staff approval), Spam-Com warnings, NOOP and suspensions (`Q SPAM`, the `spamcom` oper role) ✅ · **8c** helper training (`OS TRAINING`), trial links for new servers (`OS SERVER TRIAL`) ✅ | ✅ Done |
 | Operations | Two machines with a database primary and live copy, a witness for automatic failover, Let's Encrypt certificates, mail through Resend, secrets copied between machines, a firewall for the database ports, a web chat with SSL to the servers | ✅ Done |
-| 9. Later | GeoDNS for `irc.<domain>`, a web form for Cservice requests, the Gazette's archive of old issues, an IRCd compatibility chart ([below](#ircd-compatibility)) | 💡 Future |
+| 9. Later | The Connect button opening the IRC client on macOS (Textual, LimeChat) and Linux (HexChat, WeeChat), as it opens mIRC on Windows; GeoDNS for `irc.<domain>`, a web form for Cservice requests, the Gazette's archive of old issues, an IRCd compatibility chart ([below](#ircd-compatibility)) | 💡 Future |
 
 ## IRCd compatibility
 

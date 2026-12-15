@@ -24,7 +24,7 @@ const rules = [
         <h1>Request a bot flag</h1>
         <p class="lead">Register the bot’s nick, then apply to Cservice through NS.</p>
         <div class="actions">
-          <a class="btn btn--primary" href={`ircs://${net.irc}:${net.tlsPort}`}>Connect and apply</a>
+          <a class="btn btn--primary" data-connect="" href={`ircs://${net.irc}:${net.tlsPort}`}>Connect and apply</a>
           <a class="btn btn--ghost" href={`ircs://${net.irc}:${net.tlsPort}/${encodeURIComponent(net.helpChannel)}`}>Ask in {net.helpChannel}</a>
         </div>
       </header>

@@ -69,7 +69,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
             <a href={href(l.to)} aria-current={l.id === page ? "page" : undefined}>{l.label}</a>
           ))}
         </nav>
-        <a class="btn btn--primary btn--small" href={`ircs://${net.irc}:${net.tlsPort}`}>Connect</a>
+        <a class="btn btn--primary btn--small" data-connect="" href={`ircs://${net.irc}:${net.tlsPort}`}>Connect</a>
       </div>
     </header>
     <main id="main">
@@ -86,5 +86,44 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
         <p class="legal">{brand.footerNote || `A community revival of the ${net.name} IRC network in ${net.location}, built on UnrealIRCd and Anope.`}</p>
       </div>
     </footer>
+    {net.webchat && (
+      <script is:inline define:vars={{ webchat: net.webchat, mirc: `irc://${net.irc}:+${net.tlsPort}` }}>
+        // The Connect buttons (data-connect) pick where to go.
+        // Phones, tablets, macOS, Linux and others: the web chat.
+        // Windows: mIRC through its irc:// link (+port means SSL); when nothing opens
+        // that link, the browser keeps focus, and after 1.5 s it goes to the web chat.
+        (() => {
+          const ua = navigator.userAgent;
+          const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+          const mobile = (navigator.userAgentData && navigator.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
+            (/Mac/.test(plat) && navigator.maxTouchPoints > 1); // an iPad asking for the desktop site
+          const windows = !mobile && /Win/i.test(plat + " " + ua);
+          const withChannel = (url, chan) => chan ? `${url}?join=${encodeURIComponent(chan)}` : url;
+          document.querySelectorAll("a[data-connect]").forEach((a) => {
+            const chan = a.dataset.connect;
+            if (!windows) { a.href = withChannel(webchat, chan); return; }
+            const link = chan ? `${mirc}/${chan.replace(/^#/, "")}` : mirc;
+            a.href = link;
+            a.addEventListener("click", (e) => {
+              if (e.ctrlKey || e.shiftKey || e.metaKey || e.button !== 0) return;
+              e.preventDefault();
+              let left = false;
+              const gone = () => { left = true; };
+              window.addEventListener("blur", gone, { once: true });
+              document.addEventListener("visibilitychange", gone, { once: true });
+              // a hidden frame: a browser without a handler shows no error page this way
+              const f = document.createElement("iframe");
+              f.style.display = "none"; f.src = link; document.body.appendChild(f);
+              setTimeout(() => {
+                window.removeEventListener("blur", gone);
+                document.removeEventListener("visibilitychange", gone);
+                f.remove();
+                if (!left && document.hasFocus()) location.href = withChannel(webchat, chan);
+              }, 1500);
+            });
+          });
+        })();
+      </script>
+    )}
   </body>
 </html>
