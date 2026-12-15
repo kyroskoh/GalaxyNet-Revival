@@ -7,7 +7,9 @@ const servers = [
   ...net.leaves.map((s) => ({ name: s.name, where: `Leaf in ${s.location}`, primary: false })),
 ];
 const nick = "Mei";
-const mircLine = `/server -e ${net.irc} ${net.tlsPort}`;
+/* "+6697": the + asks mIRC for SSL */
+const ssl = `+${net.tlsPort}`;
+const mircLine = `/server ${net.irc} ${ssl}`;
 
 /* What services really answer, captured from this network (see the PR). */
 const transcript: { who: string; kind: "you" | "svc"; text: string; gap?: boolean }[] = [
@@ -45,7 +47,7 @@ const expiry = net.nickExpireDays ? `${net.nickExpireDays} days` : null;
       <div class="container">
         <div class="stage-head">
           <h2 id="h-connect">1. Connect to a server</h2>
-          <p>{net.irc} sends you to a server near you. Port {net.tlsPort} is SSL; {net.plainPort} works for older clients.</p>
+          <p>{net.irc} sends you to a server near you. Use port {ssl}, with SSL: in mIRC the + turns SSL on. {net.plainPort} without SSL works for older clients. <a href="#ssl">How to set up SSL</a>.</p>
         </div>
         <div class="stage-body table-wrap">
           <table class="table">
@@ -55,7 +57,7 @@ const expiry = net.nickExpireDays ? `${net.nickExpireDays} days` : null;
                 <tr>
                   <td>{s.name}</td>
                   <td class="muted">{s.where}</td>
-                  <td><a href={`ircs://${s.name}:${net.tlsPort}`}>{net.tlsPort}</a></td>
+                  <td><a href={`ircs://${s.name}:${net.tlsPort}`}>{ssl}</a></td>
                   <td><a href={`irc://${s.name}:${net.plainPort}`}>{net.plainPort}</a></td>
                 </tr>
               ))}
@@ -137,21 +139,36 @@ const expiry = net.nickExpireDays ? `${net.nickExpireDays} days` : null;
   <section class="close" aria-labelledby="ways-in">
     <div class="container">
       <h2 id="ways-in">Pick your client</h2>
+      <p id="ssl" class="section-line">Connect with SSL, port {ssl}: nobody between you and the server can read your
+        messages or your NS password, and opers can only log in over SSL. In mIRC, the + in front of the port turns SSL on.</p>
       <ul class="clients">
         <li>
           <h3>mIRC</h3>
-          <p>Type this in the status window:</p>
+          <p>Type this in the status window (mIRC 7 has SSL built in):</p>
           <code>{mircLine}</code>
+          <p>To keep it: <em>Tools → Options → Connect → Servers</em>, add {net.irc}, ports {ssl}.</p>
         </li>
         <li>
-          <h3>HexChat, WeeChat or irssi</h3>
-          <p>Server {net.irc}, port {net.tlsPort}, SSL on.</p>
+          <h3>HexChat, irssi or WeeChat</h3>
+          <p>HexChat:</p>
+          <code>{`/server -ssl ${net.irc} ${net.tlsPort}`}</code>
+          <p>irssi:</p>
+          <code>{`/connect -tls ${net.irc} ${net.tlsPort}`}</code>
+          <p>WeeChat:</p>
+          <code>{`/server add galaxynet ${net.irc}/${net.tlsPort} -tls`}</code>
+          <p>then <code>/connect galaxynet</code>.</p>
         </li>
         <li>
           <h3>An older client</h3>
-          <p>Port {net.plainPort}, without SSL. Opers need SSL to log in.</p>
+          <p>Port {net.plainPort}, without SSL, if yours can't do SSL. Opers need SSL to log in.</p>
+          <p>Is SSL on? Type <code>/whois YourNick</code>: SSL shows as "is using a Secure Connection".</p>
         </li>
       </ul>
+      {!net.certTrusted && (
+        <p class="section-line">The servers' certificates are signed by the network itself, so your client may warn that
+          it doesn't know who issued them. The connection is still encrypted: accept the certificate (mIRC: Accept and
+          Save; HexChat: tick "Accept invalid SSL certificates" for this network).</p>
+      )}
       <div class="actions">
         <a class="btn btn--primary" href={`ircs://${net.irc}:${net.tlsPort}`}>Connect to {net.irc}</a>
       </div>

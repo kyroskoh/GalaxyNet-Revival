@@ -8,15 +8,28 @@ summary: Get on the network with mIRC, HexChat or any IRC client.
 
 On Windows, mIRC is what most of us started with, and it still works. HexChat runs on Windows and Linux; WeeChat and irssi run in a terminal.
 
-## Connect
+## Connect with SSL
 
-The server address and ports are on the [home page](../../#connect). In mIRC, type one line:
+The server address is on the [home page](../../#connect). Use port **+6697**: in mIRC the `+` turns on SSL, which keeps
+your messages and your NS password away from anyone between you and the server. In mIRC, type one line:
 
 ```
-/server -e <address> 6697
+/server <address> +6697
 ```
 
-`-e` means SSL. If your client is too old for SSL, use port 6667 without `-e`.
+In HexChat, `/server -ssl <address> 6697`. In irssi, `/connect -tls <address> 6697`. In WeeChat, `/server add galaxynet <address>/6697 -tls`, then
+`/connect galaxynet`.
+
+To keep it in mIRC: *Tools → Options → Connect → Servers*, add the address with the port `+6697`.
+
+## Check that SSL is on
+
+```
+/whois YourNick
+```
+
+The reply says you are "using a Secure Connection". If your client warns about the server's certificate, the
+[home page](../../#ssl) says what to do. Only a client too old for SSL should use port 6667, without the `+`.
 
 ## Pick a nick
 

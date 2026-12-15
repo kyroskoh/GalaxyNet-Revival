@@ -8,9 +8,13 @@ your network may use its own. Channel owners: see the [channel owners guide](CHA
 | | |
 |---|---|
 | Server | `irc.galaxynet.cc` (a random leaf near you), or a leaf by name, e.g. `sg1.galaxynet.cc` |
-| Ports | `6667`, or `6697` with SSL/TLS (recommended) |
-| mIRC | `/server -e irc.galaxynet.cc 6697` (`-e` = SSL), or `/server irc.galaxynet.cc 6667` |
-| Other clients | HexChat, irssi, WeeChat, The Lounge: server `irc.galaxynet.cc`, port 6697, TLS on |
+| Ports | `+6697` with SSL (recommended; in mIRC the `+` turns SSL on), or `6667` without |
+| mIRC | `/server irc.galaxynet.cc +6697` |
+| HexChat | `/server -ssl irc.galaxynet.cc 6697` |
+| irssi | `/connect -tls irc.galaxynet.cc 6697` |
+| WeeChat | `/server add galaxynet irc.galaxynet.cc/6697 -tls`, then `/connect galaxynet` |
+| Other clients | The Lounge and others: server `irc.galaxynet.cc`, port 6697, SSL/TLS on |
+| Is SSL on? | `/whois YourNick` says you are "using a Secure Connection" |
 
 The hubs (`hub.*`) are for servers only and refuse clients. If one leaf is down, connect to `irc.galaxynet.cc` again or
 pick another leaf: everyone is on the same network.
