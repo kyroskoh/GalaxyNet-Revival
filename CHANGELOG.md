@@ -62,6 +62,7 @@ All notable changes are documented here, following [Keep a Changelog](https://ke
 - Rebuild the images (`docker compose build`) and recreate the hubs and leaves (`docker compose up -d`): they learn the services2 name. Nothing else changes until you set `SERVICES_DB`.
 
 ### Fixed
+- **Web chat on phones:** a small package in `webchat/lounge`, copied in by `webchat/entrypoint.sh` at every start, adds a stylesheet to The Lounge under every theme. Text boxes are 16px on phones and tablets, so Safari no longer zooms the page in when you tap one (The Lounge turns pinch-zoom off, so it stayed zoomed), and the connect form's labels no longer wrap.
 - **Oper passwords in the generated server configs are argon2 hashes:** `OPER_PASSWORD` and each server's admin password were written in plaintext, and every rehash advised against it. UnrealIRCd hashes them as the configs are generated (`topo_oper_password` in `scripts/topology.sh`); a password that is a hash already is kept.
 - **`reload.sh` applies changes to `unrealircd/conf/common.conf` and `server.conf`:** they were copied only when a server's container started.
 - **No advice about port 6667 at each rehash:** it stays open without TLS on purpose, for older clients (`set::best-practices::listen-tls-only no`). The advice about an untrusted certificate stays until the servers use Let's Encrypt.

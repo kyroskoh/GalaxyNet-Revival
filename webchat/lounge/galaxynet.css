@@ -1,0 +1,22 @@
+/* GalaxyNet's web chat: loaded after The Lounge's own styles, with every theme. */
+
+/* Phones and tablets: Safari zooms the whole page in when a text box with
+   text under 16px is tapped, and The Lounge turns pinch-zoom off, so the page
+   would stay zoomed in. 16px text in every box stops that. */
+@media (pointer: coarse), (max-width: 768px) {
+	input,
+	textarea,
+	select,
+	#input,
+	.input {
+		font-size: 16px !important;
+	}
+}
+
+/* The connect form on a phone: labels sit above their boxes, so they may use
+   the whole width instead of wrapping ("Leave message"). */
+@media (max-width: 768px) {
+	#connect .connect-row label {
+		width: auto;
+	}
+}

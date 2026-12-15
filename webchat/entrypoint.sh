@@ -36,6 +36,13 @@ else
 fi
 chmod 600 "$H/tls/key.pem"
 
+# GalaxyNet's package (webchat/lounge): a stylesheet for phones, on every theme.
+# Copied at every start, so a new image brings its new version.
+mkdir -p "$H/packages/node_modules"
+rm -rf "$H/packages/node_modules/thelounge-galaxynet"
+cp -r /opt/galaxynet-lounge "$H/packages/node_modules/thelounge-galaxynet"
+printf '{\n\t"private": true,\n\t"description": "Written by webchat/entrypoint.sh",\n\t"dependencies": { "thelounge-galaxynet": "1.0.0" }\n}\n' > "$H/packages/package.json"
+
 # config.js, values escaped by JSON.stringify
 node - <<'JS'
 const e = process.env, s = JSON.stringify;
