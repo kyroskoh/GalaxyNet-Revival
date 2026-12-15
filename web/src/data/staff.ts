@@ -1,3 +1,5 @@
+import opers from "./opers.json";
+
 /*
  * The revival's teams. Add people as { nick: "name" }, with an optional role,
  * and for operators the server they run. Open seats are shown after the
@@ -17,22 +19,16 @@ export const teams: Team[] = [
   { id: "webcom", name: "Web-Com", does: "Keeps this website running.", members: [{ nick: "Kyros", role: "Founder" }] },
 ];
 
-/** Network-wide opers (network admins, helpers): shown under "Network-wide". */
-export const operators: Member[] = [{ nick: "Kyros", role: "Network admin" }];
-
 /**
- * Each server's opers, by server id: the ids in HUBS and LEAVES (.env), and
- * "services" and "services2" for the two services servers. A server without
- * any shows an open seat.
+ * The opers, kept in opers.json: "network" for the network-wide ones (network
+ * admins, helpers), shown under "Network-wide", and "servers" for each
+ * server's, by server id (the ids in HUBS and LEAVES in .env, and "services"
+ * and "services2"). A server without any shows an open seat. Each server's MOTD
+ * lists them too (scripts/gen-unreal-motd.sh): after a change, run
+ * scripts/motd.sh apply.
  */
-export const serverOpers: Record<string, Member[]> = {
-  "hub-na": [{ nick: "Kyros", role: "Server admin" }],
-  "hub-na2": [{ nick: "Kyros", role: "Server admin" }],
-  toronto: [{ nick: "Kyros", role: "Server admin" }],
-  utah: [{ nick: "Kyros", role: "Server admin" }],
-  services: [{ nick: "kyroskoh", role: "Server admin" }],
-  services2: [{ nick: "kyroskoh", role: "Server admin" }],
-};
+export const operators: Member[] = opers.network;
+export const serverOpers: Record<string, Member[]> = opers.servers;
 
 export const team = (id: string): Team => {
   const t = teams.find((x) => x.id === id);

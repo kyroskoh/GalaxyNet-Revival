@@ -1,0 +1,11 @@
+## The MOTD of the hubs. Clients cannot connect to a hub: only servers and
+## opers see this. Placeholders and the order the files are picked in: see default.motd.
+
+ {SERVER} - {NETWORK} hub, {LOCATION}
+
+ This server links the network's servers; it takes no clients.
+ To chat, connect to {IRC} +{TLS_PORT} (SSL).
+
+ Server admin    {SERVER_ADMINS}
+ Network opers   {NETWORK_OPERS}
+ Contact         {ADMIN_EMAIL}

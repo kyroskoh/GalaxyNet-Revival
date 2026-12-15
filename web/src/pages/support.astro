@@ -2,13 +2,21 @@
 import Doc from "../layouts/Doc.astro";
 import { net } from "../lib/network";
 import { about } from "../lib/sections";
+import channels from "../data/channels.json";
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
+// the channels, in web/src/data/channels.json (each server's MOTD lists them too)
+const channelOf: Record<string, string> = {
+  HELP_CHANNEL: net.helpChannel, SCHOOL_CHANNEL: net.schoolChannel, SPAM_CHANNEL: net.spamChannel, ABUSE_CHANNEL: net.abuseChannel,
+};
 const ways = [
-  { name: net.helpChannel, line: "Live help from Cservice and its helpers.", to: `ircs://${net.irc}:${net.tlsPort}/${net.helpChannel.slice(1)}`, label: "Join" },
-  { name: net.schoolChannel, line: "Weekly classes on services and IRC.", to: `${base}/school/`, label: "Classes" },
-  { name: net.spamChannel, line: "Report spam to Spam-Com.", to: `${base}/spamcom/`, label: "How to report" },
-  { name: net.abuseChannel, line: "Floods, impersonators and other abuse.", to: `ircs://${net.irc}:${net.tlsPort}/${net.abuseChannel.slice(1)}`, label: "Join" },
+  ...(channels as { env?: string; name?: string; line: string; link: string; label?: string }[]).filter((c) => c.name || c.env).map((c) => {
+    // "env": a channel set in .env; "name": a fixed one
+    const name = c.name || channelOf[c.env ?? ""] || "";
+    return c.link === "join"
+      ? { name, line: c.line, to: `ircs://${net.irc}:${net.tlsPort}/${name.slice(1)}`, label: "Join" }
+      : { name, line: c.line, to: `${base}${c.link}`, label: c.label ?? "More" };
+  }),
   { name: "Mail", line: "Cservice for nicks and channels, admin for the network.", to: `mailto:${net.cserviceEmail}`, label: net.cserviceEmail },
 ];
 ---

@@ -1,0 +1,11 @@
+{
+  "network": [{ "nick": "Kyros", "role": "Network admin" }],
+  "servers": {
+    "hub-na": [{ "nick": "Kyros", "role": "Server admin" }],
+    "hub-na2": [{ "nick": "Kyros", "role": "Server admin" }],
+    "toronto": [{ "nick": "Kyros", "role": "Server admin" }],
+    "utah": [{ "nick": "Kyros", "role": "Server admin" }],
+    "services": [{ "nick": "kyroskoh", "role": "Server admin" }],
+    "services2": [{ "nick": "kyroskoh", "role": "Server admin" }]
+  }
+}
