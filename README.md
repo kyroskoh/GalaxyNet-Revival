@@ -459,6 +459,9 @@ Pages rebuilds when `.env` changes on `main`).
   taking over by command; Toronto back, waiting instead of starting a second primary, then rejoining with every
   write; back home (Toronto taking over again with nothing lost, Utah following, and Toronto taking writes with Utah
   down); a third node added, then its primary killed and another node taking over by itself.
+* A witness (`dbwitness_test.sh`, Toronto, Utah and the witness simulated on one host): added to a running two-node
+  cluster; Toronto's node killed and Utah taking over by itself, Toronto back as a replica by itself; the primary cut
+  off from the other two machines stopping, never two primaries; the witness down without harm.
 * Every services command (`commands_test.sh`, 143 checks, twins included): each Q, NS, MS and NOVA command in the reference, as a
   user, a channel owner, someone with too little access and a network admin. It found three faults, now fixed: `NS PASS`
   ignored the old password, network and hub admins were refused `NOVA LIST`, `APPROVE` and `REJECT` (only Services

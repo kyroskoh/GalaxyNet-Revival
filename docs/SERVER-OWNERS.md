@@ -140,7 +140,7 @@ the other.
 | Hub | `hub-na`, the core | `hub-na2`, takes over as core if `hub-na` is down |
 | Leaf | `toronto` (`toronto.galaxynet.cc`) | `utah` (`utah.galaxynet.cc`) |
 | Services | `services` | `services2`: takes over when `services` stops |
-| Database | `db-toronto`, the PostgreSQL primary | `db-utah`, a live copy that can take over |
+| Database | `db-toronto`, the PostgreSQL primary | `db-utah`, a live copy that takes over by itself (with the witness, `db-witness` on a third machine) |
 
 `.env` is the **same file on both machines**. It names every server by its public DNS name
 (`SERVER_<ID>_ADDRESS=hub-na.galaxynet.cc`, ...): that is how the other machine reaches it. Servers on the same machine

@@ -67,6 +67,8 @@ SERVER_HUB_NA_ADDRESS=10.99.0.1
 SERVER_TORONTO_ADDRESS=10.99.0.1
 SERVER_HUB_NA2_ADDRESS=10.99.0.2
 SERVER_UTAH_ADDRESS=10.99.0.2
+# two nodes without a witness (dbwitness_test.sh runs the witness)
+DB_WITNESS=
 EOF
 }
 cleanup() {
