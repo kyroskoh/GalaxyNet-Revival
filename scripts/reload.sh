@@ -17,7 +17,8 @@ set -eu
 cd "$(dirname "$0")/.."
 # without Docker (scripts/install-native.sh): reload the systemd units running here
 if command -v systemctl >/dev/null 2>&1; then
-	units=$(systemctl list-units --type=service --state=active --plain --no-legend 'galaxynet-*' 2>/dev/null | awk '{print $1}')
+	# the units install-native.sh makes (not galaxynet-firewall, which firewall.sh installs on Docker machines too)
+	units=$(systemctl list-units --type=service --state=active --plain --no-legend 'galaxynet-ircd@*' 'galaxynet-services@*' 2>/dev/null | awk '{print $1}')
 	if [ -n "$units" ]; then
 		for u in $units; do systemctl reload "$u" && echo "reloaded $u" || echo "FAILED on $u: see journalctl -u $u" >&2; done
 		exit 0

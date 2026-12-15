@@ -81,7 +81,7 @@ Run it on more than one machine, with `WEBCHAT_HOST` pointing to all of them, so
 | `WEBCHAT_VERIFY_TLS` | check the IRC servers' certificates | `yes` with `CERT_MODE=acme` or `external` |
 | `WEBCHAT_GATEWAYS` | other machines running it, for WEBIRC | the servers' own machines |
 
-Until `secrets/tls/webchat.cert.pem` exists, the web chat uses a self-signed certificate and browsers warn. The server, port and SSL are locked: users choose only a nick and channels. `reload.sh` restarts the web chat when its certificate was renewed; other changes need `docker compose up -d --force-recreate webchat`.
+Until `secrets/tls/webchat.cert.pem` exists, the web chat uses a self-signed certificate and browsers warn. Its certificate needs the ACME settings (`ACME_DNS` and the provider's key in `secrets/acme/dns.env`, see [LETSENCRYPT.md](LETSENCRYPT.md#setting-it-up)) but not `CERT_MODE=acme`: the servers can stay on their own certificates. `letsencrypt.sh renew` renews it on a machine that runs the web chat. The server, port and SSL are locked: users choose only a nick and channels. `reload.sh` restarts the web chat when its certificate was renewed; other changes need `docker compose up -d --force-recreate webchat`.
 
 ### Mail with Resend and Porkbun
 

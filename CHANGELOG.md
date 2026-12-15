@@ -59,6 +59,9 @@ All notable changes are documented here, following [Keep a Changelog](https://ke
 - Rebuild the images (`docker compose build`) and recreate the hubs and leaves (`docker compose up -d`): they learn the services2 name. Nothing else changes until you set `SERVICES_DB`.
 
 ### Fixed
+- **The web chat image did not build:** The Lounge 4.5.2 installs a dependency from GitHub, which needs git (now installed, over HTTPS) and cannot be built by `npm install -g`; it is now installed into `/opt/thelounge`.
+- **`reload.sh` stopped reloading the servers after `firewall.sh install`:** it took the `galaxynet-firewall` unit for a server installed without Docker. It now looks only for the server and services units that `install-native.sh` makes.
+- **The web chat's certificate needed `CERT_MODE=acme`:** `letsencrypt.sh issue webchat <name>` now works while the servers keep their own certificates, and `renew` includes it on a machine that runs the web chat.
 - **`docker compose up -d --build` with two servers on one machine** failed with "failed to execute bake": both built the same image at once. `scripts/compose-servers.sh` now lets the first server build it and the others use it; run the script again to rewrite `docker-compose.override.yml`.
 - A leaf on another machine could not link to a hub there: linkd's latency probes counted against the hub's limit of 3 unknown connections per IP. Hubs, which take servers only, now allow 20.
 - linkd named the wrong hub in "link to ... failed"; scripts accept `GALAXYNET_ENV` without a leading `./`.
