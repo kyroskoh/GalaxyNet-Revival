@@ -6,6 +6,8 @@
 ##                                             (MOTD_LOCATION; else SERVER_<ID>_LOCATION)
 ##   {SERVER_ADMINS} {NETWORK_OPERS}           from the website's web/src/data/opers.json:
 ##                                             Kyros, and Kyros (Network admin)
+##   {CONTACT}                                 the server admins' addresses (else the network
+##                                             opers'): "email" in opers.json, else nick@domain
 ##   {NETWORK} {DOMAIN} {IRC}                  GalaxyNet, galaxynet.cc, irc.galaxynet.cc
 ##   {TLS_PORT} {PLAIN_PORT}                   6697, 6667
 ##   {WEBCHAT} {WEBSITE} {GUIDELINES}          chat.galaxynet.cc, www.galaxynet.cc, its guidelines page
@@ -41,4 +43,4 @@
 
  Server admin    {SERVER_ADMINS}
  Network opers   {NETWORK_OPERS}
- Contact         {ADMIN_EMAIL}
+ Contact         {CONTACT}

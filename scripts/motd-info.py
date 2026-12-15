@@ -4,6 +4,10 @@
   motd-info.py admins <id>     the server's opers from the website's
                                web/src/data/opers.json: "Kyros, Mei"
   motd-info.py network         the network-wide opers: "Kyros (Network admin)"
+  motd-info.py contact <id>    who to mail about the server: its opers' addresses,
+                               else the network-wide opers', else ADMIN_EMAIL. An
+                               oper's address is "email" in opers.json, else
+                               <nick>@NETWORK_DOMAIN (Kyros: kyros@galaxynet.cc)
   motd-info.py channels        the website's channels (web/src/data/channels.json),
                                one per line: " /join #Cservice   Live help ..."
   motd-info.py location <env>  where this machine is, from a GeoIP lookup of its
@@ -31,6 +35,22 @@ def webdata(name, empty):
 
 def opers():
     return webdata("opers.json", {})
+
+
+def email(m):
+    if m.get("email"):
+        return m["email"]
+    nick = m.get("nick", "").lower()
+    return f"{nick}@{os.environ.get('NETWORK_DOMAIN', 'galaxynet.cc')}" if nick else ""
+
+
+def contact(sid):
+    o = opers()
+    for group in (o.get("servers", {}).get(sid), o.get("network")):
+        found = [e for e in dict.fromkeys(email(m) for m in group or []) if e]
+        if found:
+            return ", ".join(found)
+    return os.environ.get("ADMIN_EMAIL", "")
 
 
 def channels():
@@ -95,6 +115,8 @@ def main(a):
         print(names(opers().get("servers", {}).get(a[1])))
     elif a[:1] == ["network"]:
         print(names(opers().get("network"), with_role=True))
+    elif len(a) >= 2 and a[0] == "contact":
+        print(contact(a[1]))
     elif a[:1] == ["channels"]:
         print(channels())
     elif a[:1] == ["location"]:
