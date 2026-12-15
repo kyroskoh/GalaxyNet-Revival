@@ -45,6 +45,7 @@ All notable changes are documented here, following [Keep a Changelog](https://ke
 
 ### Changed
 - **Docs: the MOTD:** docs/MAINTENANCE.md says how to set it up on a running network, what to edit for each change, and how to look the location up again; README (scripts), ARCHITECTURE and SERVER-OWNERS mention it.
+- **MOTD contact:** the Contact line (`{CONTACT}`) gives the server admins' addresses, else the network opers', else `ADMIN_EMAIL`. An oper's address is `email` in `web/src/data/opers.json`, else `<nick>@<domain>` (Kyros: kyros@galaxynet.cc). The website does not show it.
 - **Website: the Support page lists #Cservice, #Help and #Outerlimits**, from `web/src/data/channels.json`; #GalaxySchool and #Spam keep their own pages.
 - **Website: Kyros is listed as Founder of every team** (Net-Com, Cservice, the helpers, Spam-Com, GalaxySchool, the Gazette and Web-Com), on the Committees page and each team's own page. A team with members now shows its remaining open seats after them, up to three.
 - **Website: the Operators page lists every server and its admin:** the hubs and leaves from `.env` with their place, and both services servers, each with its admins from `serverOpers` in `web/src/data/staff.ts`. Kyros is server admin of `hub-na`, `hub-na2`, `toronto` and `utah`, and kyroskoh of `services` and `services2`. A server without an admin shows an open seat. Below, under Network-wide, Kyros is Network admin.

@@ -6,7 +6,8 @@ import opers from "./opers.json";
  * members (three in all), and in place of an empty list.
  * Only list people who agreed to be named.
  */
-export interface Member { nick: string; role?: string; server?: string }
+/** email: for opers, the contact address in their servers' MOTD (default <nick>@<domain>); not shown on the site */
+export interface Member { nick: string; role?: string; server?: string; email?: string }
 export interface Team { id: string; name: string; does: string; members: Member[] }
 
 export const teams: Team[] = [

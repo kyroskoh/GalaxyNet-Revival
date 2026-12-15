@@ -20,7 +20,7 @@ role=$(topo_role "$id"); role="$(printf '%s' "$role" | cut -c1 | tr a-z A-Z)$(pr
 # the opers and channels: the website's web/src/data/opers.json and channels.json
 M_SERVER=$(topo_name "$id") M_SERVER_ID=$id M_ROLE=$role M_LOCATION=$(python3 "$here/motd-info.py" location "$(topo_location "$id")") \
 M_SERVER_ADMINS=$(python3 "$here/motd-info.py" admins "$id") M_NETWORK_OPERS=$(python3 "$here/motd-info.py" network) \
-M_CHANNELS=$(python3 "$here/motd-info.py" channels) \
+M_CHANNELS=$(python3 "$here/motd-info.py" channels) M_CONTACT=$(python3 "$here/motd-info.py" contact "$id") \
 M_NETWORK=$NETWORK_NAME M_DOMAIN=$NETWORK_DOMAIN M_IRC=$IRC_HOSTNAME \
 M_TLS_PORT=6697 M_PLAIN_PORT=6667 \
 M_WEBCHAT=${WEBCHAT_HOST:-} M_WEBSITE=$WEBSITE_URL M_GUIDELINES=$GUIDELINES_URL \

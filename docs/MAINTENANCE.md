@@ -94,7 +94,7 @@ Then `/motd` in your IRC client shows it. No restart is needed.
 | The text on the leaves | `unrealircd/conf/motd/default.motd` | |
 | The text on the hubs | `unrealircd/conf/motd/hub.motd` | |
 | One server only | a new `unrealircd/conf/motd/<id>.motd` (copy `default.motd`) | |
-| The opers | `web/src/data/opers.json` | the website's Operators page |
+| The opers, and the Contact address | `web/src/data/opers.json` (an oper's `email`, else `<nick>@<domain>`; the site does not show it) | the website's Operators page |
 | The channels | `web/src/data/channels.json` (`env` for a channel set in `.env`, `name` for a fixed one) | the website's Support page |
 
 1. Edit the file and preview it: `./scripts/motd.sh show toronto` shows what `toronto` would show, from the files here, and changes nothing.

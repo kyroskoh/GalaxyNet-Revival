@@ -8,4 +8,4 @@
 
  Server admin    {SERVER_ADMINS}
  Network opers   {NETWORK_OPERS}
- Contact         {ADMIN_EMAIL}
+ Contact         {CONTACT}
