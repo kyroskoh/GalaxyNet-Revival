@@ -238,8 +238,8 @@ code, kbd, .mono { font-family: var(--font-outlier); font-size: 0.94em; }
 .seats > li { display: grid; gap: var(--space-3xs); min-height: 72px; align-content: center; padding: var(--space-md) var(--space-lg); background: var(--color-paper-2); border-radius: var(--radius-well); }
 .seat-nick { font-family: var(--font-outlier); color: var(--color-ink); }
 .seat-role { font-size: var(--text-sm); color: var(--color-muted); }
-.seats--open > li { background: transparent; box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule); }
-.seats--open .seat-nick { color: var(--color-muted); }
+.seats--open > li, .seats > li.seat--open { background: transparent; box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule); }
+.seats--open .seat-nick, .seat--open .seat-nick { color: var(--color-muted); }
 @media (max-width: 60rem) { .team-head { grid-template-columns: minmax(0, 1fr); } }
 
 /* cservice nod: the six numbered service tiles */

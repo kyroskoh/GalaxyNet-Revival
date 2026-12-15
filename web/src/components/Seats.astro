@@ -8,6 +8,7 @@ const { members, open = 3 } = Astro.props;
     {members.map((m) => (
       <li><span class="seat-nick">{m.nick}</span>{(m.role || m.server) && <span class="seat-role">{[m.role, m.server].filter(Boolean).join(", ")}</span>}</li>
     ))}
+    {Array.from({ length: Math.max(0, open - members.length) }, () => <li class="seat--open"><span class="seat-nick">Open seat</span></li>)}
   </ul>
 ) : (
   <ul class="seats seats--open" aria-label="Open seats">
