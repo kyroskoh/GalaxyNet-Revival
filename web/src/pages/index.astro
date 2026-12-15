@@ -141,9 +141,16 @@ const expiry = net.nickExpireDays ? `${net.nickExpireDays} days` : null;
     <div class="container">
       <h2 id="ways-in">Pick your client</h2>
       <p id="ssl" class="section-line">Connect with SSL, port {ssl}: nobody between you and the server can read your
-        messages or your NS password, and opers can only log in over SSL. In mIRC, the + in front of the port turns SSL on.
-        {net.webchat && <>No client? <a href={net.webchat}>Chat in your browser</a>: it connects with SSL too.</>}</p>
-      <ul class="clients">
+        messages or your NS password, and opers can only log in over SSL. In mIRC, the + in front of the port turns SSL on.</p>
+      <ul class:list={["clients", { "clients--four": net.webchat }]}>
+        {net.webchat && (
+          <li>
+            <h3>Your browser</h3>
+            <p>Nothing to install: the web chat connects you to {net.irc} with SSL. Pick a nick and chat.</p>
+            <p><a class="btn btn--primary btn--small" href={net.webchat}>Open the web chat</a></p>
+            <p><code>{net.webchat.replace(/^https:\/\/|\/$/g, "")}</code></p>
+          </li>
+        )}
         <li>
           <h3>mIRC</h3>
           <p>Type this in the status window (mIRC 7 has SSL built in):</p>
@@ -167,7 +174,7 @@ const expiry = net.nickExpireDays ? `${net.nickExpireDays} days` : null;
         </li>
       </ul>
       {!net.certTrusted && (
-        <p class="section-line">The servers' certificates are signed by the network itself, so your client may warn that
+        <p class="section-line">The IRC servers' certificates are signed by the network itself, so your IRC client may warn that
           it doesn't know who issued them. The connection is still encrypted: accept the certificate (mIRC: Accept and
           Save; HexChat: tick "Accept invalid SSL certificates" for this network).</p>
       )}
