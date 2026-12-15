@@ -75,9 +75,6 @@ export const net = {
   irc: or("IRC_HOSTNAME", `irc.${NETWORK_DOMAIN}`),
   services: or("SERVICES_NAME", `services.${NETWORK_DOMAIN}`),
   services2: or("SERVICES2_NAME", `services2.${NETWORK_DOMAIN}`),
-  /** where the services servers run, for the server map (empty: not on it) */
-  servicesLocation: env("SERVICES_LOCATION"),
-  services2Location: env("SERVICES2_LOCATION"),
   helpChannel: or("HELP_CHANNEL", "#Cservice"),
   abuseChannel: or("ABUSE_CHANNEL", "#Outerlimits"),
   spamChannel: or("SPAM_CHANNEL", "#Spam"),

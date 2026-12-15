@@ -15,26 +15,20 @@ const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
       <svg class="server-map__svg" viewBox={`0 ${r(m.top)} ${m.width} ${m.height}`} role="img" aria-labelledby="map-title">
         <title id="map-title">World map of the {net.name} servers: {m.places.map((p) => `${p.city}${p.country ? `, ${p.country}` : ""}`).join("; ")}</title>
         <path class="server-map__land" d={m.land} />
-        {m.links.map((d) => <path class="server-map__link" d={d} />)}
         {m.places.map((p) => (
           <a href={`#${p.id}`} class="server-map__place" aria-label={`${p.city}: ${p.servers.map((s) => s.name).join(", ")}`}>
             <circle class="server-map__halo" cx={r(p.x)} cy={r(p.y)} r="14" />
-            <circle class={`server-map__dot${p === m.core ? " server-map__dot--core" : ""}`} cx={r(p.x)} cy={r(p.y)} r="5" />
+            <circle class="server-map__dot" cx={r(p.x)} cy={r(p.y)} r="6" />
             <text class="server-map__label" x={r(p.label.x)} y={r(p.label.y)} text-anchor={p.label.anchor}>{p.city}</text>
           </a>
         ))}
       </svg>
       </div>
-      <figcaption class="server-map__legend">
-        <span><i class="server-map__key server-map__key--core"></i>Core hub</span>
-        <span><i class="server-map__key"></i>Servers</span>
-        <span><i class="server-map__key server-map__key--link"></i>Link to the core</span>
-      </figcaption>
     </figure>
     <ul class="server-map__cards">
       {m.places.map((p) => (
         <li class="server-map__card" id={p.id}>
-          <p class="server-map__place-name"><span class="name name--title">{p.city}</span>{p.country && <span class="server-map__country">{p.country}</span>}{p === m.core && <span class="server-map__tag">Core</span>}</p>
+          <p class="server-map__place-name"><span class="name name--title">{p.city}</span>{p.country && <span class="server-map__country">{p.country}</span>}</p>
           <ul class="server-map__servers">
             {p.servers.map((s) => (
               <li>
@@ -47,8 +41,8 @@ const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
         </li>
       ))}
     </ul>
-    <script is:inline define:vars={{ cx: m.core ? m.core.x / m.width : 0.5 }}>
-      // a narrow screen shows part of the map: start with the core hub's place in view
+    <script is:inline define:vars={{ cx: m.places.reduce((a, p) => a + p.x, 0) / m.places.length / m.width }}>
+      // a narrow screen shows part of the map: start with the servers in view
       (() => {
         const el = document.getElementById("server-map-scroll");
         if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = Math.max(0, cx * el.scrollWidth - el.clientWidth / 2);

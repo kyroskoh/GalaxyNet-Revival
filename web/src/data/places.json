@@ -1,5 +1,5 @@
 {
-  "_note": "Where a location in .env (SERVER_<ID>_LOCATION, SERVICES_LOCATION) is on the server map: [latitude, longitude, country]. A server elsewhere: add its city here, or set SERVER_<ID>_COORDS=lat,lon.",
+  "_note": "Where a location in .env (SERVER_<ID>_LOCATION) is on the server map: [latitude, longitude, country]. A leaf elsewhere: add its city here, or set SERVER_<ID>_COORDS=lat,lon.",
   "Toronto": [43.6532, -79.3832, "Canada"],
   "Montreal": [45.5019, -73.5674, "Canada"],
   "Vancouver": [49.2827, -123.1207, "Canada"],
