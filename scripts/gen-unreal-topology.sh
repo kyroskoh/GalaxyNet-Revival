@@ -163,6 +163,32 @@ EOF
 	done
 fi
 
+# ---- the web chat (webchat/, WEBCHAT_WEBIRC_PASSWORD): leaves take its users
+#      with their own address (WEBIRC) and many connections from the gateways ----
+if [ "$ROLE" = leaf ] && [ -n "${WEBCHAT_WEBIRC_PASSWORD:-}" ]; then
+	# the gateways: this machine's Docker networks, every server's machine and WEBCHAT_GATEWAYS
+	gw="127.0.0.1 172.16.0.0/12"
+	for h in $(for id in $(topo_all); do eval "echo \${SERVER_$(topo_upper "$id")_ADDRESS:-}"; done) $(echo "${WEBCHAT_GATEWAYS:-}" | tr ',' ' '); do
+		case "$h" in *[!0-9.:/]*) ips=$(getent ahosts "$h" 2>/dev/null | awk '{print $1}' | sort -u) ;; *) ips=$h ;; esac
+		[ -n "$ips" ] || echo "webchat: $h does not resolve: left out of the web chat gateways" >&2
+		for i in $ips; do case " $gw " in *" $i "*) ;; *) gw="$gw $i" ;; esac; done
+	done
+	masks=$(for i in $gw; do printf '%s; ' "$i"; done)
+	cat <<EOF
+
+/* The web chat: its gateways pass on each user's own address (WEBIRC) and
+ * may open many connections. */
+webirc {
+	mask { $masks}
+	password $(q "$WEBCHAT_WEBIRC_PASSWORD");
+}
+except ban {
+	mask { $masks}
+	type { maxperip; connect-flood; handshake-data-flood; }
+}
+EOF
+fi
+
 # ---- topology for linkd ----
 if [ -n "${TOPOLOGY_JSON:-}" ]; then
 	{

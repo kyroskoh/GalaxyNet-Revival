@@ -22,6 +22,8 @@
 #              the other nodes), and dbproxy runs wherever services do.
 #              --db-witness: this machine is DB_WITNESS, which only votes (ports
 #              2379 and 2380); it needs no secrets and runs nothing else.
+#   webchat    --webchat: the web chat (webchat/) runs here, on WEBCHAT_PUBLISH
+#              (443); --no-webchat: not here. Default: not here.
 # Servers on this machine reach each other inside Docker; SERVER_<ID>_ADDRESS
 # (a public name or IP) is how the OTHER machines reach them.
 # Ports, per server: SERVER_<ID>_PORTS in .env ("host:container", comma
@@ -47,7 +49,7 @@ OUT=docker-compose.override.yml
 MARK="# Written by scripts/compose-servers.sh"
 die() { echo "compose-servers.sh: $*" >&2; exit 1; }
 
-svc=""; db=""; ids=""; node=""; bind=""
+svc=""; db=""; ids=""; node=""; bind=""; webchat=""
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--db-node) [ $# -ge 2 ] || die "--db-node needs a node from DB_NODES"; node=$2; shift 2 ;;
@@ -58,6 +60,8 @@ while [ $# -gt 0 ]; do
 		--services) [ $# -ge 2 ] || die "--services needs a value"; svc=$2; shift 2 ;;
 		--db) db=yes; shift ;;
 		--no-db) db=no; shift ;;
+		--webchat) webchat=yes; shift ;;
+		--no-webchat) webchat=no; shift ;;
 		-*) die "unknown option $1" ;;
 		*) ids="$ids $1"; shift ;;
 	esac
@@ -124,9 +128,17 @@ setlocal() {
 	mv "$tmp" "$LOCAL"
 }
 dellocal() { tmp=$(mktemp "$LOCAL.XXXXXX"); grep -v "^$1=" "$LOCAL" > "$tmp" || true; mv "$tmp" "$LOCAL"; }
+[ -n "$webchat" ] || webchat=${WEBCHAT_HERE:-no}
+if [ "$webchat" = yes ] && ! grep -q '^WEBCHAT_WEBIRC_PASSWORD=.' secrets/galaxynet.env 2>/dev/null; then
+	# the gateway and the leaves share it: copy secrets/ to the other machines afterwards
+	printf '\n# the web chat passes on its users'"'"' own addresses with it (WEBIRC)\nWEBCHAT_WEBIRC_PASSWORD=%s\n' \
+		"$(LC_ALL=C tr -dc A-Za-z0-9 </dev/urandom | head -c 32)" >> secrets/galaxynet.env
+	echo "Made WEBCHAT_WEBIRC_PASSWORD in secrets/galaxynet.env: copy secrets/ to the other machines (scripts/sync-secrets.sh)."
+fi
 setlocal LOCAL_SERVERS "\"$here\""
 setlocal SERVICES_HERE "$svc"
 setlocal DB_HERE "$db"
+setlocal WEBCHAT_HERE "$webchat"
 if [ "$db" = yes ]; then setlocal DB_HOST db; elif grep -q '^DB_HOST=db$' "$LOCAL"; then dellocal DB_HOST; fi
 if [ "$node" != none ]; then
 	setlocal DB_NODE_HERE yes; setlocal DB_NODE_ID "$node"; setlocal DB_NODE_BIND "$bind"; setlocal DB_NODE_BIND_HERE "$bind"
@@ -221,6 +233,11 @@ EOF
 		echo "    profiles: !reset []          # the services' database runs here"
 		echo "    env_file: !override $ENVF"
 	fi
+	if [ "$webchat" = yes ]; then
+		echo "  webchat:                     # the web chat runs here"
+		echo "    profiles: !reset []"
+		echo "    env_file: !override $ENVF"
+	fi
 	echo "volumes:"
 	for id in $here; do echo "  $id-data:"; done
 } > "$OUT.new"
@@ -229,7 +246,7 @@ if ! docker compose config --quiet 2>"$OUT.err"; then
 	echo "Docker Compose does not accept $OUT:"; tail -n 5 "$OUT.err"; rm -f "$OUT.err"; exit 1
 fi
 rm -f "$OUT.err"
-echo "This machine: $here; services: $svc; database: $([ "$node" != none ] && echo "cluster node $node on $bind" || echo "$db") (saved in $LOCAL)"
+echo "This machine: $here; services: $svc; database: $([ "$node" != none ] && echo "cluster node $node on $bind" || echo "$db"); web chat: $webchat (saved in $LOCAL)"
 [ "$node" != none ] && [ "$bind" = 0.0.0.0 ] && echo "  The node's ports (5432, 8008, 2379, 2380) are open on every address: firewall them to the other nodes and the services machines."
 li=0; hi=0
 for id in $here; do

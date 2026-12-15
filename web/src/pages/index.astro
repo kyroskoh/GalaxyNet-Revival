@@ -37,6 +37,7 @@ const expiry = net.nickExpireDays ? `${net.nickExpireDays} days` : null;
       <p class="lead">{brand.lead}</p>
       <div class="actions">
         <a class="btn btn--primary" href={`ircs://${net.irc}:${net.tlsPort}`}>Connect to {net.irc}</a>
+        {net.webchat && <a class="btn btn--ghost" href={net.webchat}>Chat in your browser</a>}
         <a class="btn btn--ghost" href="#nick">Register your nick</a>
       </div>
     </div>
@@ -140,7 +141,8 @@ const expiry = net.nickExpireDays ? `${net.nickExpireDays} days` : null;
     <div class="container">
       <h2 id="ways-in">Pick your client</h2>
       <p id="ssl" class="section-line">Connect with SSL, port {ssl}: nobody between you and the server can read your
-        messages or your NS password, and opers can only log in over SSL. In mIRC, the + in front of the port turns SSL on.</p>
+        messages or your NS password, and opers can only log in over SSL. In mIRC, the + in front of the port turns SSL on.
+        {net.webchat && <>No client? <a href={net.webchat}>Chat in your browser</a>: it connects with SSL too.</>}</p>
       <ul class="clients">
         <li>
           <h3>mIRC</h3>

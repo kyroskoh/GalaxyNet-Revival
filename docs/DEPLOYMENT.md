@@ -71,6 +71,38 @@ set up, in this order (GitHub's own advice, so no one else can claim the subdoma
 Until step 2, the workflow keeps building for `<user>.github.io/<repo>` and warns that `.env` names another address,
 so the site never breaks on the way. The mails' links (`WEBSITE_URL`, `www.<domain>` by default) work from step 4.
 
+### Web chat
+
+The web chat (`webchat/`) is The Lounge in public mode: people chat from the browser over HTTPS at `WEBCHAT_HOST`,
+and the gateway connects each of them to `irc.<domain>` with SSL on 6697, the same way mIRC does with `+6697`.
+Browsers cannot open IRC connections themselves. The round-robin DNS of `irc.<domain>` spreads web users over the
+leaves, and a reconnect picks one that is up. Each leaf takes them through WEBIRC, so a web user shows with their own
+address, cloaked as usual, not the gateway's. Nothing is stored: closing the tab ends the session.
+
+Run it on more than one machine, with `WEBCHAT_HOST` pointing to all of them, so it survives one being down:
+
+1. DNS at Porkbun: `chat` A records to Toronto and Utah.
+2. The certificate, on one machine: `./scripts/letsencrypt.sh issue webchat chat.galaxynet.cc`, then
+   `./scripts/sync-secrets.sh` to copy it to the other one.
+3. On each machine: `./scripts/compose-servers.sh --webchat`, then `docker compose up -d --build webchat`. The first
+   run makes `WEBCHAT_WEBIRC_PASSWORD` in `secrets/galaxynet.env`: copy `secrets/` to the other machines
+   (`./scripts/sync-secrets.sh`) and run `./scripts/reload.sh` there, so every leaf accepts it.
+4. Open 443 to everyone.
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `WEBCHAT_HOST` | the web chat's name; the website links to it when set | none |
+| `WEBCHAT_PUBLISH` | where it listens on the machine | `443` |
+| `WEBCHAT_IRC_HOST`, `WEBCHAT_IRC_PORT` | the servers it connects users to, with SSL | `IRC_HOSTNAME`, `6697` |
+| `WEBCHAT_CHANNELS` | channels joined at once | `HELP_CHANNEL` |
+| `WEBCHAT_NICK` | the nick offered; each `%` a digit | `Galaxy%%%%` |
+| `WEBCHAT_VERIFY_TLS` | check the IRC servers' certificates | `yes` with `CERT_MODE=acme` or `external` |
+| `WEBCHAT_GATEWAYS` | other machines running it, for WEBIRC | the servers' own machines |
+
+Until `secrets/tls/webchat.cert.pem` exists, the web chat uses a self-signed certificate and browsers warn. The
+server, port and SSL are locked: users choose only a nick and channels. `reload.sh` restarts the web chat when its
+certificate was renewed; other changes need `docker compose up -d --force-recreate webchat`.
+
 ### Mail with Resend and Porkbun
 
 Services send mail for nick registration, lost passwords, email changes and channel approvals. Sending goes through
