@@ -7,6 +7,11 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`scripts/firewall.sh`:** the database ports only from the network's own machines. It writes iptables'
+  `DOCKER-USER` chain (Docker publishes ports past ufw): an ACCEPT for every machine in `.env` (`SERVER_<ID>_ADDRESS`,
+  `DB_NODE_<NODE>_ADDRESS`, `FIREWALL_PEERS`), then a DROP. `install` also applies it at every boot through a systemd
+  unit, from saved addresses, with no DNS needed; `show`, `apply` and `off`. A name that does not resolve, or no
+  machine at all, stops it before anything changes. Settings `FIREWALL_PEERS`, `FIREWALL_PORTS`, `FIREWALL_INTERFACE`.
 - **A witness for the database cluster (`DB_WITNESS`):** a third machine that only votes (an etcd member, no
   database, no secrets), set up with `scripts/compose-servers.sh --db-witness`. With it, two PostgreSQL nodes fail
   over by themselves: the side that reaches two of the three machines keeps or takes the primary, and a primary cut

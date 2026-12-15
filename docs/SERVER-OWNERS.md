@@ -168,8 +168,9 @@ Copy Toronto's `secrets/` to Salt Lake City over SSH, never by mail or IRC: on T
 | `hub-na2`, `utah` | Salt Lake City's IP |
 | `irc` | both IPs (round-robin: users land on either leaf) |
 
-Firewall, on each machine, to the **other** machine's IP only: 7000 and 7001 (hubs), and 5432, 8008, 2379
-and 2380 (the database). 6667 and 6697 stay open to everyone. Database traffic between the machines is not
+Firewall: `sudo ./scripts/firewall.sh install` on each machine lets only the network's machines reach the
+database ports (5432, 8008, 2379 and 2380); see [The firewall](DEPLOYMENT.md#the-firewall). 7000 and 7001 (hubs)
+take only servers with the right certificate. 6667 and 6697 stay open to everyone. Database traffic between the machines is not
 encrypted: a WireGuard tunnel between them is better, with the database and hub addresses on the tunnel.
 
 If Toronto's services process or its link fails, services2 takes over within about 30 seconds, and hands back when

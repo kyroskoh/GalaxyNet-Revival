@@ -376,8 +376,9 @@ primaries.
    then `docker compose up -d --build --remove-orphans`.
 3. **Utah:** `scripts/compose-servers.sh --services services2 --no-db --db-node db-utah hub-na2 utah`, then the same.
 4. If Toronto ran the single database: `./scripts/db-cluster.sh migrate` there copies it into the cluster.
-5. Firewall 5432, 8008, 2379 and 2380 on each machine to the other one's address (the ports are on 0.0.0.0;
-   `--db-bind` picks another address). The traffic between them is not encrypted: for more, link the two
+5. Firewall: `sudo ./scripts/firewall.sh install` on each machine lets only the network's machines reach 5432,
+   8008, 2379 and 2380 (see [The firewall](#the-firewall)). The ports are on 0.0.0.0; `--db-bind` picks another
+   address. The traffic between them is not encrypted: for more, link the two
    machines with WireGuard and use those addresses.
 
 | When | What to do |
@@ -389,6 +390,25 @@ primaries.
 
 Run `takeover` only when Toronto is really gone or kept stopped: it refuses while Toronto's etcd or Patroni still
 answers. Takeover and rejoin write `DB_ETCD_NODES` to the machine's `.env.local`; `add` removes it again.
+
+### The firewall
+
+Docker publishes ports past ufw, so `scripts/firewall.sh` writes the database rules into iptables' `DOCKER-USER`
+chain: the database ports (pgsql 5432, 8008, 2379 and 2380; mysql 3306, 4444, 4567, 4568 and 9200) take connections
+only from the machines in `.env` (every `SERVER_<ID>_ADDRESS` and `DB_NODE_<NODE>_ADDRESS`, the witness included,
+and `FIREWALL_PEERS`), and drop everyone else's. IRC, the web chat and SSH are not touched: keep SSH under ufw.
+
+```sh
+sudo ./scripts/firewall.sh show       # what it would do, the names resolved
+sudo ./scripts/firewall.sh install    # apply now and at every boot (a systemd unit, after Docker)
+sudo ./scripts/firewall.sh apply      # after an address in .env changed, on every machine
+sudo ./scripts/firewall.sh off        # open the ports again, and nothing at boot
+```
+
+`apply` resolves the names and saves the addresses in `/etc/galaxynet-firewall.peers`; the boot applies those, so it
+needs no DNS. A name that does not resolve stops it before anything changes, and so does an `.env` with no machine
+in it. It replaces whatever was in `DOCKER-USER`. `FIREWALL_INTERFACE` names the network card if the default route's
+is not the one the outside comes in on; `FIREWALL_PORTS` replaces the port list.
 
 ### A witness: automatic failover with two nodes
 
@@ -407,7 +427,8 @@ about 100 MB of memory.
 3. **On Utah:** `docker compose up -d --force-recreate dbnode`. **Then on Toronto** the same (the primary moves to
    Utah for a moment; `./scripts/db-cluster.sh switchover db-toronto` brings it back).
 4. `./scripts/db-cluster.sh status` lists the three members of the cluster state, all up.
-5. Firewall: 2379 and 2380 on the witness to Toronto and Utah; on Toronto and Utah, the same ports to the witness.
+5. Firewall: `sudo ./scripts/firewall.sh install` on all three machines (the witness is in `.env`, so each lets
+   in the other two).
 
 `takeover` is then refused while two of the three answer. It stays for when both Toronto and the witness are lost.
 An automatic failover can lose the last writes Utah had not received yet (at most 1 MB, `DB_SYNC=no`).

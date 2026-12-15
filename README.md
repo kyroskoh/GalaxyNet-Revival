@@ -465,6 +465,9 @@ Pages rebuilds when `.env` changes on `main`).
 * The web chat (`webchat_test.sh`): started with `--webchat`, WEBIRC on both leaves and not the hub, then a real
   browser connecting through it to a leaf with SSL, shown with its own address, and messages both ways; a new
   certificate restarting it.
+* The firewall (`firewall_test.sh`): the rules `firewall.sh` writes (an ACCEPT per machine, then a DROP), the saved
+  addresses and the boot's use of them, a name that does not resolve and an empty `.env` refused, the MariaDB
+  ports, and `off`.
 * Every services command (`commands_test.sh`, 143 checks, twins included): each Q, NS, MS and NOVA command in the reference, as a
   user, a channel owner, someone with too little access and a network admin. It found three faults, now fixed: `NS PASS`
   ignored the old password, network and hub admins were refused `NOVA LIST`, `APPROVE` and `REJECT` (only Services

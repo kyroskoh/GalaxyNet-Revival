@@ -19,6 +19,7 @@ network up, see the [deployment guide](DEPLOYMENT.md); for IRC commands as an op
 | After changing `HUBS`, `LEAVES`, addresses or ports | `./scripts/compose-servers.sh && docker compose up -d --remove-orphans` | |
 | Copy `secrets/` to the other machines and reload everywhere | `./scripts/sync-secrets.sh` (see below) | |
 | Web chat here or not | `./scripts/compose-servers.sh --webchat` (or `--no-webchat`), then `docker compose up -d --build --remove-orphans` | |
+| The database ports only from the network's machines | `sudo ./scripts/firewall.sh install`; after an address changes, `apply` on every machine | |
 | What runs on this machine | `cat .env.local` (`LOCAL_SERVERS`, `SERVICES_HERE`, `DB_HERE`) | |
 
 `reload.sh` covers links, listeners, opers, regions, `SERVICES_HUBS` and certificates. Ports, `LINK_*` settings and
