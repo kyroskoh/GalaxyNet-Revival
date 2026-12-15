@@ -71,6 +71,7 @@ export const net = {
   location: or("NETWORK_LOCATION", "Singapore"),
   irc: or("IRC_HOSTNAME", `irc.${NETWORK_DOMAIN}`),
   services: or("SERVICES_NAME", `services.${NETWORK_DOMAIN}`),
+  services2: or("SERVICES2_NAME", `services2.${NETWORK_DOMAIN}`),
   helpChannel: or("HELP_CHANNEL", "#Cservice"),
   abuseChannel: or("ABUSE_CHANNEL", "#Outerlimits"),
   spamChannel: or("SPAM_CHANNEL", "#Spam"),

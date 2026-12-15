@@ -3,7 +3,15 @@ import Doc from "../layouts/Doc.astro";
 import Seats from "../components/Seats.astro";
 import { net } from "../lib/network";
 import { about } from "../lib/sections";
-import { operators } from "../data/staff";
+import { operators, serverOpers } from "../data/staff";
+
+/* every server and who runs it: hubs, leaves, then the two services servers */
+const servers = [
+  ...net.hubs.map((s) => ({ id: s.id, name: s.name, what: `Hub, ${s.location}` })),
+  ...net.leaves.map((s) => ({ id: s.id, name: s.name, what: `Leaf, ${s.location}` })),
+  { id: "services", name: net.services, what: "Services: Q, NS, OS" },
+  { id: "services2", name: net.services2, what: "Services: MS and NOVA; takes over when services stops" },
+];
 
 const roles = [
   { name: "Network admin", line: "Every server: links, network bans, services administration." },
@@ -19,8 +27,18 @@ const roles = [
       {roles.map((r) => <li><span class="name name--title">{r.name}</span><span class="line">{r.line}</span></li>)}
     </ul>
   </section>
+  <section class="doc-section" aria-labelledby="servers">
+    <h2 id="servers">Servers</h2>
+    <p class="section-line">Each server has its own admin, who looks after that server.</p>
+    {servers.map((s) => (
+      <div class="server-opers">
+        <div class="server-opers__head"><h3>{s.name}</h3><p>{s.what}</p></div>
+        <Seats members={serverOpers[s.id] ?? []} open={1} />
+      </div>
+    ))}
+  </section>
   <section class="doc-section" aria-labelledby="who">
-    <h2 id="who">Who</h2>
+    <h2 id="who">Network-wide</h2>
     <Seats members={operators} />
   </section>
 </Doc>

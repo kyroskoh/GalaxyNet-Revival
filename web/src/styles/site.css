@@ -315,3 +315,9 @@ code, kbd, .mono { font-family: var(--font-outlier); font-size: 0.94em; }
 .transcript--small figcaption { margin-bottom: var(--space-xs); font-family: var(--font-body); color: var(--color-muted); }
 .transcript--small li { grid-template-columns: 9ch minmax(0, 1fr); overflow-wrap: anywhere; }
 .transcript .event .svc { color: var(--color-success); }
+
+/* operators: each server and its opers */
+.server-opers { padding-block: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
+.server-opers__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-xs) var(--space-lg); margin-bottom: var(--space-md); }
+.server-opers__head h3 { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-section); letter-spacing: var(--tracking-display); line-height: 1.04; overflow-wrap: anywhere; }
+.server-opers__head p { color: var(--color-ink-2); }

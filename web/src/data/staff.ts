@@ -17,8 +17,22 @@ export const teams: Team[] = [
   { id: "webcom", name: "Web-Com", does: "Keeps this website running.", members: [{ nick: "Kyros", role: "Founder" }] },
 ];
 
-/** Opers, by server name. Roles: netadmin, hubadmin, serveradmin, helper. */
+/** Network-wide opers (network admins, helpers): shown under "Who". */
 export const operators: Member[] = [];
+
+/**
+ * Each server's opers, by server id: the ids in HUBS and LEAVES (.env), and
+ * "services" and "services2" for the two services servers. A server without
+ * any shows an open seat.
+ */
+export const serverOpers: Record<string, Member[]> = {
+  "hub-na": [{ nick: "Kyros", role: "Server admin" }],
+  "hub-na2": [{ nick: "Kyros", role: "Server admin" }],
+  toronto: [{ nick: "Kyros", role: "Server admin" }],
+  utah: [{ nick: "Kyros", role: "Server admin" }],
+  services: [{ nick: "kyroskoh", role: "Server admin" }],
+  services2: [{ nick: "kyroskoh", role: "Server admin" }],
+};
 
 export const team = (id: string): Team => {
   const t = teams.find((x) => x.id === id);
