@@ -1,0 +1,13 @@
+{
+	"name": "thelounge-galaxynet",
+	"version": "1.0.0",
+	"description": "GalaxyNet's changes to The Lounge: a stylesheet for phones, and a theme that follows the device's light or dark mode",
+	"private": true,
+	"main": "index.js",
+	"thelounge": {
+		"supports": ">=4.4.0",
+		"type": "theme",
+		"name": "Automatic (light or dark)",
+		"css": "auto.css"
+	}
+}

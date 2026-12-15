@@ -1,0 +1,14 @@
+{
+	"name": "thelounge-galaxynet-night",
+	"version": "1.0.0",
+	"description": "Night: a darker theme than Morning, for GalaxyNet's web chat",
+	"private": true,
+	"main": "index.js",
+	"thelounge": {
+		"supports": ">=4.4.0",
+		"type": "theme",
+		"name": "Night",
+		"css": "night.css",
+		"themeColor": "#0b0e11"
+	}
+}

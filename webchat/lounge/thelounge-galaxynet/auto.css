@@ -1,0 +1,6 @@
+/* The web chat's default theme: The Lounge's light theme (Default), or its
+   dark theme (Morning) when the device is set to dark mode. Served from
+   /themes/, next to the two themes it loads. Settings > Appearance still
+   offers Default and Morning for a fixed choice. */
+@import "default.css";
+@import "morning.css" (prefers-color-scheme: dark);
