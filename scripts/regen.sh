@@ -1,6 +1,7 @@
 #!/bin/sh
-# regen.sh - (inside an UnrealIRCd container) regenerates topology.conf and
-# opers.conf from .env / secrets/opers.conf, takes a renewed certificate from
+# regen.sh - (inside an UnrealIRCd container) takes the current common.conf and
+# server.conf, regenerates topology.conf and opers.conf from .env /
+# secrets/opers.conf (oper passwords as argon2 hashes), takes a renewed certificate from
 # secrets/tls/ and rehashes the server.
 # Used by the entrypoint at start, scripts/reload.sh and scripts/oper.sh apply.
 #   regen.sh [--no-rehash]
@@ -9,6 +10,13 @@ set -eu
 . /galaxynet/scripts/network-defaults.sh
 . /galaxynet/scripts/topology.sh
 C=/opt/unrealircd/conf
+# the repository's common.conf and server.conf too, so a change to them needs no restart
+G=${GALAXYNET_CONF:-/galaxynet/conf}
+for f in common.conf:common.conf server.conf:unrealircd.conf; do
+	if [ -f "$G/${f%%:*}" ] && ! cmp -s "$G/${f%%:*}" "$C/${f#*:}"; then
+		cp "$G/${f%%:*}" "$C/${f#*:}.new" && chown ircd:ircd "$C/${f#*:}.new" 2>/dev/null; mv "$C/${f#*:}.new" "$C/${f#*:}"
+	fi
+done
 export TOPOLOGY_JSON=/opt/unrealircd/data/topology.json
 /galaxynet/scripts/gen-unreal-topology.sh "$SERVER_ID" > "$C/topology.conf.new"
 /galaxynet/scripts/gen-unreal-opers.sh "$SERVER_ID" /galaxynet/secrets/opers.conf "$C/galaxynet-linkpolicy.txt" > "$C/opers.conf.new"

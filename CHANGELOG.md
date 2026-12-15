@@ -59,6 +59,9 @@ All notable changes are documented here, following [Keep a Changelog](https://ke
 - Rebuild the images (`docker compose build`) and recreate the hubs and leaves (`docker compose up -d`): they learn the services2 name. Nothing else changes until you set `SERVICES_DB`.
 
 ### Fixed
+- **Oper passwords in the generated server configs are argon2 hashes:** `OPER_PASSWORD` and each server's admin password were written in plaintext, and every rehash advised against it. UnrealIRCd hashes them as the configs are generated (`topo_oper_password` in `scripts/topology.sh`); a password that is a hash already is kept.
+- **`reload.sh` applies changes to `unrealircd/conf/common.conf` and `server.conf`:** they were copied only when a server's container started.
+- **No advice about port 6667 at each rehash:** it stays open without TLS on purpose, for older clients (`set::best-practices::listen-tls-only no`). The advice about an untrusted certificate stays until the servers use Let's Encrypt.
 - **The web chat image did not build:** The Lounge 4.5.2 installs a dependency from GitHub, which needs git (now installed, over HTTPS) and cannot be built by `npm install -g`; it is now installed into `/opt/thelounge`.
 - **`reload.sh` stopped reloading the servers after `firewall.sh install`:** it took the `galaxynet-firewall` unit for a server installed without Docker. It now looks only for the server and services units that `install-native.sh` makes.
 - **The web chat's certificate needed `CERT_MODE=acme`:** `letsencrypt.sh issue webchat <name>` now works while the servers keep their own certificates, and `renew` includes it on a machine that runs the web chat.

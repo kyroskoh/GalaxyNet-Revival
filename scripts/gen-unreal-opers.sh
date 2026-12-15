@@ -28,7 +28,7 @@ if [ -n "${OPER_PASSWORD:-}" ]; then
 oper admin {     /* break-glass network administrator (OPER_PASSWORD) */
 	class opers;
 	mask *;
-	password $(q "$OPER_PASSWORD");
+	password $(q "$(topo_oper_password "$OPER_PASSWORD")");
 	operclass netadmin;
 	swhois $(q "is a $NETWORK_NAME IRC Administrator");
 	vhost $(q "netadmin.$NETWORK_DOMAIN");
@@ -64,7 +64,7 @@ while read -r name role servers password rest; do
 oper $(q "$name") {     /* $role${names:+:$names} */
 	class opers;
 	mask *;
-	password $(q "$password");
+	password $(q "$(topo_oper_password "$password")");
 	operclass $class;
 	swhois $(q "$swhois");
 ${vhost:+	vhost $(q "$vhost");
