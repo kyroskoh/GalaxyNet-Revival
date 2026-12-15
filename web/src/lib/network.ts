@@ -42,6 +42,8 @@ export interface Server {
   name: string;
   region: string;
   location: string;
+  /** "lat,lon" from SERVER_<ID>_COORDS, for the server map; empty = by location (src/data/places.json) */
+  coords: string;
   role: "hub" | "leaf";
 }
 
@@ -54,6 +56,7 @@ const server = (id: string, role: Server["role"]): Server => {
     name: env(`SERVER_${upper(id)}_NAME`) || legacy || `${id}.${NETWORK_DOMAIN}`,
     region: env(`SERVER_${upper(id)}_REGION`),
     location: env(`SERVER_${upper(id)}_LOCATION`) || env("NETWORK_LOCATION") || "Singapore",
+    coords: env(`SERVER_${upper(id)}_COORDS`),
   };
 };
 
@@ -72,6 +75,9 @@ export const net = {
   irc: or("IRC_HOSTNAME", `irc.${NETWORK_DOMAIN}`),
   services: or("SERVICES_NAME", `services.${NETWORK_DOMAIN}`),
   services2: or("SERVICES2_NAME", `services2.${NETWORK_DOMAIN}`),
+  /** where the services servers run, for the server map (empty: not on it) */
+  servicesLocation: env("SERVICES_LOCATION"),
+  services2Location: env("SERVICES2_LOCATION"),
   helpChannel: or("HELP_CHANNEL", "#Cservice"),
   abuseChannel: or("ABUSE_CHANNEL", "#Outerlimits"),
   spamChannel: or("SPAM_CHANNEL", "#Spam"),

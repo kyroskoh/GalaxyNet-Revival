@@ -333,3 +333,37 @@ code, kbd, .mono { font-family: var(--font-outlier); font-size: 0.94em; }
 .unlock__row { display: flex; gap: var(--space-sm); }
 .unlock__row input { flex: 1; min-width: 0; padding: 0.6em 0.8em; font: inherit; font-size: 16px; color: var(--color-ink); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-well); }
 .unlock__msg { min-height: 1.5em; color: var(--color-ink-2); }
+
+/* The server map (src/components/ServerMap.astro): land in the paper tones, places in the accent */
+.server-map__figure { margin: var(--space-lg) 0 0; }
+.server-map__scroll { overflow-x: auto; background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-well); }
+.server-map__scroll:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.server-map__svg { display: block; width: 100%; min-width: 720px; height: auto; }
+.server-map__land { fill: var(--color-paper-3); stroke: var(--color-rule); stroke-width: 0.6; }
+.server-map__link { fill: none; stroke: var(--color-accent); stroke-width: 1.5; stroke-dasharray: 5 5; opacity: 0.75; }
+.server-map__halo { fill: var(--color-accent); opacity: 0.18; }
+.server-map__dot { fill: var(--color-accent); stroke: var(--color-paper); stroke-width: 2; }
+.server-map__dot--core { r: 7; }
+.server-map__label { fill: var(--color-ink); font-family: var(--font-body, inherit); font-size: 15px; paint-order: stroke; stroke: var(--color-paper-2); stroke-width: 4px; stroke-linejoin: round; }
+.server-map__place:hover .server-map__halo, .server-map__place:focus-visible .server-map__halo { opacity: 0.4; }
+.server-map__place:focus-visible { outline: none; }
+.server-map__place:focus-visible .server-map__dot { stroke: var(--color-focus); stroke-width: 3; }
+.server-map__legend { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin-top: var(--space-sm); color: var(--color-ink-2); font-size: var(--text-sm, 0.875rem); }
+.server-map__legend span { display: inline-flex; align-items: center; gap: 0.5em; }
+.server-map__key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--color-accent); }
+.server-map__key--core { width: 14px; height: 14px; box-shadow: 0 0 0 2px var(--color-paper); }
+.server-map__key--link { width: 18px; height: 0; border-radius: 0; background: none; border-top: 2px dashed var(--color-accent); }
+.server-map__cards { list-style: none; padding: 0; margin: var(--space-lg) 0 0; display: grid; gap: var(--space-md); grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+.server-map__card { padding: var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-well); scroll-margin-top: 6rem; }
+.server-map__card:target { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
+.server-map__place-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3em 0.8em; margin-bottom: var(--space-sm); }
+.server-map__country { color: var(--color-ink-2); }
+.server-map__tag { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-accent-ink); background: var(--color-accent); border-radius: 999px; padding: 0.1em 0.6em; }
+.server-map__servers { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4em; }
+.server-map__servers li { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: 0.6em; align-items: baseline; }
+.server-map__role { color: var(--color-muted); font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.server-map__name { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .server-map__servers li { grid-template-columns: 4.5rem 1fr; }
+  .server-map__connect { grid-column: 2; }
+}

@@ -2,6 +2,7 @@
 import Doc from "../layouts/Doc.astro";
 import { net, type Server } from "../lib/network";
 import { about } from "../lib/sections";
+import ServerMap from "../components/ServerMap.astro";
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 /* Leaves grouped by region, numbered .01, .02 as on the old server list. */
@@ -13,6 +14,7 @@ for (const s of net.leaves) {
 const pad = (n: number) => `.${String(n).padStart(2, "0")}`;
 ---
 <Doc title="Servers" description={`The ${net.name} servers you can connect to, by region.`} page="about" heading="Servers" lead={`Connect to ${net.irc} and you land on one of these.`} menu={{ items: about, current: "/servers/", label: "Network" }} mark="about">
+  <ServerMap />
   {[...regions].map(([region, list]) => (
     <section class="doc-section" aria-label={`Servers in ${region}`}>
       <h2>{region}</h2>
